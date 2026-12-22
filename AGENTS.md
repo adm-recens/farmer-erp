@@ -3,6 +3,7 @@
 Project: Farmer voucher digitization + plug-and-play Farmer ERP. Container-first, host-agnostic.
 
 Normative references (read only what you need):
+- Build/operations runbook: `BUILDING.md`
 - Requirements baseline: `docs/execution/REQUIREMENTS.md` (requirement IDs, confirmed assumptions, traceability)
 - Spec: `docs/superpowers/specs/2026-12-22-farmer-app-erp-design.md`
 - Plans: `docs/superpowers/plans/`
