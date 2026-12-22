@@ -1,0 +1,8 @@
+name: farmerapp-tools
+services:
+  node:
+    image: node:20-alpine
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    entrypoint: ["npm"]

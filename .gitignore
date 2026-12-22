@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.env
+*.dump
+uploads/
+.DS_Store
+/*.jpg
+docs/execution/reviews/packages/

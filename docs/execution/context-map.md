@@ -1,0 +1,44 @@
+# Context Map — Ownership & Interfaces
+
+Reference index for controllers and implementers. Source plans/spec are normative for full details; update this map only when completed tasks produce/change interfaces (recorded by controller in completion commit).
+
+## Plans
+- P1 Foundation & Kernel: `docs/superpowers/plans/2026-12-22-01-foundation-kernel.md`
+- P2 Vouchers Domain & API: `docs/superpowers/plans/2026-12-22-02-vouchers-domain-api.md`
+- P3 AI Extraction: `docs/superpowers/plans/2026-12-22-03-ai-extraction.md`
+- P4 Frontend PWA: `docs/superpowers/plans/2026-12-22-04-frontend-pwa.md`
+- P5 Hardening & Release: `docs/superpowers/plans/2026-12-22-05-hardening-release.md`
+
+## Ownership (target architecture)
+- `packages/shared` — pure shared types/contracts, money/date utils, error codes (`@farmer/shared`); imports nothing app/module-specific.
+- `packages/core` — kernel services: config, logger, errors middleware, DB pool, raw-SQL migration runner, settings, storage, auth, audit, idempotency, outbox events, module registry, HTTP app factory (`@farmer/core`). Never imports modules.
+- `packages/ui` — mobile-first design system (`@farmer/ui`); imports shared only.
+- `modules/vouchers` — owns Postgres schema `mod_vouchers`, backend routers mounted at `vouchers` and `images`, frontend pages/manifest. Integrates only through kernel ctx and outbox events; no other module imports.
+- `apps/api` — Express bootstrap, config wiring, static module manifest registry.
+- `apps/web` — React/Vite PWA shell, API client, module frontend registry, feature pages.
+- `fixtures/receipts` + `fixtures/expected` — 7 real receipt photos + expected normalized JSON/domain totals.
+- `docs/execution` — execution state/protocol/packets/reports/reviews/journal; not application runtime.
+
+## Dependency Rule
+`packages/shared` ← `packages/core` / `packages/ui` ← modules ← apps. Modules never import other modules. Enforced by package deps + eslint no-restricted-imports.
+
+## Interfaces Index (expected from plans; confirm/update at task completion)
+
+### @farmer/shared (P1-T03)
+`KERNEL_API_VERSION`, `ERROR_STATUS`, `ErrorCode`, `AppError(code,message?,details?)`, `roundMoney`, `multiplyMoney`, `subtractMoney`, `sumMoney`, `moneyDelta`, `withinTolerance`, `normalizeDecimalString`, `parseDdMmYyyy`, `formatIsoDate`, `isValidIsoDate`. Contracts for vouchers/ui/frontend module types added in P2/P4.
+
+### @farmer/core (P1-T04..T09)
+`loadConfig(env): AppConfig`, `createLogger(level)`, `createDb(url,logger): Promise<Db>`, `runMigrations(db,{root,moduleIds,logger})`, `createSettingsService(db,config)`, `createLocalStorage(dir)`, `createAuditService(db)`, `createIdempotencyService(db)` + `stableRequestHash`, `createAuthService({pin,sessionSecret})`, `createEventBusService({db,logger})`, `loadModules({manifests,enabledIds,ctx,stateLookup?})`, `createApp(deps)`, `requestMeta(res)`, types `KernelContext`, `Db`, `DbClient`, `AppConfig`, `ModuleManifest`, `ModuleRuntime`, `Logger`.
+
+### modules/vouchers backend (P2, P3)
+Contracts at `modules/vouchers/contracts.ts`; domain `calculateVoucher`; service `createVouchersService(ctx, opts)` (`storeImage`, `getImageContent`, `createManual`, `createDraftFromScan`, `getDetail`, `list`, `update`, `confirm`, `remove`, `summary`); routers `createVouchersRouter(ctx, service, scan?)`, `createImagesRouter(ctx, service)`; manifest `createVouchersModule(opts?: { extractor? })`; extraction provider interface `ReceiptExtractor` + `normalizeExtraction` + `PROMPT_VERSION='vouchers-extract-v1'`; events `vouchers.voucher.confirmed|updated|deleted`.
+
+### modules/vouchers frontend (P4)
+`vouchersFrontend: FrontendModule` with routes/nav/widgets; API functions for vouchers/images/settings.
+
+### Node/Package Names
+Workspaces: `@farmer/shared`, `@farmer/core`, `@farmer/ui`, `@farmer/api`, `@farmer/web`, `@farmer/module-vouchers` (exports `./backend`, `./frontend`).
+
+## Completed Interface Deltas
+(Append here on task completion only when interfaces differ from plans; link journal/decision.)
+- (none yet)
