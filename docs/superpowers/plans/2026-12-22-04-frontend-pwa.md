@@ -15,6 +15,7 @@
 - API responses/errors follow §7 envelope; decimals remain strings; display formatted INR and DD/MM/YYYY; date inputs use native `<input type="date">` with ISO values.
 - PWA service worker caches static shell only; never API responses.
 - Spec normative: §8, §7.
+- R-03 packetization gate (before P4 execution): expand these behavioral tasks into concrete file-level component/test packets (exact props/state/test cases) and split oversized tasks; validate interfaces against completed P2/P3 journals/context-map before dispatch. R-01 lookup endpoints are consumed by list filters.
 
 ---
 
@@ -158,11 +159,11 @@ Commit: `git add apps/web/src && git commit -m "feat(web): capture flow, review/
 ### Task 6: Voucher list, detail, settings + module frontend manifest
 
 **Files:**
-- Create: `apps/web/src/features/vouchers/VoucherListPage.tsx`, `VoucherDetailPage.tsx`, `apps/web/src/features/settings/SettingsPage.tsx`, `apps/web/src/features/vouchers/api.ts` (list/detail/update/confirm/delete/summary/scan functions typed)
+- Create: `apps/web/src/features/vouchers/VoucherListPage.tsx`, `VoucherDetailPage.tsx`, `apps/web/src/features/settings/SettingsPage.tsx`, `apps/web/src/features/vouchers/api.ts` (list/detail/update/confirm/delete/summary/scan/agents/suppliers functions typed)
 - Create: `modules/vouchers/frontend/index.tsx`
 - Test: `apps/web/src/features/vouchers/VoucherListPage.test.tsx`, `VoucherDetailPage.test.tsx`
 
-- List page: reads `status` from query params (tabs All/Drafts/Confirmed update URL), search input debounced 300ms, filter Sheet date from/to, agentId? (text search enough for v1 filters except date + status; settings? Spec filter by agent/supplier: provide search q covering names plus optional date range; omit uuid selects since no agents list endpoint in v1 — record deviation? Include q/date/status only; document in spec open item or use `q`). Paginator "Load more" appends pages; card fields date DD/MM, voucherNo, supplier/agent, grandTotal, status badge, warning marker (list DTO lacks warnings; show draft/confirmed badge only). Tap → detail.
+- List page: reads `status` from query params (tabs All/Drafts/Confirmed update URL), search input debounced 300ms, filter Sheet: date from/to, agent select (options from `GET /v1/vouchers/agents`), supplier select (options from `GET /v1/vouchers/suppliers`) per R-01; pass `agentId`/`supplierId` to the list query; clear-filters action. Paginator "Load more" appends pages; card fields date DD/MM, voucherNo, supplier/agent, grandTotal, status badge (list DTO lacks warnings; show draft/confirmed badge only). Tap → detail.
 - Detail: query detail; show header, items table, deductions, totals card with computed vs printed and delta, warnings banner, image thumbnail opening `ImagePreview`, buttons Edit → `/vouchers/:id/edit`, Delete → ConfirmDialog → DELETE → toast + navigate list; status badge; timestamps.
 - Settings: GET `/v1/settings`; editable timezone (text/select common zones), currency, roundingTolerancePaise numeric; PATCH on submit with toast; show app info (modules from query, AI mode not exposed? show "AI provider configured server-side"); logout button if PIN required.
 - Module frontend manifest `modules/vouchers/frontend/index.tsx`:
@@ -182,7 +183,7 @@ export const vouchersFrontend: FrontendModule = {
 Define `FrontendModule` type in `packages/shared/src/frontend.ts` exported from shared (no React dependency: `element: unknown`/generic? Better define interface in `@farmer/ui` or apps/web; module frontend imports from `@farmer/ui` type). Add `FrontendModule` to `packages/ui/src/types.ts` importing `ReactNode`; export from ui index.
 - App router: `/` → DashboardPage from frontendModules.vouchers dashboard widget; `/capture` → CapturePage; `/vouchers/:id/edit` handled module; `/settings` → SettingsPage; wildcard NotFound. Wrap routes in AuthGate + Layout; beforeLoad? Protected because AuthGate wraps all.
 
-Tests: list renders cards + tabs filter; detail shows image/totals/delete confirm; settings save PATCH. Run `npm run test -w @farmer/web`, typecheck, build → PASS.
+Tests: list renders cards + tabs filter + agent/supplier selects from lookup endpoints applied to query; detail shows image/totals/delete confirm; settings save PATCH. Run `npm run test -w @farmer/web`, typecheck, build → PASS.
 
 Commit: `git add apps/web modules/vouchers/frontend packages/ui packages/shared && git commit -m "feat(web): list, detail, settings and vouchers frontend module"`
 
@@ -204,7 +205,7 @@ Commit if fixes: `git add -A && git commit -m "chore(web): fix build/typecheck i
 - [ ] All screens reachable on 390×844 viewport; bottom nav built from enabled modules.
 - [ ] Scan flow success, AI disabled, AI failure manual-with-photo all handled.
 - [ ] Review form recomputes totals live, shows warnings, saves draft, confirms; duplicate errors inline.
-- [ ] List tabs/search/date filter/load more; detail viewer/delete/edit.
+- [ ] List tabs/search/date filter + agent/supplier lookups (R-01)/load more; detail viewer/delete/edit.
 - [ ] Settings read/update via PATCH.
 - [ ] PWA manifest + static service worker; API never cached; offline banner disables actions.
 - [ ] Frontend tests + typecheck + build green via compose.

@@ -304,13 +304,19 @@ export function createExtractorFromConfig(config: AppConfig, _logger: Logger): R
 `gemini.test.ts`: unit test `createGeminiExtractor` with stub client returning fixture JSON → parses; returning `''` → throws AI_UNAVAILABLE; returning `'not json'` → throws AI_UNAVAILABLE. Live describe block guarded by `process.env.LIVE_AI_TEST === '1'` and env key, marked skipped in CI:
 ```ts
 const live = process.env.LIVE_AI_TEST === '1';
-describe.skipIf(!live)('live gemini smoke', () => { /* reads fixtures/receipts/IMG-20240426-WA0033.jpg, calls createGeminiExtractor with env key/model, expects isVoucher true */ });
+const liveImage = process.env.LIVE_AI_IMAGE ?? 'IMG-20240426-WA0033.jpg'; // Plan 5 later copies fixtures into fixtures/receipts/
+describe.skipIf(!live)('live gemini smoke', () => { /* reads liveImage, calls createGeminiExtractor with env key/model, expects isVoucher true */ });
 ```
 
 - [ ] **Step 2: Dependency + test**
 
 Run: `docker compose -f docker-compose.tools.yml run --rm node install @google/genai -w @farmer/module-vouchers --package-lock-only` then confirm lockfile changed (`npm install` exact in container; if npm requires workspace install use `npm install @google/genai --workspace @farmer/module-vouchers --no-audit --no-fund`; lockfile updated).
 Run compose test `modules/vouchers/test/gemini.test.ts` → PASS.
+
+**R-02 preflight gate (required before P3 signoff, human-run):**
+1. Verify installed `@google/genai` export/constructor/`generateContent`/`response.text` shapes against its installed type definitions; adjust adapter only for verified type differences. Do not guess model names: choose `GEMINI_MODEL` from current official Google docs.
+2. With a real key configured in container env, run the env-gated live smoke (`LIVE_AI_TEST=1`, `LIVE_AI_IMAGE` pointing at a real receipt photo) and record exact command + result in report/journal. At minimum one real fixture must return `isVoucher:true` with sane header/items/deductions; if accuracy is poor, iterate prompt `vouchers-extract-v1` → bumped version within task or record blocker — never fake a pass.
+3. If key/network unavailable, complete fake/unit tests but mark P3 signoff `DONE_WITH_CONCERNS` and record release-readiness blocker in `decisions.md`/journal; live smoke must pass before final release acceptance.
 Commit: `git add modules/vouchers && git commit -m "feat(vouchers): Gemini extraction adapter"`.
 
 ---
@@ -486,4 +492,4 @@ Commit: `git add modules/vouchers && git commit -m "feat(vouchers): AI scan pipe
 - [ ] Transient errors retried up to `AI_MAX_ATTEMPTS` with timeout `AI_TIMEOUT_MS` and concurrency `AI_CONCURRENCY`.
 - [ ] Non-voucher/unparseable/non-4xx mapping returns proper 422/502/503 with `details.imageId`; image preserved for manual entry.
 - [ ] Successful scan creates draft voucher linked to image + success run with raw response stored.
-- [ ] No live AI required in tests; `LIVE_AI_TEST=1` smoke optional and documented.
+- [ ] No live AI required in normal tests/CI; `LIVE_AI_TEST=1` smoke is env-gated and required for P3/release signoff per R-02 (recorded in journal), with `GEMINI_MODEL`/SDK verified against installed types/docs.

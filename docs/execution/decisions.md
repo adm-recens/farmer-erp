@@ -29,3 +29,32 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 ## D-004 — Initial packet generation scope (2026-12-22, accepted)
 - Decision: Phase 0 generates packets for Plan 1 only (`P1-T01`..`P1-T11`) via `tools/agent/build-packets.mjs 01`. Later plans are packetized just-in-time before each plan starts (validate interfaces against completed journals/context-map; record packet addenda if stale).
 - Impact: packets stay fresh; state marks other task packets `null` until generated.
+
+## D-005 — List agent/supplier lookup endpoints (R-01, 2026-12-22, accepted)
+- Context: spec §7/§8 require list filtering by agent/supplier; backend supports `agentId`/`supplierId` but no lookup endpoint existed.
+- Decision: add `GET /api/v1/vouchers/agents` → `[{id,name,address,phone}]` and `GET /api/v1/vouchers/suppliers` → `[{id,name,phone}]`, sorted by name, registered before `/:id`, behind auth gate. Plan 2 Task 4 service/contracts/routes/tests amended; Plan 4 Task 6 filter selects consume them.
+- Impact: requirement FR-03/FR-16; 29 task IDs unchanged.
+
+## D-006 — Gemini live smoke preflight gate (R-02, 2026-12-22, accepted)
+- Context: model names/SDK response shapes and real-photo extraction quality cannot be assumed from docs alone.
+- Decision: before P3-T02 signoff, verify installed `@google/genai` API + current official docs model choice; human-run env-gated `LIVE_AI_TEST=1` smoke on real fixture(s) recorded in report/journal. Fake/disabled tests remain required and AI-free. If key/network unavailable, task may finish fake tests but must be `DONE_WITH_CONCERNS` with release blocker recorded; final release requires live smoke pass.
+- Impact: Plan 3 Task 2/acceptance amended; no CI/network dependency introduced.
+
+## D-007 — Plan 4 packet-depth gate (R-03, 2026-12-22, accepted)
+- Context: Plan 4 is behavioral/outline-level in places and must not reach implementers as incomplete packets.
+- Decision: immediately before P4 starts, controller packetizes P4 tasks into concrete file-level component/test packets (exact props/state/test cases), splits oversized tasks into ordered sub-packets (state updated, plan scope unchanged), and validates interfaces against completed P2/P3 journals/context-map.
+- Impact: P4 packets must not be generated blindly by script without this expansion pass; record resulting sub-packets in state/journal.
+
+## D-008 — Dev ports isolation verification (R-04, 2026-12-22, accepted)
+- Context: base prod web publishes `APP_PORT:80`; dev override must publish only dev ports and not merge base 8080.
+- Decision: Plan 1 dev compose uses Compose `!override` on `ports` for db/api/web (Compose v2.24+ prerequisite). P1-T02 Step 4 must inspect resolved dev config and confirm web only `DEV_WEB_PORT:5173`, api only `DEV_API_PORT:3000`, db only `DEV_DB_PORT:5432`; fallback to separate prod compose port file if needed. Test stack must publish no host ports.
+- Impact: Plan 1 Task 2 code/acceptance amended; packet P1-T02 regenerated.
+
+## D-009 — Dependency/API verification in owning tasks (R-05, 2026-12-22, accepted)
+- Context: exact APIs may drift (Express 5, multer 2, image-size named export, `@google/genai`, esbuild workspace bundling, Playwright image tag).
+- Decision: owning task verifies against installed types/build/tests/live smoke before signoff; no speculative workarounds; record version/API adjustments in report/journal (and decisions if contract-affecting).
+- Impact: prevents hidden assumption failures; no design change.
+
+## D-010 — Requirements traceability baseline (R-06, 2026-12-22, accepted)
+- Decision: `docs/execution/REQUIREMENTS.md` is the normative execution requirement index (BR/FR/IR/DR/NR/SR/PR/QR/ER + AC/R + traceability + gates G1–G4). Spec remains normative for behavior; task packets/reviews must reference requirement IDs; no untraceable behavior change.
+- Impact: Phase 0.5 baseline; every task completion journal links requirement IDs; plan errata tracked via D-entries.

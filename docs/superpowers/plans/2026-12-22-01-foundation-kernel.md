@@ -425,11 +425,11 @@ volumes:
   uploads:
 ```
 
-`docker-compose.dev.yml`:
+`docker-compose.dev.yml` (uses Compose `!override` for ports so base prod port `8080` is not merged/exposed in dev — requires Compose v2.24+):
 ```yaml
 services:
   db:
-    ports:
+    ports: !override
       - "${DEV_DB_PORT:-5432}:5432"
   api:
     build:
@@ -446,7 +446,7 @@ services:
     volumes:
       - .:/workspace
       - api_node_modules:/workspace/node_modules
-    ports:
+    ports: !override
       - "${DEV_API_PORT:-3000}:3000"
   web:
     build:
@@ -460,7 +460,7 @@ services:
     volumes:
       - .:/workspace
       - web_node_modules:/workspace/node_modules
-    ports:
+    ports: !override
       - "${DEV_WEB_PORT:-5173}:5173"
 volumes:
   api_node_modules:
@@ -525,8 +525,10 @@ Run: `docker compose config >/dev/null`
 Expected: exit 0, no warnings about unset variables.
 Run: `docker compose -f docker-compose.yml -f docker-compose.dev.yml config >/dev/null`
 Expected: exit 0.
+Run: `docker compose -f docker-compose.yml -f docker-compose.dev.yml config`
+Expected (R-04): inspect resolved ports — `web` publishes only `${DEV_WEB_PORT:-5173}:5173` (must NOT include base `8080:80`), `api` only `${DEV_API_PORT:-3000}:3000`, `db` only `${DEV_DB_PORT:-5432}:5432`. If Compose version does not honor `!override` or ports still merge, switch to an override approach that removes base published ports (e.g. move prod port mapping to a separate prod compose file) before proceeding. Record verification in report.
 Run: `docker compose -f docker-compose.yml -f docker-compose.test.yml config >/dev/null`
-Expected: exit 0.
+Expected: exit 0. Verify test stack does not publish host ports.
 Commit: `git add .env.example .dockerignore Dockerfile.api Dockerfile.web docker docker-compose*.yml .devcontainer && git commit -m "chore: add container toolchain and compose stacks"`.
 
 ---

@@ -3,6 +3,7 @@
 Project: Farmer voucher digitization + plug-and-play Farmer ERP. Container-first, host-agnostic.
 
 Normative references (read only what you need):
+- Requirements baseline: `docs/execution/REQUIREMENTS.md` (requirement IDs, confirmed assumptions, traceability)
 - Spec: `docs/superpowers/specs/2026-12-22-farmer-app-erp-design.md`
 - Plans: `docs/superpowers/plans/`
 - Execution protocol: `docs/execution/PROTOCOL.md`
@@ -16,6 +17,7 @@ Normative references (read only what you need):
 5. Read `docs/execution/context-map.md` for ownership/interfaces.
 6. Read only your assigned task packet (`docs/execution/tasks/<ID>.md`) and the inputs it names.
 7. Check `git status`, current branch, and `git log --oneline -10`. If inconsistent with state, stop and reconcile per protocol.
+8. Use `docs/execution/REQUIREMENTS.md` requirement IDs in reports/reviews when applicable.
 
 ## Execution Rules
 

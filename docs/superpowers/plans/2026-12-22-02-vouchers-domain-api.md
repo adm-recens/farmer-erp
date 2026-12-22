@@ -598,6 +598,8 @@ export interface VouchersService {
   createDraftFromScan(input: { extraction: { voucherNo: string; voucherDate: string; agentName: string; agentAddress: string; agentPhone: string; supplierName: string; items: { qty: string; price: string }[]; deductions: { label: string; ratePercent: string | null; amount: string }[]; grandTotal: string; printed?: { totalQty?: string; grossTotal?: string }; uncertainFields?: string[] }; imageId: string }, requestId: string): Promise<VoucherDetailDto>;
   getDetail(id: string): Promise<VoucherDetailDto>;
   list(query: unknown): Promise<{ data: VoucherListItemDto[]; meta: { page: number; limit: number; total: number; totalPages: number } }>;
+  listAgents(): Promise<VoucherAgentOption[]>;
+  listSuppliers(): Promise<VoucherSupplierOption[]>;
   update(id: string, input: VoucherUpdateInput, requestId: string): Promise<VoucherDetailDto>;
   confirm(id: string, requestId: string): Promise<VoucherDetailDto>;
   remove(id: string, requestId: string): Promise<{ id: string; deleted: true }>;
@@ -780,6 +782,14 @@ export function createVouchersService(ctx: KernelContext, opts: { extractor?: Re
       }
       return { data, meta: { page: q.page, limit: q.limit, total, totalPages: Math.max(1, Math.ceil(total / q.limit)) } };
     },
+    async listAgents() {
+      const r = await db.query<repo.AgentRow>('SELECT id, name, address, phone FROM mod_vouchers.agents ORDER BY lower(name)');
+      return r.rows;
+    },
+    async listSuppliers() {
+      const r = await db.query<repo.SupplierRow>('SELECT id, name, phone FROM mod_vouchers.suppliers ORDER BY lower(name)');
+      return r.rows;
+    },
     async update(id, input, requestId) {
       try {
         return await db.tx(async (client) => {
@@ -861,6 +871,8 @@ export function createVouchersService(ctx: KernelContext, opts: { extractor?: Re
 Add to `contracts.ts`:
 ```ts
 export interface VoucherListQuery { status: 'all' | 'draft' | 'confirmed'; from?: string; to?: string; agentId?: string; supplierId?: string; q?: string; page: number; limit: number; }
+export interface VoucherAgentOption { id: string; name: string; address: string; phone: string; }
+export interface VoucherSupplierOption { id: string; name: string; phone: string; }
 export interface VoucherListItemDto { id: string; voucherNo: string; voucherDate: string; status: 'draft' | 'confirmed'; source: 'ai' | 'manual'; agentName: string; supplierName: string; totalQty: string; grossTotal: string; grandTotal: string; imageId: string | null; createdAt: string; }
 export interface VoucherSummaryResponse { voucherCount: number; totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string; computedGrandTotal: string; roundingDeltaTotal: string; deductionsByLabel: { label: string; total: string }[]; daily: { date: string; count: number; grossTotal: string; grandTotal: string }[]; monthly: { month: string; count: number; grossTotal: string; grandTotal: string }[]; }
 export interface VoucherSummaryQuery { from?: string; to?: string; agentId?: string; supplierId?: string; includeDrafts: boolean; }
@@ -904,6 +916,12 @@ export function createVouchersRouter(ctx: KernelContext, service: VouchersServic
   router.get('/summary', (req, res, next) => {
     const q = voucherSummaryQuerySchema.parse(req.query);
     service.summary(q).then((data) => res.json({ data })).catch(next);
+  });
+  router.get('/agents', (_req, res, next) => {
+    service.listAgents().then((data) => res.json({ data })).catch(next);
+  });
+  router.get('/suppliers', (_req, res, next) => {
+    service.listSuppliers().then((data) => res.json({ data })).catch(next);
   });
   router.get('/', (req, res, next) => {
     const q = voucherListQuerySchema.parse(req.query);
@@ -1056,6 +1074,7 @@ Assertions:
 - Duplicate same payload (without idempotency key) → 409 `DUPLICATE_VOUCHER` with existingVoucherId.
 - GET `/api/v1/vouchers` → list meta total 1; GET `/api/v1/vouchers/:id` → detail; PATCH change qty → recompute; POST `/confirm` → confirmed; second confirm → 200 same, exactly 1 `vouchers.voucher.confirmed` outbox row (`SELECT count(*) FROM core.domain_events`).
 - GET `/api/v1/vouchers/summary` → `voucherCount:1`, grandTotal matches.
+- GET `/api/v1/vouchers/agents` → `[{id,name,address,phone}]` includes created agent; GET `/api/v1/vouchers/suppliers` → `[{id,name,phone}]` includes created supplier; both sorted by name; no auth bypass (auth middleware applies); registered before `/:id` so `/agents`/`/suppliers` are not treated as ids (R-01).
 - POST `/api/v1/images` with 1x1 PNG (base64 constant in test) → 201; create voucher with imageId; second POST same PNG → 409 `DUPLICATE_IMAGE`; GET image content returns bytes + content-type.
 - DELETE voucher → 200 `{deleted:true}`; GET detail → 404; second create same voucherNo/date now allowed (partial unique excludes deleted).
 - Validation: empty items on create → 400 `VALIDATION_ERROR`.
@@ -1076,5 +1095,6 @@ Commit: `git add modules/vouchers && git commit -m "feat(vouchers): domain API, 
 - [ ] Edit replaces items/deductions atomically, recomputes totals, audits, emits updated event for confirmed.
 - [ ] Soft delete hides voucher, frees unique key, emits deleted event if confirmed.
 - [ ] Summary totals/daily/monthly/deductions-by-label correct for confirmed-only and includeDrafts.
+- [ ] Lookup endpoints `/api/v1/vouchers/agents` and `/suppliers` (R-01) registered before `/:id`, tested, return option lists.
 - [ ] Image upload validates magic bytes/size/dimensions, content served via authorized API route.
 - [ ] Tests, lint, typecheck green via compose.

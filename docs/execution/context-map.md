@@ -2,6 +2,9 @@
 
 Reference index for controllers and implementers. Source plans/spec are normative for full details; update this map only when completed tasks produce/change interfaces (recorded by controller in completion commit).
 
+- Requirements baseline: `docs/execution/REQUIREMENTS.md` (IDs BR/FR/IR/DR/NR/SR/PR/QR/ER, confirmed assumptions AC, resolutions R, gates G).
+- Execution protocol: `docs/execution/PROTOCOL.md`; canonical state: `docs/execution/state.json`; decisions/errata: `docs/execution/decisions.md` (D-005..D-010 pre-build resolutions).
+
 ## Plans
 - P1 Foundation & Kernel: `docs/superpowers/plans/2026-12-22-01-foundation-kernel.md`
 - P2 Vouchers Domain & API: `docs/superpowers/plans/2026-12-22-02-vouchers-domain-api.md`
@@ -31,7 +34,7 @@ Reference index for controllers and implementers. Source plans/spec are normativ
 `loadConfig(env): AppConfig`, `createLogger(level)`, `createDb(url,logger): Promise<Db>`, `runMigrations(db,{root,moduleIds,logger})`, `createSettingsService(db,config)`, `createLocalStorage(dir)`, `createAuditService(db)`, `createIdempotencyService(db)` + `stableRequestHash`, `createAuthService({pin,sessionSecret})`, `createEventBusService({db,logger})`, `loadModules({manifests,enabledIds,ctx,stateLookup?})`, `createApp(deps)`, `requestMeta(res)`, types `KernelContext`, `Db`, `DbClient`, `AppConfig`, `ModuleManifest`, `ModuleRuntime`, `Logger`.
 
 ### modules/vouchers backend (P2, P3)
-Contracts at `modules/vouchers/contracts.ts`; domain `calculateVoucher`; service `createVouchersService(ctx, opts)` (`storeImage`, `getImageContent`, `createManual`, `createDraftFromScan`, `getDetail`, `list`, `update`, `confirm`, `remove`, `summary`); routers `createVouchersRouter(ctx, service, scan?)`, `createImagesRouter(ctx, service)`; manifest `createVouchersModule(opts?: { extractor? })`; extraction provider interface `ReceiptExtractor` + `normalizeExtraction` + `PROMPT_VERSION='vouchers-extract-v1'`; events `vouchers.voucher.confirmed|updated|deleted`.
+Contracts at `modules/vouchers/contracts.ts`; domain `calculateVoucher`; service `createVouchersService(ctx, opts)` (`storeImage`, `getImageContent`, `createManual`, `createDraftFromScan`, `getDetail`, `list`, `listAgents`, `listSuppliers`, `update`, `confirm`, `remove`, `summary`); routers `createVouchersRouter(ctx, service, scan?)`, `createImagesRouter(ctx, service)`; manifest `createVouchersModule(opts?: { extractor? })`; extraction provider interface `ReceiptExtractor` + `normalizeExtraction` + `PROMPT_VERSION='vouchers-extract-v1'`; events `vouchers.voucher.confirmed|updated|deleted`. Lookup endpoints `GET /api/v1/vouchers/agents|suppliers` (D-005) precede `/:id`.
 
 ### modules/vouchers frontend (P4)
 `vouchersFrontend: FrontendModule` with routes/nav/widgets; API functions for vouchers/images/settings.
@@ -41,4 +44,5 @@ Workspaces: `@farmer/shared`, `@farmer/core`, `@farmer/ui`, `@farmer/api`, `@far
 
 ## Completed Interface Deltas
 (Append here on task completion only when interfaces differ from plans; link journal/decision.)
-- (none yet)
+- Pre-build (2026-12-22, D-005/R-01): vouchers module adds `GET /agents` and `GET /suppliers` lookup endpoints + `VoucherAgentOption`/`VoucherSupplierOption` contracts (Plan 2 Task 4 amended; Plan 4 Task 6 consumes).
+- Pre-build (2026-12-22): requirements baseline added — `docs/execution/REQUIREMENTS.md`; P1-T02 dev ports use `!override` (D-008); P3 live smoke gate (D-006); P4 packet-depth gate (D-007).

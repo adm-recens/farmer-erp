@@ -587,3 +587,28 @@ Project is planned only; no build on the authoring host. Plans are normative exe
 - `docs/superpowers/plans/2026-12-22-05-hardening-release.md`
 
 Any discovered ambiguity or contract change must be recorded here (or in this spec) before implementation deviates.
+
+---
+
+## 16. Confirmed Assumptions & Requirements Baseline (2026-12-22)
+
+User explicitly confirmed all §13 assumptions on 2026-12-22:
+
+- **AC-01:** Single owner, optional PIN; no multi-user/RBAC v1.
+- **AC-02:** Local/LAN deployment only; off-LAN access not required v1.
+- **AC-03:** No CSV/Excel export, payment tracking, or voucher-template UI in v1.
+- **AC-04:** English UI; INR; timezone Asia/Kolkata default; receipts DD/MM/YYYY.
+- **AC-05:** Network required for save; no offline write/sync queue v1.
+- **AC-06:** Gemini external processing of receipt images accepted when AI enabled; manual mode fully works with `AI_PROVIDER=disabled`.
+- **AC-07:** Single-owner daily volume scale; no external queue/workers/multi-tenancy scaling v1.
+
+Pre-build requirement resolutions (recorded in `docs/execution/decisions.md` D-005..D-010 and `docs/execution/REQUIREMENTS.md`):
+
+- **R-01 / D-005:** Add read-only lookup endpoints `GET /api/v1/vouchers/agents` and `GET /api/v1/vouchers/suppliers` for list filter selects (Plan 2 Task 4 + Plan 4 Task 6; contracts + tests).
+- **R-02 / D-006:** Gemini preflight gate before P3 signoff: verify installed SDK API + current official model docs; env-gated `LIVE_AI_TEST=1` real-fixture smoke recorded in journal; fake/disabled tests always run; unavailable key marks P3 `DONE_WITH_CONCERNS` and release blocker.
+- **R-03 / D-007:** Before P4 execution, packetizer expands behavioral tasks into concrete file-level component/test packets and splits oversized tasks; validate interfaces against P2/P3 journals/context-map.
+- **R-04 / D-008:** Dev compose must publish only intended dev ports (5173/3000/5432); base prod 8080 must not merge into dev (dev override uses Compose `!override`, verified in P1-T02 config acceptance).
+- **R-05 / D-009:** Dependency/API version checks (Express 5, multer 2, image-size, `@google/genai`, esbuild workspace bundling, Playwright image) verified via typecheck/build/live smoke in owning tasks; record adjustments in journal/decisions.
+- **R-06 / D-010:** Requirement traceability mandatory: packets/reviews reference requirement IDs; `docs/execution/REQUIREMENTS.md` is the execution index (spec remains normative for behavior).
+
+Requirements registry, acceptance criteria, task traceability matrix, and pre-build gates G1–G4 live in `docs/execution/REQUIREMENTS.md`. Change control: `decisions.md` entry → spec/baseline/plan erratum → packet refresh before code.
