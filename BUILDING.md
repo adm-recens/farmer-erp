@@ -258,7 +258,7 @@ Phone accesses `http://<host-lan-ip>:$APP_PORT` (default 8080). Migrations run a
 | `docker compose` complains `!override` | Upgrade Docker Compose to v2.24+ |
 | `validate-state` says non-pending packet missing | Packetize that plan before dispatching its first task |
 | Review package missing after new host | Regenerate from commit hashes: `review-package.mjs <BASE> <HEAD>` |
-| `npm ci` fails on host | You ran npm on host; use `docker compose ...` commands only |
+| `npm ci` fails on host | You ran npm on host; use `docker compose` commands per this runbook only |
 | Port conflict on 8080/5173/3000/5432 | Override env ports (`APP_PORT`, `DEV_WEB_PORT`, `DEV_API_PORT`, `DEV_DB_PORT`); verify `docker compose config` |
 | Plan 5 fixture photo missing | Copy original root sample JPGs from transfer; keep in repo root (gitignored) or place fixtures in `fixtures/receipts/` per packet |
 | Agent wants to guess missing interface | Return `NEEDS_CONTEXT`; controller checks packet/journal/context-map or records decision |
