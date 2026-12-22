@@ -11,9 +11,9 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Fresh role context reads only AGENTS.md + packet (+ report/review package for reviewer); never whole plans or prior chat history.
 - Host-agnostic commands only via Docker Compose; helper scripts run inside `node:20-alpine` tools container; no host Node/npm; no shell output redirection for generated artifacts.
 
-## D-001 — Phase 0 pre-creates tools compose and gitignore (2026-12-22, accepted)
-- Context: Phase 0 needs `docker-compose.tools.yml` for portable helper commands, and `.gitignore` to keep raw root sample photos untracked; Plan 1 Task 1 originally created both.
-- Decision: Phase 0 creates `docker-compose.tools.yml` and `.gitignore` (with `/*.jpg` so original root photos stay untracked; `fixtures/receipts/*.jpg` remains trackable). Plan 1 Task 1 verifies/modifies them instead of creating from scratch.
+## D-001 — Phase 0 pre-creates tools compose, gitignore, gitattributes (2026-12-22, accepted)
+- Context: Phase 0 needs `docker-compose.tools.yml` for portable helper commands, `.gitignore` to keep raw root sample photos untracked, and `.gitattributes` to enforce LF from the first commit; Plan 1 Task 1 originally created them.
+- Decision: Phase 0 creates `docker-compose.tools.yml`, `.gitignore` (with `/*.jpg` so original root photos stay untracked; `fixtures/receipts/*.jpg` remains trackable), and `.gitattributes` (`* text=auto eol=lf`, binary image rules). Plan 1 Task 1 verifies/modifies them instead of creating from scratch.
 - Erratum applied to `docs/superpowers/plans/2026-12-22-01-foundation-kernel.md` Task 1 Files/Step 1/Step 2.
 - Impact: no scope/contract change; Task 1 must preserve existing entries and add missing ones.
 

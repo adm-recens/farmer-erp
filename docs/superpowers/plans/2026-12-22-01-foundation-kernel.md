@@ -44,8 +44,8 @@ createApp(deps): express.Express
 ### Task 1: Repo skeleton, workspaces, portability files
 
 **Files:**
-- Create: `package.json`, `tsconfig.base.json`, `vitest.config.ts`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.gitattributes`, `.editorconfig`
-- Verify/Modify (pre-created in Phase 0, see `docs/execution/decisions.md` D-001): `.gitignore` (keep `/*.jpg` + `docs/execution/reviews/packages/` entries), `docker-compose.tools.yml`
+- Create: `package.json`, `tsconfig.base.json`, `vitest.config.ts`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.editorconfig`
+- Verify/Modify (pre-created in Phase 0, see `docs/execution/decisions.md` D-001): `.gitignore` (keep `/*.jpg` + `docs/execution/reviews/packages/` entries), `.gitattributes` (keep `* text=auto eol=lf` + binary image rules), `docker-compose.tools.yml`
 - Create: `packages/shared/package.json`, `packages/shared/tsconfig.json`
 - Create: `packages/core/package.json`, `packages/core/tsconfig.json`
 - Create: `apps/api/package.json`, `apps/api/tsconfig.json`, `apps/api/build.mjs`
