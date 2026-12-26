@@ -703,10 +703,17 @@
       "dependsOn": [
         "P6-T04"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P7-T01.md",
-      "attempts": 0,
-      "review": "docs/execution/reviews/P7-T01.md"
+      "attempts": 1,
+      "review": "docs/execution/reviews/P7-T01.md",
+      "implementedCommit": "283dc0f",
+      "reviewedCommit": "283dc0f",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: lint 0; typecheck 0; root 60|1 skipped; ui 5; web 41; api/web builds 0; Playwright 8/8 (approve + reject)."
+      },
+      "notes": "DONE: draft cards expose Approve/Reject/Review; no API/DB change. v1.0.2.0 docs updated."
     }
   }
 }
