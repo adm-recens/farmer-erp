@@ -3,6 +3,17 @@
 All notable changes to this project are recorded here. Product versions use
 `MAJOR.MINOR.PATCH.BUILD` (see `VERSION`).
 
+## [1.0.2.5] — 2026-12-26
+
+### Changed
+- Unlabeled deduction rows are treated as normal receipt data: shown as **Unlabeled** and no
+  longer reported as an `UNLABELED_DEDUCTION` warning (removed from the API warning set and the
+  review form).
+- Vouchers list, detail, and review/edit received a clean, minimal refresh: type-scale/elevation
+  tokens and shared `@farmer/ui` primitives, supplier-led headers, segmented status control,
+  single-surface list rows with right-aligned tabular amounts and status chips, sectioned detail
+  (items/deductions/totals/receipt), and compact sticky review actions.
+
 ## [1.0.2.4] — 2026-12-26
 
 ### Fixed

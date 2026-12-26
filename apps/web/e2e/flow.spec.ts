@@ -13,7 +13,7 @@ test.describe.serial('mobile voucher flow', () => {
   test('dashboard empty state routes to capture', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('No vouchers today')).toBeVisible();
-    await expect(page.getByTestId('app-version')).toContainText('v1.0.2.4');
+    await expect(page.getByTestId('app-version')).toContainText('v1.0.2.5');
     await expect(page.getByRole('link', { name: 'Scan receipts' })).toBeVisible();
     await page.getByRole('link', { name: 'Scan receipts' }).click();
     await expect(page.getByRole('heading', { name: 'Scan receipts' })).toBeVisible();
@@ -26,14 +26,16 @@ test.describe.serial('mobile voucher flow', () => {
     await expect(page).toHaveURL(/\/vouchers\/[^/]+\/edit\?created=1/, { timeout: 60000 });
     await expect(page.getByLabel('Voucher No')).toHaveValue('214');
     await expect(page.getByRole('heading', { name: 'Supplier' })).toBeVisible();
-    await expect(page.getByText(/Unlabeled deduction/i)).toBeVisible();
+    await expect(page.getByPlaceholder('Unlabeled deduction').first()).toBeVisible();
+    await expect(page.getByText('Deduction has no label')).toHaveCount(0);
     await page.getByRole('button', { name: /Open image: Voucher receipt/i }).hover();
     await expect(page.getByTestId('image-hover-preview')).toBeVisible();
     await page.getByRole('button', { name: /Confirm & Save/i }).click();
     await expect(page).toHaveURL(/\/vouchers\/[^/?]+$/, { timeout: 60000 });
     await expect(page.locator('[data-status="confirmed"]')).toBeVisible();
-    await expect(page.getByText('₹12,624.00')).toBeVisible();
-    await expect(page.getByText('₹12,623.40')).toBeVisible();
+    await expect(page.getByText('Unlabeled')).toBeVisible();
+    await expect(page.getByText('₹12,624.00').first()).toBeVisible();
+    await expect(page.getByText('₹12,623.40').first()).toBeVisible();
   });
 
   test('list shows voucher 214 and detail links work', async ({ page }) => {
@@ -43,7 +45,7 @@ test.describe.serial('mobile voucher flow', () => {
     await expect(page.getByText('₹12,624.00')).toBeVisible();
     await page.getByRole('link', { name: /214/ }).first().click();
     await expect(page.locator('[data-status="confirmed"]')).toBeVisible();
-    await expect(page.getByText('₹12,624.00')).toBeVisible();
+    await expect(page.getByText('₹12,624.00').first()).toBeVisible();
   });
 
   test('dashboard custom range shows the scanned voucher', async ({ page }) => {
