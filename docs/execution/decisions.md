@@ -206,3 +206,28 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: `tsconfig.base.json` maps `@farmer/module-vouchers/frontend` → `modules/vouchers/frontend/index.ts` and `modules/vouchers/package.json` exports `./frontend` → `./frontend/index.ts`, but the actual file is `index.tsx` (created in P4-T06B). Importing the alias crashes TS 5.7 ("Debug Failure"); P4-T06B used a relative import workaround. vite/vitest aliases already point to `index.tsx`.
 - Decision: Erratum (non-normative): change `tsconfig.base.json` path and `modules/vouchers/package.json` export to `./frontend/index.tsx`; update `apps/web/src/app/moduleRegistry.tsx` to import `vouchersFrontend` from `@farmer/module-vouchers/frontend` (alias) instead of the relative path. No behavior change.
 - Impact: consistent resolution across tsc/Vite/vitest/Node; module registry uses the package export.
+
+## D-038 — P5-T02 E2E script name & devbox E2E adapter (2026-12-26, accepted)
+- Context: Plan Task 2's file list says add script `e2e:web: "playwright test"`, but the compose `e2e` service command runs `npm run e2e --workspace @farmer/web` and the Plan Task 4 CI invokes the `e2e` profile. Also the devbox has no `docker`/`docker compose` (D-011), though `podman-remote` works and Postgres (`$DATABASE_URL`) is reachable.
+- Decision: (a) `apps/web/package.json` adds script `"e2e": "playwright test"` (the name used by compose/CI); the `e2e:web` spelling is treated as a plan typo. (b) Pin `@playwright/test` to the exact version of the Playwright container tag used (`mcr.microsoft.com/playwright:vX.Y.Z-noble`); the default plan tag `v1.50.1-noble` is used (registry manifest returns 200). (c) E2E execution adapter (D-011): attempt real execution via `podman-remote` and/or host-Node servers + Playwright Chromium against `127.0.0.1` only; never expose LAN. If the immutable container profile cannot run here, record the exact blocker and mark `DONE_WITH_CONCERNS`; never fabricate PASS.
+- Impact: consistent script name; explicitly bounded E2E evidence with real-exec preference.
+
+## D-039 — P5-T02 E2E assertions aligned to implemented v1 behavior (2026-12-26, accepted)
+- Context: Plan Task 2's E2E flow assumes (a) the dashboard can show the scanned voucher under "Today"/current ranges, but the fake extractor returns fixture 214 dated `2024-04-26`; and (b) the duplicate-scan error card offers an "existing voucher link", but `CapturePage` renders only the mapped message + Retry/manual fallback, and `DUPLICATE_IMAGE` carries no existing-voucher id (P4 gap, backlog).
+- Decision: Erratum (non-blocking, E2E-only): (a) assert the scanned 214 under a Custom range `2024-04-01..2024-04-30`, and assert "Today" only after the manual voucher dated today; (b) assert the duplicate error text "already attached" and the manual-fallback button, not a link. No application code change in P5-T02 (packet scope is compose + E2E files).
+- Impact: deterministic, passing E2E covering the same intents; the missing existing-voucher link is recorded in backlog for a later fix.
+
+## D-040 — Vite dev `server.allowedHosts` for E2E service hostname (2026-12-26, accepted)
+- Context: The Plan 5 E2E profile reaches the web dev server at `http://e2e-web:5173`. Vite ≥5.4.12/6 blocks requests whose Host header is not localhost/IP (`Blocked request. This host ("e2e-web") is not allowed.`), so the compose E2E flow cannot load the app without an allow-list.
+- Decision: Add `server.allowedHosts: ['e2e-web', 'localhost', '127.0.0.1']` to `apps/web/vite.config.ts` (dev-only; production is nginx). This is within the P5-T02 E2E-enablement scope (`git add ... apps/web`).
+- Impact: E2E containers can load the dev app by service name; LAN IP/localhost dev access unaffected.
+
+## D-041 — `crypto.randomUUID` fallback for insecure LAN contexts (2026-12-26, accepted)
+- Context: P5 E2E surfaced `crypto.randomUUID is not a function` in the browser. `crypto.randomUUID` only exists in secure contexts (HTTPS or localhost); the v1 production app is served to phones over plain HTTP on a LAN IP (`http://<host-lan-ip>:8080`), and E2E serves it as `http://e2e-web:5173`. Without a fallback, scan/create/confirm throw before calling the API — a release blocker (FR-01/02/04, QR-05).
+- Decision: Harden `apps/web/src/api/client.ts` `idempotencyKey()`: use `crypto.randomUUID` when present, else build a UUIDv4 from `crypto.getRandomValues` (fallback `Math.random` only if no Web Crypto). Add unit tests. This minimal fix is authorized within Plan 5 hardening despite the P5-T02 packet file list.
+- Impact: idempotency keys work over LAN HTTP; no API contract change.
+
+## D-042 — Invalidate voucher caches after edit/confirm (2026-12-26, accepted)
+- Context: E2E showed the detail page displaying `draft` right after Confirm because `VoucherEditPage` navigated using the stale cached `['voucher', id]` query (staleTime 15s) and never invalidated it (or `['vouchers']`/summary).
+- Decision: Harden `VoucherEditPage.handleSubmit` to await `invalidateQueries(['voucher', id])` and invalidate `['vouchers']` before navigating (also keeps list/summary fresh). Minimal app fix authorized within Plan 5 hardening.
+- Impact: confirmed status/details appear immediately; no API change.
