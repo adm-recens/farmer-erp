@@ -1,0 +1,124 @@
+export type DbClient = import('@farmer/core').DbClient;
+export interface AgentRow { id: string; name: string; address: string; phone: string; }
+export interface SupplierRow { id: string; name: string; phone: string; }
+export interface ImageRow { id: string; storage_key: string; mime: string; size_bytes: number; sha256: string; width: number | null; height: number | null; }
+export interface VoucherRow {
+  id: string; voucher_no: string; voucher_date: string; agent_id: string; supplier_id: string;
+  status: 'draft' | 'confirmed'; source: 'ai' | 'manual'; image_id: string | null; notes: string;
+  total_qty: string; gross_total: string; deductions_total: string; grand_total: string;
+  computed_grand_total: string; rounding_delta: string; created_at: Date; updated_at: Date;
+  confirmed_at: Date | null; deleted_at: Date | null;
+}
+export interface ItemRow { position: number; qty: string; price: string; amount: string; }
+export interface DeductionRow { position: number; label: string; rate_percent: string | null; amount: string; }
+
+export async function upsertAgent(client: DbClient, name: string, address: string, phone: string): Promise<AgentRow> {
+  const found = await client.query<AgentRow>(
+    `SELECT id, name, address, phone FROM mod_vouchers.agents
+     WHERE lower(name) = lower($1) AND coalesce(phone, '') = coalesce($2, '')`, [name, phone]);
+  if (found.rows[0]) {
+    if (!found.rows[0].address && address) {
+      const upd = await client.query<AgentRow>(
+        `UPDATE mod_vouchers.agents SET address = $2, updated_at = now() WHERE id = $1 RETURNING id, name, address, phone`,
+        [found.rows[0].id, address]);
+      return upd.rows[0]!;
+    }
+    return found.rows[0];
+  }
+  const ins = await client.query<AgentRow>(
+    `INSERT INTO mod_vouchers.agents (name, address, phone) VALUES ($1,$2,$3) RETURNING id, name, address, phone`,
+    [name, address, phone]);
+  return ins.rows[0]!;
+}
+export async function upsertSupplier(client: DbClient, name: string, phone = ''): Promise<SupplierRow> {
+  const found = await client.query<SupplierRow>(
+    `SELECT id, name, phone FROM mod_vouchers.suppliers WHERE lower(name) = lower($1)`, [name]);
+  if (found.rows[0]) return found.rows[0];
+  const ins = await client.query<SupplierRow>(
+    `INSERT INTO mod_vouchers.suppliers (name, phone) VALUES ($1,$2) RETURNING id, name, phone`, [name, phone]);
+  return ins.rows[0]!;
+}
+export async function findImageBySha(client: DbClient, sha256: string): Promise<ImageRow | undefined> {
+  const r = await client.query<ImageRow>(
+    `SELECT id, storage_key, mime, size_bytes, sha256, width, height FROM mod_vouchers.images WHERE sha256 = $1`, [sha256]);
+  return r.rows[0];
+}
+export async function getImageById(client: DbClient, id: string): Promise<ImageRow | undefined> {
+  const r = await client.query<ImageRow>(
+    `SELECT id, storage_key, mime, size_bytes, sha256, width, height FROM mod_vouchers.images WHERE id = $1`, [id]);
+  return r.rows[0];
+}
+export async function insertImage(client: DbClient, row: { storageKey: string; originalFilename: string | null; mime: string; sizeBytes: number; sha256: string; width: number | null; height: number | null }): Promise<ImageRow> {
+  const r = await client.query<ImageRow>(
+    `INSERT INTO mod_vouchers.images (storage_key, original_filename, mime, size_bytes, sha256, width, height)
+     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, storage_key, mime, size_bytes, sha256, width, height`,
+    [row.storageKey, row.originalFilename, row.mime, row.sizeBytes, row.sha256, row.width, row.height]);
+  return r.rows[0]!;
+}
+export async function findActiveVoucherByImage(client: DbClient, imageId: string): Promise<{ id: string } | undefined> {
+  const r = await client.query<{ id: string }>(
+    `SELECT id FROM mod_vouchers.vouchers WHERE image_id = $1 AND deleted_at IS NULL LIMIT 1`, [imageId]);
+  return r.rows[0];
+}
+export async function findDuplicateVoucher(client: DbClient, agentId: string, voucherNo: string, voucherDate: string, excludeId?: string): Promise<{ id: string } | undefined> {
+  const r = await client.query<{ id: string }>(
+    `SELECT id FROM mod_vouchers.vouchers WHERE agent_id = $1 AND voucher_no = $2 AND voucher_date = $3 AND deleted_at IS NULL AND ($4::uuid IS NULL OR id <> $4) LIMIT 1`,
+    [agentId, voucherNo, voucherDate, excludeId ?? null]);
+  return r.rows[0];
+}
+export async function findPossibleDuplicates(client: DbClient, agentId: string, voucherNo: string, voucherDate: string, excludeId?: string): Promise<string[]> {
+  const r = await client.query<{ id: string }>(
+    `SELECT id FROM mod_vouchers.vouchers WHERE agent_id = $1 AND voucher_no = $2 AND voucher_date <> $3 AND deleted_at IS NULL AND ($4::uuid IS NULL OR id <> $4)`,
+    [agentId, voucherNo, voucherDate, excludeId ?? null]);
+  return r.rows.map((x) => x.id);
+}
+export async function insertVoucher(client: DbClient, row: {
+  voucherNo: string; voucherDate: string; agentId: string; supplierId: string; status: 'draft' | 'confirmed'; source: 'ai' | 'manual';
+  imageId: string | null; notes: string; totals: { totalQty: string; grossTotal: string; deductionsTotal: string; computedGrandTotal: string; grandTotal: string; roundingDelta: string };
+  items: { qty: string; price: string; amount: string }[];
+  deductions: { label: string; ratePercent: string | null; amount: string }[];
+}): Promise<VoucherRow> {
+  const v = await client.query<VoucherRow>(
+    `INSERT INTO mod_vouchers.vouchers (voucher_no, voucher_date, agent_id, supplier_id, status, source, image_id, notes,
+       total_qty, gross_total, deductions_total, grand_total, computed_grand_total, rounding_delta, confirmed_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+     RETURNING *`,
+    [row.voucherNo, row.voucherDate, row.agentId, row.supplierId, row.status, row.source, row.imageId, row.notes,
+     row.totals.totalQty, row.totals.grossTotal, row.totals.deductionsTotal, row.totals.grandTotal,
+     row.totals.computedGrandTotal, row.totals.roundingDelta, row.status === 'confirmed' ? new Date() : null]);
+  await replaceChildren(client, v.rows[0]!.id, row.items, row.deductions);
+  return v.rows[0]!;
+}
+export async function replaceChildren(client: DbClient, voucherId: string, items: { qty: string; price: string; amount: string }[], deductions: { label: string; ratePercent: string | null; amount: string }[]): Promise<void> {
+  await client.query('DELETE FROM mod_vouchers.voucher_items WHERE voucher_id = $1', [voucherId]);
+  await client.query('DELETE FROM mod_vouchers.voucher_deductions WHERE voucher_id = $1', [voucherId]);
+  for (const [i, item] of items.entries()) {
+    await client.query(`INSERT INTO mod_vouchers.voucher_items (voucher_id, position, qty, price, amount) VALUES ($1,$2,$3,$4,$5)`,
+      [voucherId, i, item.qty, item.price, item.amount]);
+  }
+  for (const [i, d] of deductions.entries()) {
+    await client.query(`INSERT INTO mod_vouchers.voucher_deductions (voucher_id, position, label, rate_percent, amount) VALUES ($1,$2,$3,$4,$5)`,
+      [voucherId, i, d.label, d.ratePercent, d.amount]);
+  }
+}
+export async function getVoucherRow(client: DbClient, id: string, opts: { forUpdate?: boolean; includeDeleted?: boolean } = {}): Promise<VoucherRow | undefined> {
+  const r = await client.query<VoucherRow>(
+    `SELECT * FROM mod_vouchers.vouchers WHERE id = $1 ${opts.includeDeleted ? '' : 'AND deleted_at IS NULL'} ${opts.forUpdate ? 'FOR UPDATE' : ''}`, [id]);
+  return r.rows[0];
+}
+export async function listItems(client: DbClient, voucherId: string): Promise<ItemRow[]> {
+  const r = await client.query<ItemRow>(`SELECT position, qty, price, amount FROM mod_vouchers.voucher_items WHERE voucher_id = $1 ORDER BY position`, [voucherId]);
+  return r.rows;
+}
+export async function listDeductions(client: DbClient, voucherId: string): Promise<DeductionRow[]> {
+  const r = await client.query<DeductionRow>(`SELECT position, label, rate_percent, amount FROM mod_vouchers.voucher_deductions WHERE voucher_id = $1 ORDER BY position`, [voucherId]);
+  return r.rows;
+}
+export async function getAgent(client: DbClient, id: string): Promise<AgentRow> {
+  const r = await client.query<AgentRow>(`SELECT id, name, address, phone FROM mod_vouchers.agents WHERE id = $1`, [id]);
+  return r.rows[0]!;
+}
+export async function getSupplier(client: DbClient, id: string): Promise<SupplierRow> {
+  const r = await client.query<SupplierRow>(`SELECT id, name, phone FROM mod_vouchers.suppliers WHERE id = $1`, [id]);
+  return r.rows[0]!;
+}
