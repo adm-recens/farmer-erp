@@ -1,0 +1,33 @@
+{
+  "name": "farmerapp",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.0.0" },
+  "workspaces": ["apps/*", "packages/*", "modules/*"],
+  "scripts": {
+    "build": "npm run build -ws --if-present",
+    "typecheck": "npm run typecheck -ws --if-present",
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:web": "npm run test -w @farmer/web --if-present"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.20.0",
+    "@types/cookie-parser": "^1.4.8",
+    "@types/express": "^5.0.0",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^20.17.0",
+    "@types/pg": "^8.11.10",
+    "@types/semver": "^7.5.8",
+    "@types/supertest": "^6.0.2",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.20.0",
+    "prettier": "^3.4.2",
+    "supertest": "^7.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.24.0",
+    "vitest": "^3.0.7"
+  }
+}

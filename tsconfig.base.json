@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@farmer/shared": ["packages/shared/src/index.ts"],
+      "@farmer/core": ["packages/core/src/index.ts"],
+      "@farmer/ui": ["packages/ui/src/index.ts"],
+      "@farmer/module-vouchers/backend": ["modules/vouchers/backend/index.ts"],
+      "@farmer/module-vouchers/frontend": ["modules/vouchers/frontend/index.ts"]
+    }
+  }
+}
