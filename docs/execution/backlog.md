@@ -25,6 +25,7 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] P2-T04A-M2 — scan-path `DUPLICATE_IMAGE` omits `existingVoucherId` details (unlike storeImage/createManual); add details per spec §5.5/§7 in P3-T01. (added 2026-12-26, task P2-T04A)
 - [ ] P2-T04B-M1 — `api.test.ts` omits the explicit `not GRAND_TOTAL_MISMATCH` negative assertion for fixture 214; add it. (added 2026-12-26, task P2-T04B)
 - [ ] P3-T01-M1 — `normalizeExtraction` may produce duplicate `uncertainFields` entries when the raw response already lists a field that normalization also flags; dedupe. (added 2026-12-26, task P3-T01)
+- [ ] P3-T02-M1 — `createGeminiExtractor` accepts an unused `timeoutMs` (timeout is applied by the scan orchestrator); remove or use it. (added 2026-12-26, task P3-T02)
 
 ## Closed / Duplicate / Won't do
 - (none yet)
