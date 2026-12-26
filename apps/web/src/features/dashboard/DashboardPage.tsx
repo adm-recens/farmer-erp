@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { Banner, Button, EmptyState, Skeleton } from '@farmer/ui';
+import { Banner, Button, EmptyState, ListRow, Money, SegmentedControl, Skeleton } from '@farmer/ui';
 import { apiRequest, apiRequestWithMeta } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import type { VoucherListItem, VoucherSummary } from '../../api/types.js';
@@ -52,17 +52,26 @@ const searchStyle = {
   fontSize: '0.875rem',
 };
 
-function KpiCard({ label, value }: { label: string; value: string }) {
+function SummaryCell({ label, value }: { label: string; value: string }) {
   return (
-    <div style={{ ...cardStyle, minWidth: 0 }}>
-      <span style={{ fontSize: '0.75rem', color: 'var(--color-muted)' }}>{label}</span>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '2px',
+        minWidth: 0,
+        paddingTop: 'var(--space-2)',
+        borderTop: '1px solid var(--color-border)',
+      }}
+    >
+      <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}>{label}</span>
       <span
         className="tnum"
         style={{
           minWidth: 0,
           fontSize: 'clamp(0.9rem, 3.6vw, 1.25rem)',
-          fontWeight: 700,
-          lineHeight: 1.25,
+          fontWeight: 'var(--font-weight-bold)',
+          lineHeight: 'var(--line-height-tight)',
           overflowWrap: 'anywhere',
           wordBreak: 'break-word',
         }}
@@ -102,53 +111,38 @@ function RangeControls({
   onCustomFrom: (value: string) => void;
   onCustomTo: (value: string) => void;
 }) {
+  const options = [
+    { value: 'today', label: 'Today' },
+    { value: 'month', label: 'This month' },
+    { value: 'custom', label: 'Custom' },
+    { value: 'all', label: 'All time' },
+  ];
+
+  function onChange(value: string) {
+    if (value === 'today') onToday();
+    else if (value === 'month') onMonth();
+    else if (value === 'custom') onCustom();
+    else onAll();
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-      <div role="group" aria-label="Summary range" className="range-grid">
-        <Button
-          variant={range === 'today' ? 'primary' : 'secondary'}
-          aria-pressed={range === 'today'}
-          onClick={onToday}
-        >
-          Today
-        </Button>
-        <Button
-          variant={range === 'month' ? 'primary' : 'secondary'}
-          aria-pressed={range === 'month'}
-          onClick={onMonth}
-        >
-          This month
-        </Button>
-        <Button
-          variant={range === 'custom' ? 'primary' : 'secondary'}
-          aria-pressed={range === 'custom'}
-          onClick={onCustom}
-        >
-          Custom
-        </Button>
-        <Button
-          variant={range === 'all' ? 'primary' : 'secondary'}
-          aria-pressed={range === 'all'}
-          onClick={onAll}
-        >
-          All time
-        </Button>
-      </div>
+      <SegmentedControl ariaLabel="Summary range" options={options} value={range} onChange={onChange} />
       {range === 'custom' ? (
-        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 'var(--space-2)', alignItems: 'center' }}>
           <input
             type="date"
             aria-label="From date"
             value={customFrom}
             onChange={(event) => onCustomFrom(event.target.value)}
-            style={{ minHeight: '44px', padding: 'var(--space-2) var(--space-3)' }}
+            style={{ width: '100%', boxSizing: 'border-box', minHeight: '44px', padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', background: 'var(--color-surface)' }}
           />
           <input
             type="date"
             aria-label="To date"
             value={customTo}
             onChange={(event) => onCustomTo(event.target.value)}
-            style={{ minHeight: '44px', padding: 'var(--space-2) var(--space-3)' }}
+            style={{ width: '100%', boxSizing: 'border-box', minHeight: '44px', padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', background: 'var(--color-surface)' }}
           />
           <Button variant="secondary" onClick={onCustom}>
             Apply
@@ -285,11 +279,11 @@ export function DashboardPage() {
               gap: 'var(--space-2)',
             }}
           >
-            <KpiCard label="Vouchers" value={String(data.voucherCount)} />
-            <KpiCard label="Total qty" value={data.totalQty} />
-            <KpiCard label="Gross" value={formatInr(data.grossTotal)} />
-            <KpiCard label="Deductions" value={formatInr(data.deductionsTotal)} />
-            <KpiCard label="Grand total" value={formatInr(data.grandTotal)} />
+            <SummaryCell label="Vouchers" value={String(data.voucherCount)} />
+            <SummaryCell label="Total qty" value={data.totalQty} />
+            <SummaryCell label="Gross" value={formatInr(data.grossTotal)} />
+            <SummaryCell label="Deductions" value={formatInr(data.deductionsTotal)} />
+            <SummaryCell label="Grand total" value={formatInr(data.grandTotal)} />
           </div>
         </section>
 
@@ -342,34 +336,22 @@ export function DashboardPage() {
             ) : sorted.length === 0 ? (
               <p style={{ margin: 0, color: 'var(--color-muted)' }}>No vouchers match your search.</p>
             ) : isMobile ? (
-              <div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                   {sorted.map((row) => (
-                    <div key={row.id} style={cardStyle}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-                        <strong>{row.voucherNo}</strong>
-                        <span style={{ color: 'var(--color-muted)', fontSize: '0.75rem' }}>
-                          {formatDisplayDate(row.voucherDate)}
-                        </span>
+                    <ListRow key={row.id}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                          <strong style={{ fontSize: 'var(--font-size-lg)' }}>{row.supplierName}</strong>
+                          <span style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}>
+                            {row.voucherNo} · {formatDisplayDate(row.voucherDate)}
+                          </span>
+                          <span style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}>
+                            Qty {row.totalQty} · Ded {formatInr(row.deductionsTotal)}
+                          </span>
+                        </div>
+                        <Money value={formatInr(row.grandTotal)} strong />
                       </div>
-                      <span style={{ fontWeight: 600 }}>{row.supplierName}</span>
-                      <div
-                        style={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          justifyContent: 'space-between',
-                          gap: 'var(--space-1) var(--space-2)',
-                          color: 'var(--color-muted)',
-                          fontSize: '0.75rem',
-                        }}
-                      >
-                        <span>Qty {row.totalQty}</span>
-                        <span>Gross {formatInr(row.grossTotal)}</span>
-                        <span>Ded {formatInr(row.deductionsTotal)}</span>
-                      </div>
-                      <span className="tnum" style={{ fontWeight: 700 }}>
-                        {formatInr(row.grandTotal)}
-                      </span>
-                    </div>
+                    </ListRow>
                   ))}
               </div>
             ) : (
@@ -475,14 +457,15 @@ export function DashboardPage() {
       {draftCount > 0 ? (
         <div
           style={{
-            ...cardStyle,
-            flexDirection: 'row',
+            display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 'var(--space-2)',
+            paddingTop: 'var(--space-2)',
+            borderTop: '1px solid var(--color-border)',
           }}
         >
-          <span style={{ fontSize: '0.875rem', fontWeight: 600 }}>
+          <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)' }}>
             {draftCount} draft{draftCount === 1 ? '' : 's'} waiting
           </span>
           <Link to="/vouchers?status=draft" className="text-link">

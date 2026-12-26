@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Banner, Button } from '@farmer/ui';
+import { Banner, SegmentedControl } from '@farmer/ui';
 import { userMessage } from '../../api/errors.js';
 import { useOnline } from '../../hooks/useOnline.js';
 import type { VoucherUpdateInput } from '../../api/types.js';
@@ -72,28 +72,13 @@ export function CapturePage(): JSX.Element {
     <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
       {!online ? <Banner tone="error">No connection — actions disabled</Banner> : null}
 
-      <div
-        role="group"
-        aria-label="Capture mode"
-        style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}
-      >
-        <Button
-          variant={mode === 'scan' ? 'primary' : 'secondary'}
-          aria-pressed={mode === 'scan'}
-          onClick={() => setMode('scan')}
-          disabled={pending || scanBusy}
-        >
-          Scan with AI
-        </Button>
-        <Button
-          variant={mode === 'manual' ? 'primary' : 'secondary'}
-          aria-pressed={mode === 'manual'}
-          onClick={() => setMode('manual')}
-          disabled={pending || scanBusy}
-        >
-          Manual entry
-        </Button>
-      </div>
+      <SegmentedControl
+        ariaLabel="Capture mode"
+        options={[{ value: 'scan', label: 'Scan with AI' }, { value: 'manual', label: 'Manual entry' }]}
+        value={mode}
+        onChange={(value) => setMode(value as CaptureMode)}
+        disabled={pending || scanBusy}
+      />
 
       <div hidden={mode !== 'scan'}>
         <ScanQueue

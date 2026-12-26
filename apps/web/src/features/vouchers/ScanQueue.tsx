@@ -321,11 +321,11 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
           onDragOver={(event) => event.preventDefault()}
           onDrop={onDrop}
           style={{
-            ...cardStyle,
-            borderStyle: 'dashed',
             display: 'flex',
             flexDirection: 'column',
             gap: 'var(--space-3)',
+            paddingTop: 'var(--space-3)',
+            borderTop: '1px solid var(--color-border)',
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>

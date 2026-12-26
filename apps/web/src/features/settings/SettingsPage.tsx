@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Banner, Button, Field, NumericInput, Skeleton, useToast } from '@farmer/ui';
+import { Banner, Button, Field, NumericInput, Section, Skeleton, useToast } from '@farmer/ui';
 import { apiRequest } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -11,16 +11,6 @@ interface ModuleInfo {
   name: string;
 }
 
-const cardStyle = {
-  display: 'flex',
-  flexDirection: 'column' as const,
-  gap: 'var(--space-3)',
-  padding: 'var(--space-3)',
-  border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius)',
-  background: 'var(--color-surface)',
-};
-
 const formStyle = {
   display: 'flex',
   flexDirection: 'column' as const,
@@ -29,15 +19,15 @@ const formStyle = {
 
 const inputStyle = {
   width: '100%',
+  boxSizing: 'border-box' as const,
   minHeight: '44px',
   padding: 'var(--space-2) var(--space-3)',
   border: '1px solid var(--color-border)',
   borderRadius: 'var(--radius)',
   background: 'var(--color-surface)',
   color: 'var(--color-text)',
-  fontSize: '1rem',
+  fontSize: 'var(--font-size-md)',
   fontFamily: 'inherit',
-  boxSizing: 'border-box' as const,
 };
 
 const listStyle = {
@@ -102,8 +92,7 @@ export function SettingsPage(): JSX.Element {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-      <section style={cardStyle} aria-label="Preferences">
-        <h2 style={{ margin: 0, fontSize: '1rem' }}>Preferences</h2>
+      <Section title="Preferences" ariaLabel="Preferences" flat>
         <form
           style={formStyle}
           onSubmit={(event) => {
@@ -143,12 +132,9 @@ export function SettingsPage(): JSX.Element {
           </div>
           {save.isError ? <Banner tone="error">{userMessage(save.error)}</Banner> : null}
         </form>
-      </section>
+      </Section>
 
-      <section style={cardStyle} aria-labelledby="modules-heading">
-        <h2 id="modules-heading" style={{ fontSize: '1rem', margin: 0 }}>
-          Enabled modules
-        </h2>
+      <Section title="Enabled modules" ariaLabel="Enabled modules" flat>
         {modules.isLoading ? (
           <div role="status" aria-live="polite">
             Loading modules…
@@ -162,10 +148,17 @@ export function SettingsPage(): JSX.Element {
             ))}
           </ul>
         )}
-      </section>
+      </Section>
 
       {me.data?.pinRequired ? (
-        <div style={cardStyle}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            paddingTop: 'var(--space-3)',
+            borderTop: '1px solid var(--color-border)',
+          }}
+        >
           <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
             Log out
           </Button>
