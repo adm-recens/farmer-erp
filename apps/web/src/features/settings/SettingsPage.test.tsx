@@ -1,0 +1,90 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { ToastProvider } from '@farmer/ui';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SettingsPage } from './SettingsPage.js';
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+interface Call {
+  url: string;
+  method: string;
+  body?: unknown;
+}
+
+function setupFetch(): Call[] {
+  const calls: Call[] = [];
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? 'GET';
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    calls.push({ url, method, body });
+    if (url.includes('/v1/auth/me')) {
+      return json({ data: { authenticated: true, pinRequired: false } });
+    }
+    if (url.includes('/v1/modules')) {
+      return json({ data: { modules: [{ id: 'vouchers', name: 'Vouchers' }] } });
+    }
+    if (url.includes('/v1/settings') && method === 'PATCH') {
+      return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 250 } });
+    }
+    if (url.includes('/v1/settings')) {
+      return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100 } });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return calls;
+}
+
+function renderSettings() {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={qc}>
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/settings']}>
+          <SettingsPage />
+        </MemoryRouter>
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('SettingsPage', () => {
+  it('loads settings and modules, then patches the rounding tolerance', async () => {
+    const calls = setupFetch();
+    renderSettings();
+
+    expect(await screen.findByText('Vouchers')).toBeInTheDocument();
+
+    const toleranceInput = await screen.findByLabelText(/rounding tolerance/i);
+    expect(toleranceInput).toHaveValue('100');
+
+    const user = userEvent.setup();
+    await user.clear(toleranceInput);
+    await user.type(toleranceInput, '250');
+    await user.click(screen.getByRole('button', { name: /save settings/i }));
+
+    await waitFor(() => {
+      const patch = calls.find(
+        (call) => call.method === 'PATCH' && call.url.includes('/api/v1/settings'),
+      );
+      expect(patch).toBeTruthy();
+      expect(patch?.body).toMatchObject({ roundingTolerancePaise: 250 });
+    });
+  });
+});

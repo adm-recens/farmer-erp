@@ -1,6 +1,7 @@
 import type { FrontendModule, NavItem } from '@farmer/ui';
+import { vouchersFrontend } from '../../../../modules/vouchers/frontend/index';
 
-export const frontendModules: Record<string, FrontendModule> = {};
+export const frontendModules: Record<string, FrontendModule> = { vouchers: vouchersFrontend };
 
 export function enabledNavItems(
   enabledIds: readonly string[],
