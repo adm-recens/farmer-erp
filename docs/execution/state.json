@@ -16,7 +16,7 @@
     "P10": "docs/superpowers/plans/2026-12-26-10-vouchers-ux-refresh.md",
     "P11": "docs/superpowers/plans/2026-12-26-11-supplier-uniqueness-ledger.md"
   },
-  "currentTask": null,
+  "currentTask": "P11-T01",
   "taskOrder": [
     "P1-T01",
     "P1-T02",
@@ -858,15 +858,19 @@
     "P11-T01": {
       "title": "Supplier-scoped duplicate + drop cross-date warning",
       "plan": "P11",
-      "dependsOn": ["P10-T05"],
-      "status": "pending",
+      "dependsOn": [
+        "P10-T05"
+      ],
+      "status": "in_progress",
       "packet": "docs/execution/tasks/P11-T01.md",
-      "attempts": 0
+      "attempts": 1
     },
     "P11-T02": {
       "title": "Ledger detail + flat review sections",
       "plan": "P11",
-      "dependsOn": ["P11-T01"],
+      "dependsOn": [
+        "P11-T01"
+      ],
       "status": "pending",
       "packet": "docs/execution/tasks/P11-T02.md",
       "attempts": 0
@@ -874,7 +878,9 @@
     "P11-T03": {
       "title": "Full verification, version 1.0.2.6, release docs",
       "plan": "P11",
-      "dependsOn": ["P11-T02"],
+      "dependsOn": [
+        "P11-T02"
+      ],
       "status": "pending",
       "packet": "docs/execution/tasks/P11-T03.md",
       "attempts": 0
