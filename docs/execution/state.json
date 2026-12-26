@@ -15,7 +15,7 @@
     "P9": "docs/superpowers/plans/2026-12-26-09-ui-polish.md",
     "P10": "docs/superpowers/plans/2026-12-26-10-vouchers-ux-refresh.md"
   },
-  "currentTask": "P10-T05",
+  "currentTask": null,
   "taskOrder": [
     "P1-T01",
     "P1-T02",
@@ -839,9 +839,17 @@
       "dependsOn": [
         "P10-T04"
       ],
-      "status": "in_progress",
+      "status": "done",
       "packet": "docs/execution/tasks/P10-T05.md",
-      "attempts": 1
+      "attempts": 1,
+      "implementedCommit": "beaeb9b",
+      "reviewedCommit": "beaeb9b",
+      "review": "docs/execution/reviews/P10-T05.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: lint 0; typecheck 0; root 62|1 skipped; ui 15; web 43; api/web builds 0; Playwright 8/8 (fake AI, fresh DB); mobile+desktop screenshots."
+      },
+      "notes": "DONE_WITH_CONCERNS: v1.0.2.5 version docs + E2E hardened. Exact compose E2E not run; equivalent dev-server topology with Playwright container."
     }
   }
 }
