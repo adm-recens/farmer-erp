@@ -162,6 +162,24 @@ export function VoucherDetailPage(): JSX.Element {
         <span style={{ color: 'var(--color-muted)' }}>
           {formatDisplayDate(voucher.voucherDate)} · {voucher.source}
         </span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', marginTop: 'var(--space-1)' }}>
+          <span
+            style={{
+              fontSize: '0.75rem',
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
+              color: 'var(--color-muted)',
+            }}
+          >
+            Supplier
+          </span>
+          <strong data-testid="detail-supplier" style={{ fontSize: '1rem' }}>
+            {voucher.supplier.name}
+          </strong>
+          <span data-testid="detail-agent" style={{ color: 'var(--color-muted)', fontSize: '0.875rem' }}>
+            Agent: {voucher.agent.name}
+          </span>
+        </div>
       </header>
 
       <VoucherWarnings warnings={voucher.warnings} />

@@ -80,4 +80,19 @@ describe('VoucherForm', () => {
 
     expect(screen.getByText(/already exists/i)).toBeInTheDocument();
   });
+
+  it('puts supplier before agent details', () => {
+    renderForm();
+    const supplier = screen.getByLabelText('Supplier Name');
+    const agent = screen.getByLabelText('Agent Name');
+    expect(supplier.compareDocumentPosition(agent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Supplier' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Agent details' })).toBeInTheDocument();
+  });
+
+  it('shows the receipt enlargement hint when an image is present', () => {
+    renderForm({ imageUrl: '/api/v1/images/i/content' });
+    expect(screen.getByText(/hover or tap to enlarge/i)).toBeInTheDocument();
+  });
+
 });

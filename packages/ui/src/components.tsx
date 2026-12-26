@@ -513,6 +513,14 @@ export function ConfirmDialog({
 export function ImagePreview({ src, alt }: { src: string; alt: string }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [canHover] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(hover: hover)').matches
+      : true,
+  );
 
   if (failed) {
     return (
@@ -523,8 +531,8 @@ export function ImagePreview({ src, alt }: { src: string; alt: string }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          width: '72px',
-          height: '72px',
+          width: '88px',
+          height: '112px',
           padding: 'var(--space-1)',
           boxSizing: 'border-box',
           border: '1px dashed var(--color-border)',
@@ -540,11 +548,38 @@ export function ImagePreview({ src, alt }: { src: string; alt: string }) {
     );
   }
 
+  function showHover(): void {
+    if (!canHover || open) return;
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = Math.min(360, window.innerWidth - 32);
+    const left =
+      rect.right + 12 + width <= window.innerWidth
+        ? rect.right + 12
+        : Math.max(16, rect.left - width - 12);
+    const top = Math.max(16, Math.min(rect.top, window.innerHeight - 420));
+    setPosition({ top, left, width });
+    setHover(true);
+  }
+
+  function hideHover(): void {
+    setHover(false);
+  }
+
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
-        onClick={() => setOpen(true)}
+        title="Hover or tap to enlarge"
+        onClick={() => {
+          setHover(false);
+          setOpen(true);
+        }}
+        onMouseEnter={showHover}
+        onMouseLeave={hideHover}
+        onFocus={showHover}
+        onBlur={hideHover}
         aria-label={`Open image: ${alt}`}
         style={{
           padding: 0,
@@ -559,9 +594,52 @@ export function ImagePreview({ src, alt }: { src: string; alt: string }) {
           src={src}
           alt={alt}
           onError={() => setFailed(true)}
-          style={{ display: 'block', width: '72px', height: '72px', objectFit: 'cover' }}
+          style={{ display: 'block', width: '88px', height: '112px', objectFit: 'cover' }}
         />
       </button>
+
+      {hover && position && !open ? (
+        <div
+          data-testid="image-hover-preview"
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            top: position.top,
+            left: position.left,
+            width: position.width,
+            zIndex: 2000,
+            padding: 'var(--space-2)',
+            borderRadius: 'var(--radius)',
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-surface)',
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.2)',
+            pointerEvents: 'none',
+          }}
+        >
+          <img
+            src={src}
+            alt=""
+            style={{
+              display: 'block',
+              width: '100%',
+              maxHeight: '70vh',
+              objectFit: 'contain',
+              borderRadius: 'calc(var(--radius) - 4px)',
+            }}
+          />
+          <span
+            style={{
+              display: 'block',
+              marginTop: 'var(--space-1)',
+              fontSize: '0.75rem',
+              color: 'var(--color-muted)',
+            }}
+          >
+            Original receipt
+          </span>
+        </div>
+      ) : null}
+
       {open ? (
         <div
           onClick={() => setOpen(false)}
@@ -581,7 +659,10 @@ export function ImagePreview({ src, alt }: { src: string; alt: string }) {
             <img
               src={src}
               alt={alt}
-              onError={() => { setOpen(false); setFailed(true); }}
+              onError={() => {
+                setOpen(false);
+                setFailed(true);
+              }}
               style={{
                 display: 'block',
                 maxWidth: '100%',

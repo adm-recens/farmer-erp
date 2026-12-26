@@ -81,4 +81,14 @@ describe('@farmer/ui components', () => {
     expect(screen.getByText('Image unavailable')).toBeInTheDocument();
   });
 
+
+  it('ImagePreview shows a larger hover preview', () => {
+    render(<ImagePreview src="/receipt.jpg" alt="Voucher receipt" />);
+    const button = screen.getByRole('button', { name: /open image/i });
+    fireEvent.mouseEnter(button);
+    expect(screen.getByTestId('image-hover-preview')).toBeInTheDocument();
+    fireEvent.mouseLeave(button);
+    expect(screen.queryByTestId('image-hover-preview')).not.toBeInTheDocument();
+  });
+
 });

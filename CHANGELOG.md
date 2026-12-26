@@ -3,6 +3,17 @@
 All notable changes to this project are recorded here. Product versions use
 `MAJOR.MINOR.PATCH.BUILD` (see `VERSION`).
 
+## [1.0.2.2] — 2026-12-26
+
+### Changed
+- The review/edit form now presents **Supplier** as the primary party first; voucher no/date follow,
+  and **Agent details** are secondary/muted (still editable). Voucher cards and the detail header
+  likewise emphasize supplier over agent.
+
+### Added
+- Hover the receipt thumbnail (desktop) to see a larger original image for validation; click/tap
+  still opens the full-screen image. The review form shows a “Hover or tap to enlarge” hint.
+
 ## [1.0.2.1] — 2026-12-26
 
 ### Fixed

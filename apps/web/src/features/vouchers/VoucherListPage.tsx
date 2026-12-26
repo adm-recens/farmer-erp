@@ -97,8 +97,11 @@ function VoucherCard({
           <StatusBadge status={voucher.status} />
         </div>
         <span style={mutedStyle}>{formatDisplayDate(voucher.voucherDate)}</span>
-        <span>
-          {voucher.agentName} · {voucher.supplierName}
+        <span data-testid="voucher-supplier" style={{ fontWeight: 700 }}>
+          {voucher.supplierName}
+        </span>
+        <span data-testid="voucher-agent" style={mutedStyle}>
+          Agent: {voucher.agentName}
         </span>
         <span className="tnum" style={{ fontWeight: 700 }}>
           {formatInr(voucher.grandTotal)}

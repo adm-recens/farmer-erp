@@ -45,6 +45,14 @@ export function itemAmount(qty: string, price: string): string {
   }
 }
 
+const sectionLabelStyle: CSSProperties = {
+  margin: 0,
+  fontSize: '0.75rem',
+  letterSpacing: '0.04em',
+  textTransform: 'uppercase',
+  color: 'var(--color-muted)',
+};
+
 export function HeaderFields({
   register,
   errors,
@@ -54,24 +62,45 @@ export function HeaderFields({
 }) {
   return (
     <section style={sectionStyle} aria-label="Voucher header">
-      <Field label="Voucher No" htmlFor="voucherNo" error={errors.voucherNo?.message}>
-        <input id="voucherNo" style={inputStyle} {...register('voucherNo')} />
-      </Field>
-      <Field label="Voucher Date" htmlFor="voucherDate" error={errors.voucherDate?.message}>
-        <input id="voucherDate" type="date" style={inputStyle} {...register('voucherDate')} />
-      </Field>
-      <Field label="Agent Name" htmlFor="agentName" error={errors.agentName?.message}>
-        <input id="agentName" style={inputStyle} {...register('agentName')} />
-      </Field>
-      <Field label="Agent Address" htmlFor="agentAddress">
-        <input id="agentAddress" style={inputStyle} {...register('agentAddress')} />
-      </Field>
-      <Field label="Agent Phone" htmlFor="agentPhone">
-        <input id="agentPhone" style={inputStyle} {...register('agentPhone')} />
-      </Field>
-      <Field label="Supplier Name" htmlFor="supplierName" error={errors.supplierName?.message}>
-        <input id="supplierName" style={inputStyle} {...register('supplierName')} />
-      </Field>
+      <section style={sectionStyle} aria-label="Supplier (primary)">
+        <h2 style={sectionLabelStyle}>Supplier</h2>
+        <Field label="Supplier Name" htmlFor="supplierName" error={errors.supplierName?.message}>
+          <input
+            id="supplierName"
+            style={{ ...inputStyle, fontSize: '1.0625rem', fontWeight: 600 }}
+            {...register('supplierName')}
+          />
+        </Field>
+      </section>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+          gap: 'var(--space-2)',
+        }}
+      >
+        <Field label="Voucher No" htmlFor="voucherNo" error={errors.voucherNo?.message}>
+          <input id="voucherNo" style={inputStyle} {...register('voucherNo')} />
+        </Field>
+        <Field label="Voucher Date" htmlFor="voucherDate" error={errors.voucherDate?.message}>
+          <input id="voucherDate" type="date" style={inputStyle} {...register('voucherDate')} />
+        </Field>
+      </div>
+
+      <section style={sectionStyle} aria-label="Agent details (secondary)">
+        <h2 style={sectionLabelStyle}>Agent details</h2>
+        <Field label="Agent Name" htmlFor="agentName" error={errors.agentName?.message}>
+          <input id="agentName" style={inputStyle} {...register('agentName')} />
+        </Field>
+        <Field label="Agent Address" htmlFor="agentAddress">
+          <input id="agentAddress" style={inputStyle} {...register('agentAddress')} />
+        </Field>
+        <Field label="Agent Phone" htmlFor="agentPhone">
+          <input id="agentPhone" style={inputStyle} {...register('agentPhone')} />
+        </Field>
+      </section>
+
       <Field label="Notes" htmlFor="notes">
         <textarea id="notes" style={inputStyle} {...register('notes')} />
       </Field>

@@ -183,7 +183,14 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
         </Banner>
       ) : null}
 
-      {imageUrl ? <ImagePreview src={imageUrl} alt="Voucher receipt" /> : null}
+      {imageUrl ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+          <ImagePreview src={imageUrl} alt="Voucher receipt" />
+          <span style={{ color: 'var(--color-muted)', fontSize: '0.8125rem' }}>
+            Hover or tap to enlarge the original receipt.
+          </span>
+        </div>
+      ) : null}
 
       <VoucherWarnings warnings={warnings} />
 

@@ -13,6 +13,7 @@ test.describe.serial('mobile voucher flow', () => {
   test('dashboard empty state routes to capture', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('No vouchers today')).toBeVisible();
+    await expect(page.getByTestId('app-version')).toContainText('v1.0.2.2');
     await expect(page.getByRole('link', { name: 'Scan receipts' })).toBeVisible();
     await page.getByRole('link', { name: 'Scan receipts' }).click();
     await expect(page.getByRole('heading', { name: 'Scan receipts' })).toBeVisible();
@@ -24,7 +25,10 @@ test.describe.serial('mobile voucher flow', () => {
     await uploadAndExtract(page);
     await expect(page).toHaveURL(/\/vouchers\/[^/]+\/edit\?created=1/, { timeout: 60000 });
     await expect(page.getByLabel('Voucher No')).toHaveValue('214');
+    await expect(page.getByRole('heading', { name: 'Supplier' })).toBeVisible();
     await expect(page.getByText(/Unlabeled deduction/i)).toBeVisible();
+    await page.getByRole('button', { name: /Open image: Voucher receipt/i }).hover();
+    await expect(page.getByTestId('image-hover-preview')).toBeVisible();
     await page.getByRole('button', { name: /Confirm & Save/i }).click();
     await expect(page).toHaveURL(/\/vouchers\/[^/?]+$/, { timeout: 60000 });
     await expect(page.locator('[data-status="confirmed"]')).toBeVisible();
@@ -66,11 +70,11 @@ test.describe.serial('mobile voucher flow', () => {
     await expect(page.locator('[data-status="draft"]')).toBeVisible();
 
     await page.goto('/vouchers?status=draft');
-    await expect(page.getByText('M-1')).toBeVisible();
+    await expect(page.locator('main').getByText('M-1')).toBeVisible();
     await page.getByRole('button', { name: /Approve voucher M-1/i }).click();
     await expect(page.getByText(/Voucher M-1 approved/i)).toBeVisible({ timeout: 60000 });
     await page.getByRole('button', { name: 'Confirmed' }).click();
-    await expect(page.getByText('M-1')).toBeVisible();
+    await expect(page.locator('main').getByText('M-1')).toBeVisible();
     await expect(page.locator('[data-status="confirmed"]').first()).toBeVisible();
 
     await page.goto('/');
@@ -93,13 +97,13 @@ test.describe.serial('mobile voucher flow', () => {
     await expect(page).toHaveURL(/\/vouchers\/[^/?]+$/, { timeout: 60000 });
 
     await page.goto('/vouchers?status=draft');
-    await expect(page.getByText('R-2')).toBeVisible();
+    await expect(page.locator('main').getByText('R-2')).toBeVisible();
     await page.getByRole('button', { name: /Reject voucher R-2/i }).click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: /Reject draft/i }).click();
     await expect(page.getByText(/Draft R-2 rejected/i)).toBeVisible({ timeout: 60000 });
-    await expect(page.getByText('R-2')).toHaveCount(0, { timeout: 10000 });
+    await expect(page.locator('main').getByText('R-2')).toHaveCount(0, { timeout: 10000 });
   });
 
   test('duplicate photo shows an already-attached error', async ({ page }) => {
