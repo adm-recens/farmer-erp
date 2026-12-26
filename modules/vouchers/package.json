@@ -7,10 +7,13 @@
     "./backend": "./backend/index.ts",
     "./frontend": "./frontend/index.ts"
   },
-  "scripts": { "typecheck": "tsc --noEmit -p tsconfig.json" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
   "dependencies": {
     "@farmer/core": "*",
     "@farmer/shared": "*",
+    "@google/genai": "^3.12.0",
     "express": "^5.1.0",
     "image-size": "^1.2.1",
     "multer": "^2.0.0",
