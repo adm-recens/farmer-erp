@@ -16,7 +16,7 @@
     "P10": "docs/superpowers/plans/2026-12-26-10-vouchers-ux-refresh.md",
     "P11": "docs/superpowers/plans/2026-12-26-11-supplier-uniqueness-ledger.md"
   },
-  "currentTask": "P11-T01",
+  "currentTask": "P11-T02",
   "taskOrder": [
     "P1-T01",
     "P1-T02",
@@ -861,9 +861,17 @@
       "dependsOn": [
         "P10-T05"
       ],
-      "status": "in_progress",
+      "status": "done",
       "packet": "docs/execution/tasks/P11-T01.md",
-      "attempts": 1
+      "attempts": 1,
+      "implementedCommit": "c72776a",
+      "reviewedCommit": "c72776a",
+      "review": "docs/execution/reviews/P11-T01.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: vouchers api/scan/domain 20 passed; migrations 1; typecheck 0; lint 0. Supplier-scoped unique migration."
+      },
+      "notes": "DONE: supplier+number+date uniqueness; cross-date warning removed. Forward-only migration may fail on pre-existing collisions."
     },
     "P11-T02": {
       "title": "Ledger detail + flat review sections",
@@ -871,9 +879,9 @@
       "dependsOn": [
         "P11-T01"
       ],
-      "status": "pending",
+      "status": "in_progress",
       "packet": "docs/execution/tasks/P11-T02.md",
-      "attempts": 0
+      "attempts": 1
     },
     "P11-T03": {
       "title": "Full verification, version 1.0.2.6, release docs",
