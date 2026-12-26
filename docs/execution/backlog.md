@@ -35,6 +35,7 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] P4-T04-M1 — Dashboard drafts query lacks loading/error rendering; P4-T04-M2 Custom range doesn't resync from/to; P4-T04-M3 implicit-any `let body`. (added 2026-12-26, task P4-T04)
 - [ ] P4-T05A-M1 — `uploadImage` drops `error.code` (throws plain Error); P4-T05A-M2 duplicate banner uses plain text (no existingVoucherId link); P4-T05A-M3 `void register/errors` lint workaround. (added 2026-12-26, task P4-T05A)
 - [ ] P4-T05B-M1 — manual-fallback photo upload is not offline-gated; P4-T05B-M2 synthetic ApiError normalization (acceptable); P4-T05B-M3 fallback test doesn't click through. (added 2026-12-26, task P4-T05B)
+- [ ] P4-T06A-M1 — delete mutation doesn't invalidate `['vouchers']`; P4-T06A-M2 lookup/settings queries lack loading/error UI; P4-T06A-M3 supplier filter unwired in tests; P4-T06A-M4 raw qty display; P4-T06A-M5 duplicated StatusBadge. (added 2026-12-26, task P4-T06A)
 
 ## Closed / Duplicate / Won't do
 - (none yet)
