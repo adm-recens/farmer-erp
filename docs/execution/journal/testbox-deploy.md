@@ -46,3 +46,14 @@ podman-remote push --tls-verify=false localhost:5000/farmerapp:1dd2fe0          
 - Registry exposure: `5000/tcp -> 127.0.0.1:5000` only (not LAN).
 - Test creds/APP_PIN are test-only and must not be promoted to prod.
 - Requirements: FR-08, NR-02, NR-06, PR-01, PR-07 (testbox packaging/integration).
+
+## Update (2026-12-26, post-release iteration)
+
+- Current deployed image: `localhost:5000/farmerapp:d3ed1e6`.
+- Testbox AI: real Gemini `gemini-3.5-flash-lite` (config in gitignored `testbox/app.env`).
+  `AI_PROVIDER=fake` is deterministic for tests only; `gemini-helium` was 503 / `gemini-3.8-flash` timed out.
+- Dashboard: voucher-date ranges (`Today` default, `All time` last), dedicated Scan button, and a
+  sortable/searchable high-level table (Voucher date · Voucher number · Supplier name · Total quantity ·
+  Gross · Deduction · Grand total). Deductions breakdown and daily/monthly sections removed.
+- Durable runbook: `docs/operations/testbox-deploy.md`.
+- Full sanity evidence: `docs/execution/journal/post-release-sanity.md`.

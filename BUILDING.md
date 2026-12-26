@@ -170,6 +170,23 @@ Before starting:
 - Ensure 7 unique sample receipt photos are available (copied into repo root from transfer, or `fixtures/receipts/`); fixtures contract tests need them. Do not commit raw root photos if ignored; fixtures under `fixtures/receipts/` are trackable.
 - Run fixture contract tests, Playwright E2E container profile, ops/backup/deploy docs, final CI, final whole-branch review (`BASE=$(git merge-base main HEAD)`), then human approves merge to `main`.
 
+### Post-release — Testbox (single-port image)
+
+After the v1 release, the lab testbox can run a **single-port image** (PWA + `/api` on one
+port) against the shared `app-postgres` test DB. This is additive; the v1 prod compose
+contract is unchanged.
+
+- Build artifact: `Dockerfile.testbox` (entrypoint `apps/api/src/server-single-port.ts`:
+  migrations at boot, web SPA + `/api` same origin, `/healthz` = DB+storage readiness,
+  `0.0.0.0:${PORT:-3000}`, non-root).
+- Tag by git short SHA and push to the loopback registry:
+  `podman-remote build -f Dockerfile.testbox -t "$LOCAL_REGISTRY/farmerapp:<sha>" .` then
+  `podman-remote push --tls-verify=false ...`.
+- Host deploy uses gitignored `testbox/.env` + `testbox/app.env` and `bash setup-testbox.sh`
+  (or the podman-remote equivalent from devbox). See `docs/operations/testbox-deploy.md`.
+- Testbox AI is env-only: real Gemini for extraction (verify current `GEMINI_MODEL`), or
+  `AI_PROVIDER=fake` for deterministic tests. Test keys/credentials never promote to prod.
+
 ## 5. Dev smoke check (after P1-T10/T11 and during later UI plans)
 
 ```sh
