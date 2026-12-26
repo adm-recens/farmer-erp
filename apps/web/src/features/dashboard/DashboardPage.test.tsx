@@ -101,11 +101,13 @@ describe('DashboardPage', () => {
       </QueryClientProvider>,
     );
 
-    const month = monthRangeIso();
+    // default is All time (no date filters)
     await waitFor(() =>
-      expect(urls.some((u) => u.includes(`summary?from=${month.from}&to=${month.to}`))).toBe(true),
+      expect(urls.some((u) => u.endsWith('/v1/vouchers/summary'))).toBe(true),
     );
     expect(screen.getByRole('button', { name: 'Scan voucher' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All time' })).toBeInTheDocument();
+    expect(screen.getByText('All time', { selector: 'strong' })).toBeInTheDocument();
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Today' }));
@@ -114,7 +116,14 @@ describe('DashboardPage', () => {
       expect(urls.some((u) => u.includes(`summary?from=${today}&to=${today}`))).toBe(true),
     );
     expect(await screen.findByText(/No vouchers in this range/i)).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(`Today ·`))).toBeInTheDocument();
+    expect(screen.getByText(/Today ·/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'This month' }));
+    const month = monthRangeIso();
+    await waitFor(() =>
+      expect(urls.some((u) => u.includes(`summary?from=${month.from}&to=${month.to}`))).toBe(true),
+    );
+    expect(screen.getByText(/This month ·/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Custom' }));
     fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2024-04-01' } });
@@ -125,5 +134,8 @@ describe('DashboardPage', () => {
       ).toBe(true),
     );
     expect(screen.getByText(/Custom · 01\/04\/2024 – 30\/04\/2024/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'All time' }));
+    expect(screen.getByText('All time', { selector: 'strong' })).toBeInTheDocument();
   });
 });

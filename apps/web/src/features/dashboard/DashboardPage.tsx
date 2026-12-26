@@ -7,7 +7,7 @@ import { userMessage } from '../../api/errors.js';
 import type { VoucherListItem, VoucherSummary } from '../../api/types.js';
 import { formatDisplayDate, formatInr, monthRangeIso, todayIso } from '../../lib/format.js';
 
-type RangeMode = 'today' | 'month' | 'custom';
+type RangeMode = 'all' | 'today' | 'month' | 'custom';
 
 const cardStyle = {
   display: 'flex',
@@ -34,6 +34,7 @@ function KpiCard({ label, value }: { label: string; value: string }) {
 
 function rangeLabel(range: RangeMode, from: string, to: string): string {
   const span = `${formatDisplayDate(from)} – ${formatDisplayDate(to)}`;
+  if (range === 'all') return 'All time';
   if (range === 'today') return `Today · ${formatDisplayDate(from)}`;
   if (range === 'month') return `This month · ${span}`;
   return `Custom · ${span}`;
@@ -41,6 +42,7 @@ function rangeLabel(range: RangeMode, from: string, to: string): string {
 
 function RangeControls({
   range,
+  onAll,
   onToday,
   onMonth,
   onCustom,
@@ -50,6 +52,7 @@ function RangeControls({
   onCustomTo,
 }: {
   range: RangeMode;
+  onAll: () => void;
   onToday: () => void;
   onMonth: () => void;
   onCustom: () => void;
@@ -61,6 +64,13 @@ function RangeControls({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
       <div role="group" aria-label="Summary range" style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+        <Button
+          variant={range === 'all' ? 'primary' : 'secondary'}
+          aria-pressed={range === 'all'}
+          onClick={onAll}
+        >
+          All time
+        </Button>
         <Button
           variant={range === 'today' ? 'primary' : 'secondary'}
           aria-pressed={range === 'today'}
@@ -111,15 +121,20 @@ function RangeControls({
 export function DashboardPage() {
   const navigate = useNavigate();
   const initial = monthRangeIso();
-  const [range, setRange] = useState<RangeMode>('month');
-  const [from, setFrom] = useState(initial.from);
-  const [to, setTo] = useState(initial.to);
+  const [range, setRange] = useState<RangeMode>('all');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [customFrom, setCustomFrom] = useState(initial.from);
   const [customTo, setCustomTo] = useState(initial.to);
 
+  const summaryParams = new URLSearchParams();
+  if (from) summaryParams.set('from', from);
+  if (to) summaryParams.set('to', to);
+  const summaryQuery = summaryParams.toString();
   const summary = useQuery({
     queryKey: ['summary', from, to],
-    queryFn: () => apiRequest<VoucherSummary>(`/v1/vouchers/summary?from=${from}&to=${to}`),
+    queryFn: () =>
+      apiRequest<VoucherSummary>(`/v1/vouchers/summary${summaryQuery ? `?${summaryQuery}` : ''}`),
   });
   const drafts = useQuery({
     queryKey: ['draft-count'],
@@ -128,6 +143,11 @@ export function DashboardPage() {
 
   const draftCount = Number(drafts.data?.meta?.total ?? 0);
 
+  const selectAll = () => {
+    setRange('all');
+    setFrom('');
+    setTo('');
+  };
   const selectToday = () => {
     const day = todayIso();
     setRange('today');
@@ -195,7 +215,7 @@ export function DashboardPage() {
 
         {data.voucherCount === 0 ? (
           <EmptyState
-            title="No vouchers in this range"
+            title={range === 'all' ? 'No vouchers yet' : 'No vouchers in this range'}
             action={<Link to="/capture">Scan voucher</Link>}
           />
         ) : (
@@ -293,6 +313,7 @@ export function DashboardPage() {
 
       <RangeControls
         range={range}
+        onAll={selectAll}
         onToday={selectToday}
         onMonth={selectMonth}
         onCustom={selectCustom}
