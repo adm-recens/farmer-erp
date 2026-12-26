@@ -1,7 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Banner, Button, ConfirmDialog, EmptyState, Sheet, Skeleton, useToast } from '@farmer/ui';
+import {
+  Banner,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ListRow,
+  Money,
+  PageHeader,
+  Section,
+  SegmentedControl,
+  Sheet,
+  Skeleton,
+  StatusChip,
+  useToast,
+} from '@farmer/ui';
 import { userMessage } from '../../api/errors.js';
 import type { VoucherListItem } from '../../api/types.js';
 import { formatDisplayDate, formatInr } from '../../lib/format.js';
@@ -13,66 +27,37 @@ const STATUS_TABS = [
   { label: 'Confirmed', value: 'confirmed' },
 ] as const;
 
-const cardStyle = {
-  display: 'flex',
-  flexDirection: 'column' as const,
-  gap: 'var(--space-1)',
-  padding: 'var(--space-3)',
-  border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius)',
-  background: 'var(--color-surface)',
-};
-
 const inputStyle = {
+  width: '100%',
   minHeight: '44px',
   padding: 'var(--space-2) var(--space-3)',
   border: '1px solid var(--color-border)',
   borderRadius: 'var(--radius)',
-  background: 'var(--color-surface)',
+  background: 'var(--color-surface-subtle)',
   color: 'var(--color-text)',
-  fontSize: '1rem',
+  fontSize: 'var(--font-size-md)',
   fontFamily: 'inherit',
 };
 
-const mutedStyle = { color: 'var(--color-muted)', fontSize: '0.875rem' };
+const mutedStyle = { color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' };
 
-const actionLinkStyle = {
-  display: 'inline-flex',
+const metaStyle = {
+  display: 'flex',
   alignItems: 'center',
-  justifyContent: 'center',
-  minHeight: '44px',
-  padding: 'var(--space-2) var(--space-4)',
-  borderRadius: 'var(--radius)',
-  border: '1px solid var(--color-border)',
-  background: 'var(--color-surface)',
-  color: 'var(--color-text)',
-  fontSize: '1rem',
-  fontWeight: 600,
-  textDecoration: 'none',
+  gap: 'var(--space-2)',
+  flexWrap: 'wrap',
+  color: 'var(--color-muted)',
+  fontSize: 'var(--font-size-sm)',
 };
 
 function fieldLabelStyle() {
-  return { display: 'flex', flexDirection: 'column' as const, gap: 'var(--space-1)', fontSize: '0.875rem', fontWeight: 600 };
-}
-
-function StatusBadge({ status }: { status: VoucherListItem['status'] }) {
-  return (
-    <span
-      data-status={status}
-      style={{
-        alignSelf: 'flex-start',
-        padding: '0 var(--space-2)',
-        borderRadius: '999px',
-        border: '1px solid var(--color-border)',
-        fontSize: '0.75rem',
-        fontWeight: 600,
-        textTransform: 'capitalize',
-        color: status === 'confirmed' ? 'var(--color-primary)' : 'var(--color-muted)',
-      }}
-    >
-      {status}
-    </span>
-  );
+  return {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    gap: 'var(--space-1)',
+    fontSize: 'var(--font-size-sm)',
+    fontWeight: 'var(--font-weight-semibold)' as const,
+  };
 }
 
 function VoucherCard({
@@ -87,29 +72,67 @@ function VoucherCard({
   onReject: (voucher: VoucherListItem) => void;
 }) {
   return (
-    <div style={cardStyle}>
-      <Link
-        to={'/vouchers/' + voucher.id}
-        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', textDecoration: 'none', color: 'inherit' }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-          <span style={{ fontWeight: 700 }}>{voucher.voucherNo}</span>
-          <StatusBadge status={voucher.status} />
+    <ListRow>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
+        <Link
+          to={'/vouchers/' + voucher.id}
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--space-1)',
+            flex: 1,
+            minWidth: 0,
+            textDecoration: 'none',
+            color: 'inherit',
+          }}
+        >
+          <span
+            data-testid="voucher-supplier"
+            style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-semibold)', lineHeight: 'var(--line-height-tight)' }}
+          >
+            {voucher.supplierName}
+          </span>
+          <span data-testid="voucher-agent" style={mutedStyle}>
+            Agent: {voucher.agentName}
+          </span>
+          <span style={metaStyle}>
+            <span>{voucher.voucherNo}</span>
+            <span aria-hidden="true">·</span>
+            <span>{formatDisplayDate(voucher.voucherDate)}</span>
+          </span>
+        </Link>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-end',
+            gap: 'var(--space-1)',
+            textAlign: 'right',
+          }}
+        >
+          <Money value={formatInr(voucher.grandTotal)} strong />
+          <StatusChip status={voucher.status} />
         </div>
-        <span style={mutedStyle}>{formatDisplayDate(voucher.voucherDate)}</span>
-        <span data-testid="voucher-supplier" style={{ fontWeight: 700 }}>
-          {voucher.supplierName}
-        </span>
-        <span data-testid="voucher-agent" style={mutedStyle}>
-          Agent: {voucher.agentName}
-        </span>
-        <span className="tnum" style={{ fontWeight: 700 }}>
-          {formatInr(voucher.grandTotal)}
-        </span>
-      </Link>
+      </div>
       {voucher.status === 'draft' ? (
-        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginTop: 'var(--space-1)' }}>
-          <Link to={'/vouchers/' + voucher.id + '/edit'} style={actionLinkStyle}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginTop: 'var(--space-2)' }}>
+          <Link
+            to={'/vouchers/' + voucher.id + '/edit'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: '44px',
+              padding: 'var(--space-2) var(--space-3)',
+              borderRadius: 'var(--radius)',
+              border: '1px solid var(--color-border)',
+              background: 'transparent',
+              color: 'var(--color-text)',
+              fontSize: 'var(--font-size-md)',
+              fontWeight: 'var(--font-weight-semibold)',
+              textDecoration: 'none',
+            }}
+          >
             Review
           </Link>
           <Button
@@ -131,7 +154,7 @@ function VoucherCard({
           </Button>
         </div>
       ) : null}
-    </div>
+    </ListRow>
   );
 }
 
@@ -231,6 +254,7 @@ export function VoucherListPage(): JSX.Element {
   });
 
   const items = vouchers.data?.pages.flatMap((page) => page.data) ?? [];
+  const total = Number(vouchers.data?.pages[0]?.meta.total ?? items.length);
 
   function clearFilters() {
     setSearch('');
@@ -248,14 +272,14 @@ export function VoucherListPage(): JSX.Element {
     body = <Skeleton lines={6} />;
   } else if (vouchers.isError) {
     body = (
-      <div style={cardStyle}>
+      <Section ariaLabel="Voucher list error">
         <Banner tone="error">{userMessage(vouchers.error)}</Banner>
         <div>
           <Button variant="secondary" onClick={() => vouchers.refetch()}>
             Retry
           </Button>
         </div>
-      </div>
+      </Section>
     );
   } else if (items.length === 0) {
     body = (
@@ -292,20 +316,27 @@ export function VoucherListPage(): JSX.Element {
   }
 
   const hasFilters = Boolean(from || to || agentId || supplierId);
+  const statusLabel = status === 'draft' ? 'drafts' : status === 'confirmed' ? 'confirmed' : 'vouchers';
+  const countLabel = vouchers.isLoading ? 'Loading vouchers' : `${total} ${statusLabel}`;
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <div role="group" aria-label="Status" style={{ display: 'flex', gap: 'var(--space-2)' }}>
-        {STATUS_TABS.map((tab) => (
-          <Button
-            key={tab.value}
-            variant={status === tab.value ? 'primary' : 'secondary'}
-            onClick={() => setParam('status', tab.value === 'all' ? '' : tab.value)}
-          >
-            {tab.label}
+      <PageHeader
+        title={countLabel}
+        subtitle={hasFilters ? 'Filtered results' : 'Newest first'}
+        action={
+          <Button variant="secondary" onClick={() => setSheetOpen(true)}>
+            Filters
           </Button>
-        ))}
-      </div>
+        }
+      />
+
+      <SegmentedControl
+        ariaLabel="Status"
+        options={STATUS_TABS.map((tab) => ({ value: tab.value, label: tab.label }))}
+        value={status}
+        onChange={(value) => setParam('status', value === 'all' ? '' : value)}
+      />
 
       <input
         type="search"
@@ -316,16 +347,13 @@ export function VoucherListPage(): JSX.Element {
         style={inputStyle}
       />
 
-      <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-        <Button variant="secondary" onClick={() => setSheetOpen(true)}>
-          Filters
-        </Button>
-        {hasFilters ? (
+      {hasFilters ? (
+        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <Button variant="secondary" onClick={clearFilters}>
             Clear filters
           </Button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <Sheet open={sheetOpen} title="Filters" onClose={() => setSheetOpen(false)}>
         <div style={fieldLabelStyle()}>

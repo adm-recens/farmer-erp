@@ -888,7 +888,7 @@ export function SegmentedControl({
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             style={{
-              minHeight: '36px',
+              minHeight: '44px',
               padding: '0 var(--space-3)',
               borderRadius: 'var(--radius-pill)',
               border: '1px solid transparent',
