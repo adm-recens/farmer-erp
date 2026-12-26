@@ -1,0 +1,63 @@
+{
+  "agency": "AS AHMED SHARIF & BROS",
+  "voucherNo": "154",
+  "voucherDate": "2024-09-06",
+  "supplierName": "TK",
+  "items": [
+    {
+      "qty": "1.00",
+      "price": "1230.00"
+    },
+    {
+      "qty": "1.00",
+      "price": "1100.00"
+    },
+    {
+      "qty": "1.00",
+      "price": "840.00"
+    },
+    {
+      "qty": "1.00",
+      "price": "660.00"
+    }
+  ],
+  "deductions": [
+    {
+      "label": "Comm @ ? 4.00 %",
+      "ratePercent": "4.00",
+      "amount": "153.20"
+    },
+    {
+      "label": "Less For Damages",
+      "ratePercent": null,
+      "amount": "191.50"
+    },
+    {
+      "label": "UnLoading",
+      "ratePercent": null,
+      "amount": "29.20"
+    },
+    {
+      "label": "",
+      "ratePercent": null,
+      "amount": "38.00"
+    },
+    {
+      "label": "L/F And Cash",
+      "ratePercent": null,
+      "amount": "220.00"
+    }
+  ],
+  "printed": {
+    "totalQty": "4.00",
+    "grossTotal": "3830.00"
+  },
+  "grandTotal": "3198.00",
+  "expectedTotals": {
+    "totalQty": "4.00",
+    "grossTotal": "3830.00",
+    "deductionsTotal": "631.90",
+    "computedGrandTotal": "3198.10",
+    "roundingDelta": "-0.10"
+  }
+}
