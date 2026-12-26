@@ -100,3 +100,21 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: P1-T10 creates only `.tsx` files under `apps/web/src`, but the P1-T01 `apps/web/tsconfig.json` `include` is `["src/**/*.ts","test/**/*.ts"]`, which does not match `.tsx`; `tsc` then reports TS18003 "No inputs were found" and the root `npm run typecheck` fails. Separately, the D-011 test adapter uses `UPLOAD_DIR=$PWD/.tmp-test-uploads`, creating an untracked dir at repo root not covered by `.gitignore`.
 - Decision: Erratum to P1-T01 (non-normative, no behavior change): (a) `apps/web/tsconfig.json` include adds `src/**/*.tsx` and `test/**/*.tsx`; (b) `.gitignore` adds `.tmp-test-uploads/`. Authorize the P1-T10 implementer to edit these two files.
 - Impact: web TSX is typechecked; test upload artifacts stay untracked. No source behavior change.
+
+## D-018 — P2-T01 defers module registration to P2-T04B (2026-12-26, accepted)
+- Context: P2-T01 Step 3 asks to register the vouchers module in `apps/api/src/moduleRegistry.ts` by importing `createVouchersModule` from `@farmer/module-vouchers/backend`, but that module is created in Plan 2 Task 4 (P2-T04B). Importing it in P2-T01 would break typecheck/build (module not found). The packet itself notes this ordering caveat.
+- Decision: P2-T01 creates the module package, migration, and lockfile only; it does NOT modify `apps/api/src/moduleRegistry.ts`. Module registration is moved to P2-T04B (after `backend/index.ts` exists). Non-normative ordering erratum; no behavior change.
+- Impact: P2-T01 verification is migration/lockfile-focused; root typecheck is transiently red until P2-T02 adds TS sources (module tsconfig has no inputs at P2-T01).
+
+## D-019 — Split P2-T04 into P2-T04A/P2-T04B (2026-12-26, accepted)
+- Context: Generated `P2-T04.md` is 689 lines (> ~400 target). Per PROTOCOL.md §8, split into ordered sub-packets with unchanged plan scope.
+- Decision: Split Plan 2 Task 4 into:
+  - **P2-T04A** — contracts additions + `backend/repository.ts` + `backend/service.ts` (data/service layer). Depends on P2-T03.
+  - **P2-T04B** — `backend/routes.ts` + `backend/index.ts` + register module in `apps/api/src/moduleRegistry.ts` (per D-018) + `test/helpers.ts` + `test/api.test.ts` (integration test). Depends on P2-T04A.
+  State `taskOrder` replaces `P2-T04` with `P2-T04A`,`P2-T04B`; `P3-T01.dependsOn` becomes `["P2-T04B"]`. Plan scope unchanged; total task count 29→30.
+- Impact: smaller reviewable units; integration test in B exercises A+B; no contract change.
+
+## D-020 — P2-T04 erratum: service import uses `VoucherListItemDto` (2026-12-26, accepted)
+- Context: Plan/packet `service.ts` imports `VoucherListResponse` from `../contracts.js`, but contracts defines `VoucherListItemDto` (used by `list`) and never defines `VoucherListResponse`. This is a plan defect that would fail typecheck (missing export) and leave `VoucherListItemDto` undefined.
+- Decision: Erratum (non-normative, no behavior change): in `service.ts` import `VoucherListItemDto` instead of `VoucherListResponse`. All other imports/behavior unchanged.
+- Impact: typecheck passes; `list` return type resolves; no contract change.
