@@ -12,7 +12,8 @@
     "P6": "docs/superpowers/plans/2026-12-26-06-bulk-receipt-scan.md",
     "P7": "docs/superpowers/plans/2026-12-26-07-draft-list-actions.md",
     "P8": "docs/superpowers/plans/2026-12-26-08-review-supplier-hover.md",
-    "P9": "docs/superpowers/plans/2026-12-26-09-ui-polish.md"
+    "P9": "docs/superpowers/plans/2026-12-26-09-ui-polish.md",
+    "P10": "docs/superpowers/plans/2026-12-26-10-vouchers-ux-refresh.md"
   },
   "currentTask": null,
   "taskOrder": [
@@ -54,7 +55,12 @@
     "P6-T04",
     "P7-T01",
     "P8-T01",
-    "P9-T01"
+    "P9-T01",
+    "P10-T01",
+    "P10-T02",
+    "P10-T03",
+    "P10-T04",
+    "P10-T05"
   ],
   "tasks": {
     "P1-T01": {
@@ -754,6 +760,46 @@
         "summary": "D-011 adapter: lint 0; typecheck 0; root 62|1 skipped; ui 7; web 43; api/web builds 0; Playwright 8/8."
       },
       "notes": "DONE: v1.0.2.3 app-wide polish + v1.0.2.4 mobile summary overflow fix (2-col KPI grid, clamp/wrap; detail totals wrap; footer clearance). Deployed v1.0.2.4-b5a1231; long-amount screenshot verified; E2E 8/8. Push blocked: no SSH key (TB-04)."
+    },
+    "P10-T01": {
+      "title": "Unlabeled deduction semantics",
+      "plan": "P10",
+      "dependsOn": ["P9-T01"],
+      "status": "pending",
+      "packet": "docs/execution/tasks/P10-T01.md",
+      "attempts": 0
+    },
+    "P10-T02": {
+      "title": "Design tokens + shared UI primitives",
+      "plan": "P10",
+      "dependsOn": ["P10-T01"],
+      "status": "pending",
+      "packet": "docs/execution/tasks/P10-T02.md",
+      "attempts": 0
+    },
+    "P10-T03": {
+      "title": "Voucher list redesign",
+      "plan": "P10",
+      "dependsOn": ["P10-T02"],
+      "status": "pending",
+      "packet": "docs/execution/tasks/P10-T03.md",
+      "attempts": 0
+    },
+    "P10-T04": {
+      "title": "Voucher detail + review/edit redesign",
+      "plan": "P10",
+      "dependsOn": ["P10-T03"],
+      "status": "pending",
+      "packet": "docs/execution/tasks/P10-T04.md",
+      "attempts": 0
+    },
+    "P10-T05": {
+      "title": "Full verification, version 1.0.2.5, release docs",
+      "plan": "P10",
+      "dependsOn": ["P10-T04"],
+      "status": "pending",
+      "packet": "docs/execution/tasks/P10-T05.md",
+      "attempts": 0
     }
   }
 }

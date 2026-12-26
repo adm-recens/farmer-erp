@@ -27,6 +27,7 @@ Verification artifacts are recorded in `docs/execution/journal/<ID>.md`, `review
 | R-04 | Plan 1 Task 2 must verify dev compose publishes only intended host ports (web 5173, api 3000, db 5432 optional); base prod `APP_PORT=8080` must not collide. Use Compose override/split if merged. |
 | R-05 | Dependency/API specifics (Express 5, multer 2, image-size, `@google/genai`, esbuild workspace bundling, Playwright image tag) verified by typecheck/build/live smoke in owning task; record version/decision in journal if adjusted. |
 | R-06 | Requirement traceability is mandatory: packet/review reference requirement IDs; no untraceable behavior change. |
+| R-07 | Unlabeled deduction rows are normal receipt data (D-058): stored as `label: ""`, displayed as `Unlabeled`; `UNLABELED_DEDUCTION` removed from the warning vocabulary and from `calculateVoucher`/review form. Voucher-only UX refresh (FR-15/FR-16) keeps the green palette; no schema/security change. Addendum `2026-12-26-unlabeled-deductions-ui-addendum.md`. |
 
 ## 3. Requirements Registry
 

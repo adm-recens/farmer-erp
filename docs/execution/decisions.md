@@ -312,3 +312,12 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: On narrow phones, dashboard summary KPI values could exceed their cards when amounts were long.
 - Decision: Patch **v1.0.2.4**. The KPI grid is 2 columns on mobile, KPI values scale (`clamp`) and wrap (`overflow-wrap:anywhere`), and detail total rows wrap long amounts. No API/DB change.
 - Impact: Summary values remain inside their cards at 360–430px widths.
+
+## D-058 — v1.0.2.5 unlabeled deductions are normal + voucher UX refresh (2026-12-26, accepted)
+- Context: Receipts deliberately contain an unlabeled deduction row (spec §1.3, §250, §313); the extractor stores it as `label: ""` and the UI already renders `Unlabeled` on detail. Despite this, `calculateVoucher` emitted an `UNLABELED_DEDUCTION` warning for every such voucher and the review form re-added its own copy, so detail pages printed "Deduction has no label" as if it were an anomaly. Separately, voucher pages (list/detail/review) look dated/clumsy: nested bordered cards, no type hierarchy, duplicated badges, full-size status buttons.
+- Decision (normative, UI+contract): iteration **v1.0.2.5**.
+  - Unlabeled deduction rows are treated as normal receipt data: remove `UNLABELED_DEDUCTION` from `WarningCode` and stop emitting it from `calculateVoucher`; remove the review-form copy; render empty labels as `Unlabeled` everywhere. No other warning changes.
+  - Scope is the voucher screens only: list, detail, review/edit, warnings banner, plus shared `@farmer/ui` primitives/tokens. Dashboard/Capture/Settings untouched this iteration.
+  - Visual direction: refine the existing farmer-green tokens (type scale, weights, elevation, subtle surfaces, chip tones) to a clean, minimal, high-whitespace layout; no palette replacement.
+- Addendum: `docs/superpowers/specs/2026-12-26-unlabeled-deductions-ui-addendum.md`; requirements resolution R-07.
+- Impact: API `VoucherDetailDto.warnings` no longer includes `UNLABELED_DEDUCTION`; domain/scan/api tests updated; unlabeled rows remain stored/edited normally. UI-only redesign otherwise; no schema/security change. Version docs → 1.0.2.5.
