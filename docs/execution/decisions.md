@@ -153,3 +153,8 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: P3-T03 `routes.ts` changes `createVouchersRouter(ctx, service, scan: { extractor: ReceiptExtractor | null; sem: Semaphore | null })`, but the packet's import list omits the `ReceiptExtractor` type → typecheck failure.
 - Decision: Erratum (non-normative): `routes.ts` imports `type { ReceiptExtractor } from './extraction/types.js'` (and `Semaphore`/`scanVoucher` from `./extraction/scan.js`). The test helper `modules/vouchers/test/helpers.ts` may be extended to accept `{ env?, extractor? }` while keeping the existing `moduleOpts` option working for P2-T04B's api.test.ts. No behavior change.
 - Impact: typecheck passes; scan route typed; existing Plan 2 tests remain green.
+
+## D-028 — P3-T01 erratum: NOT_A_VOUCHER message includes code (2026-12-26, accepted)
+- Context: P3-T01 test asserts `toThrow(/NOT_A_VOUCHER/)`, but the packet-verbatim `AppError('NOT_A_VOUCHER', 'Image does not appear to be a purchase voucher')` message does not contain the code (AppError uses the supplied message as-is). Same class as D-015.
+- Decision: Erratum (non-normative, no behavior/contract change): prefix the thrown message with `NOT_A_VOUCHER: ` so the message contains the code and the packet test passes unchanged. `error.code`/`status` remain `NOT_A_VOUCHER`/422.
+- Impact: test passes; message redundantly includes the code (harmless).
