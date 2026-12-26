@@ -17,7 +17,7 @@
     "P11": "docs/superpowers/plans/2026-12-26-11-supplier-uniqueness-ledger.md",
     "P12": "docs/superpowers/plans/2026-12-26-12-reviewer-workspace.md"
   },
-  "currentTask": null,
+  "currentTask": "P12-T01",
   "taskOrder": [
     "P1-T01",
     "P1-T02",
@@ -919,9 +919,9 @@
       "dependsOn": [
         "P11-T03"
       ],
-      "status": "pending",
+      "status": "in_progress",
       "packet": "docs/execution/tasks/P12-T01.md",
-      "attempts": 0
+      "attempts": 1
     },
     "P12-T02": {
       "title": "Cross-screen consistency (Dashboard, Settings, Capture)",
