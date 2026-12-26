@@ -8,8 +8,9 @@ import {
   loadConfig, loadModules, runMigrations,
 } from '@farmer/core';
 import { createVouchersModule, type VouchersModuleOptions } from '../backend/index.js';
+import type { ReceiptExtractor } from '../backend/extraction/types.js';
 
-export async function buildTestApp(overrides: { env?: Record<string, string>; moduleOpts?: VouchersModuleOptions } = {}) {
+export async function buildTestApp(overrides: { env?: Record<string, string>; extractor?: ReceiptExtractor; moduleOpts?: VouchersModuleOptions } = {}) {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) throw new Error('TEST_DATABASE_URL required');
   const config = loadConfig({
@@ -29,8 +30,9 @@ export async function buildTestApp(overrides: { env?: Record<string, string>; mo
   const idempotency = createIdempotencyService(db);
   const events = createEventBusService({ db, logger, retryBaseMs: 1 });
   const ctx = { config, logger, db, settings, storage, auth, audit, idempotency, events };
+  const moduleOpts: VouchersModuleOptions = { ...overrides.moduleOpts, ...(overrides.extractor ? { extractor: overrides.extractor } : {}) };
   const loaded = await loadModules({
-    manifests: [createVouchersModule(overrides.moduleOpts)], enabledIds: config.enabledModules, ctx,
+    manifests: [createVouchersModule(moduleOpts)], enabledIds: config.enabledModules, ctx,
   });
   const app = createApp({ config, logger, db, settings, storage, auth, modules: { enabled: loaded.enabled, mounts: loaded.mounts } });
   return { app, db, ctx, events, requestId: randomUUID(), async close() { await events.stop(); await db.close(); } };

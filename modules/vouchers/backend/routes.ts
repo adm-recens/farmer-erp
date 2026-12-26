@@ -1,9 +1,12 @@
 import express, { type Response } from 'express';
 import multer from 'multer';
+import { createHash } from 'node:crypto';
 import { AppError } from '@farmer/shared';
 import { requestMeta, stableRequestHash, type KernelContext } from '@farmer/core';
 import { voucherCreateInputSchema, voucherListQuerySchema, voucherSummaryQuerySchema, voucherUpdateInputSchema } from '../contracts.js';
 import type { VouchersService } from './service.js';
+import type { ReceiptExtractor } from './extraction/types.js';
+import { scanVoucher, Semaphore } from './extraction/scan.js';
 
 function idem<T>(ctx: KernelContext, req: express.Request, res: Response, scope: string, body: unknown, run: () => Promise<{ statusCode: number; body: unknown }>): Promise<T | unknown> {
   return ctx.idempotency.execute({ key: req.header('idempotency-key') ?? undefined, scope, requestHash: stableRequestHash(body), run })
@@ -28,8 +31,28 @@ export function createImagesRouter(ctx: KernelContext, service: VouchersService)
   });
   return router;
 }
-export function createVouchersRouter(ctx: KernelContext, service: VouchersService): express.Router {
+export function createVouchersRouter(ctx: KernelContext, service: VouchersService, scan: { extractor: ReceiptExtractor | null; sem: Semaphore | null }): express.Router {
   const router = express.Router();
+  const scanUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: ctx.config.uploadMaxBytes, files: 1 } });
+  router.post('/scan', (req, res, next) => {
+    scanUpload.single('image')(req, res, async (err: unknown) => {
+      try {
+        if (err) throw new AppError('INVALID_IMAGE', err instanceof Error ? err.message : 'Upload failed');
+        if (!req.file) throw new AppError('INVALID_IMAGE', 'Missing multipart field image');
+        if (!scan.extractor || !scan.sem) throw new AppError('AI_DISABLED', 'AI extraction is not configured');
+        const meta = requestMeta(res);
+        const file = req.file;
+        const fileHash = createHash('sha256').update(file.buffer).digest('hex');
+        const data = await ctx.idempotency.execute({
+          key: req.header('idempotency-key') ?? undefined,
+          scope: 'POST:/api/v1/vouchers/scan',
+          requestHash: stableRequestHash([file.size, file.originalname, fileHash]),
+          run: async () => ({ statusCode: 201, body: { data: await scanVoucher(ctx, service, scan.extractor!, file.buffer, file.originalname, meta.requestId, scan.sem!) } }),
+        });
+        res.status(data.statusCode).json(data.body);
+      } catch (e) { next(e); }
+    });
+  });
   router.get('/summary', (req, res, next) => {
     const q = voucherSummaryQuerySchema.parse(req.query);
     service.summary(q).then((data) => res.json({ data })).catch(next);

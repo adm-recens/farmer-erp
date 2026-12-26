@@ -122,3 +122,19 @@ export async function getSupplier(client: DbClient, id: string): Promise<Supplie
   const r = await client.query<SupplierRow>(`SELECT id, name, phone FROM mod_vouchers.suppliers WHERE id = $1`, [id]);
   return r.rows[0]!;
 }
+export interface ExtractionRunRow { id: string; image_id: string; voucher_id: string | null; status: 'success' | 'failed'; provider: string; model: string; prompt_version: string; latency_ms: number; request_hash: string; raw_response: unknown; error_code: string | null; error_message: string | null; created_at: Date; }
+export async function insertExtractionRun(client: DbClient, row: {
+  imageId: string; voucherId: string | null; status: 'success' | 'failed'; provider: string; model: string;
+  promptVersion: string; latencyMs: number; requestHash: string;
+  rawResponse: unknown; errorCode: string | null; errorMessage: string | null;
+}): Promise<ExtractionRunRow> {
+  const r = await client.query<ExtractionRunRow>(
+    `INSERT INTO mod_vouchers.extraction_runs (image_id, voucher_id, status, provider, model, prompt_version, latency_ms, request_hash, raw_response, error_code, error_message)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11) RETURNING *`,
+    [row.imageId, row.voucherId, row.status, row.provider, row.model, row.promptVersion, row.latencyMs, row.requestHash,
+     row.rawResponse === null || row.rawResponse === undefined ? null : JSON.stringify(row.rawResponse), row.errorCode, row.errorMessage]);
+  return r.rows[0]!;
+}
+export async function linkExtractionRunToVoucher(client: DbClient, runId: string, voucherId: string): Promise<void> {
+  await client.query('UPDATE mod_vouchers.extraction_runs SET voucher_id = $2 WHERE id = $1', [runId, voucherId]);
+}

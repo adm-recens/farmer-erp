@@ -1,6 +1,8 @@
 import type { KernelContext, ModuleManifest } from '@farmer/core';
 import { createImagesRouter, createVouchersRouter } from './routes.js';
 import { createVouchersService, type ReceiptExtractor } from './service.js';
+import { createExtractorFromConfig } from './extraction/provider.js';
+import { Semaphore } from './extraction/scan.js';
 
 export interface VouchersModuleOptions { extractor?: ReceiptExtractor; }
 export function createVouchersModule(opts: VouchersModuleOptions = {}): ModuleManifest {
@@ -11,10 +13,12 @@ export function createVouchersModule(opts: VouchersModuleOptions = {}): ModuleMa
       navItem: { label: 'Vouchers', icon: 'receipt', to: '/vouchers', order: 20 } },
     createModule(ctx: KernelContext) {
       const service = createVouchersService(ctx, { extractor: opts.extractor });
+      const extractor = opts.extractor ?? createExtractorFromConfig(ctx.config, ctx.logger);
+      const sem = new Semaphore(ctx.config.aiConcurrency);
       return { mounts: [
-        { prefix: 'vouchers', router: createVouchersRouter(ctx, service) },
+        { prefix: 'vouchers', router: createVouchersRouter(ctx, service, { extractor, sem }) },
         { prefix: 'images', router: createImagesRouter(ctx, service) },
-      ] };
+      ], eventHandlers: [] };
     },
   };
 }
