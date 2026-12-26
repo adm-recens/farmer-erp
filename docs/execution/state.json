@@ -15,7 +15,7 @@
     "P9": "docs/superpowers/plans/2026-12-26-09-ui-polish.md",
     "P10": "docs/superpowers/plans/2026-12-26-10-vouchers-ux-refresh.md"
   },
-  "currentTask": "P10-T01",
+  "currentTask": "P10-T02",
   "taskOrder": [
     "P1-T01",
     "P1-T02",
@@ -767,9 +767,17 @@
       "dependsOn": [
         "P9-T01"
       ],
-      "status": "in_progress",
+      "status": "done",
       "packet": "docs/execution/tasks/P10-T01.md",
-      "attempts": 1
+      "attempts": 1,
+      "implementedCommit": "0375d29",
+      "reviewedCommit": "0375d29",
+      "review": "docs/execution/reviews/P10-T01.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: vouchers domain/scan/api 19 passed; web VoucherForm 8 passed; typecheck 0; lint 0. UNLABELED_DEDUCTION removed; empty labels render Unlabeled."
+      },
+      "notes": "DONE: normal unlabeled deductions (D-058). No schema/security change; exact Compose wrapper unexecuted (D-011)."
     },
     "P10-T02": {
       "title": "Design tokens + shared UI primitives",
@@ -777,9 +785,9 @@
       "dependsOn": [
         "P10-T01"
       ],
-      "status": "pending",
+      "status": "in_progress",
       "packet": "docs/execution/tasks/P10-T02.md",
-      "attempts": 0
+      "attempts": 1
     },
     "P10-T03": {
       "title": "Voucher list redesign",
