@@ -11,6 +11,8 @@ All notable changes to this project are recorded here. Product versions use
   files).
 - Missing image content returns `404 NOT_FOUND` instead of a 500, and the UI shows an
   “Image unavailable” placeholder instead of a broken image.
+- PWA app-shell navigation is now network-first with a versioned cache (`farmer-shell-v2`), so a
+  redeploy is picked up instead of being hidden by an old service worker.
 
 ## [1.0.2.0] — 2026-12-26
 
