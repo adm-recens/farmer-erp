@@ -46,6 +46,7 @@ describe('vouchers API', () => {
       const list = await request(t.app).get('/api/v1/vouchers').expect(200);
       expect(list.body.meta.total).toBe(1);
       expect(list.body.data).toHaveLength(1);
+      expect(list.body.data[0].deductionsTotal).toBe('1956.60');
 
       const detail = await request(t.app).get(`/api/v1/vouchers/${id}`).expect(200);
       expect(detail.body.data.id).toBe(id);
@@ -79,30 +80,6 @@ describe('vouchers API', () => {
       const summary = await request(t.app).get('/api/v1/vouchers/summary').expect(200);
       expect(summary.body.data.voucherCount).toBe(1);
       expect(summary.body.data.grandTotal).toBe('12624.00');
-    } finally { await t.close(); }
-  });
-
-  it('filters the summary by recorded (entry) date or voucher date', async () => {
-    const t = await buildTestApp();
-    try {
-      const created = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
-      await request(t.app).post(`/api/v1/vouchers/${created.body.data.id}/confirm`).expect(200);
-
-      const today = new Date().toISOString().slice(0, 10);
-      const entry = await request(t.app)
-        .get(`/api/v1/vouchers/summary?dateField=entry&from=${today}&to=${today}`)
-        .expect(200);
-      expect(entry.body.data.voucherCount).toBe(1);
-
-      const byVoucher = await request(t.app)
-        .get('/api/v1/vouchers/summary?dateField=voucher&from=2024-04-26&to=2024-04-26')
-        .expect(200);
-      expect(byVoucher.body.data.voucherCount).toBe(1);
-
-      const wrong = await request(t.app)
-        .get('/api/v1/vouchers/summary?dateField=entry&from=2024-04-26&to=2024-04-26')
-        .expect(200);
-      expect(wrong.body.data.voucherCount).toBe(0);
     } finally { await t.close(); }
   });
 

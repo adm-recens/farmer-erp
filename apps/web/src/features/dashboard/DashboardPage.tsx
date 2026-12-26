@@ -8,7 +8,28 @@ import type { VoucherListItem, VoucherSummary } from '../../api/types.js';
 import { formatDisplayDate, formatInr, monthRangeIso, todayIso } from '../../lib/format.js';
 
 type RangeMode = 'all' | 'today' | 'month' | 'custom';
-type DateField = 'entry' | 'voucher';
+type SortKey =
+  | 'id'
+  | 'voucherDate'
+  | 'voucherNo'
+  | 'supplierName'
+  | 'totalQty'
+  | 'grossTotal'
+  | 'deductionsTotal'
+  | 'grandTotal';
+type SortDir = 'asc' | 'desc';
+
+const NUMERIC_KEYS: SortKey[] = ['totalQty', 'grossTotal', 'deductionsTotal', 'grandTotal'];
+const COLUMNS: { key: SortKey; label: string; numeric?: boolean }[] = [
+  { key: 'id', label: 'Voucher ID' },
+  { key: 'voucherDate', label: 'Voucher date' },
+  { key: 'voucherNo', label: 'Voucher number' },
+  { key: 'supplierName', label: 'Supplier name' },
+  { key: 'totalQty', label: 'Total quantity', numeric: true },
+  { key: 'grossTotal', label: 'Gross', numeric: true },
+  { key: 'deductionsTotal', label: 'Deduction', numeric: true },
+  { key: 'grandTotal', label: 'Grand total', numeric: true },
+];
 
 const cardStyle = {
   display: 'flex',
@@ -21,6 +42,16 @@ const cardStyle = {
 };
 
 const sectionTitleStyle = { margin: '0 0 var(--space-2)', fontSize: '1rem' } as const;
+const cellStyle = { padding: 'var(--space-2)', whiteSpace: 'nowrap' as const };
+const searchStyle = {
+  minHeight: '40px',
+  padding: 'var(--space-1) var(--space-2)',
+  border: '1px solid var(--color-border)',
+  borderRadius: 'var(--radius)',
+  background: 'var(--color-surface)',
+  color: 'var(--color-text)',
+  fontSize: '0.875rem',
+};
 
 function KpiCard({ label, value }: { label: string; value: string }) {
   return (
@@ -128,21 +159,31 @@ export function DashboardPage() {
   const [to, setTo] = useState(today);
   const [customFrom, setCustomFrom] = useState(initial.from);
   const [customTo, setCustomTo] = useState(initial.to);
-  const [dateField, setDateField] = useState<DateField>('entry');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({
+    key: 'voucherDate',
+    dir: 'desc',
+  });
 
-  const summaryParams = new URLSearchParams();
-  if (from) summaryParams.set('from', from);
-  if (to) summaryParams.set('to', to);
-  summaryParams.set('dateField', dateField);
-  const summaryQuery = summaryParams.toString();
   const summary = useQuery({
-    queryKey: ['summary', from, to, dateField],
+    queryKey: ['summary', from, to],
     queryFn: () =>
-      apiRequest<VoucherSummary>(`/v1/vouchers/summary${summaryQuery ? `?${summaryQuery}` : ''}`),
+      apiRequest<VoucherSummary>(
+        `/v1/vouchers/summary${from && to ? `?from=${from}&to=${to}` : ''}`,
+      ),
   });
   const drafts = useQuery({
     queryKey: ['draft-count'],
     queryFn: () => apiRequestWithMeta<VoucherListItem[]>('/v1/vouchers?status=draft&limit=1'),
+  });
+  const listParams = new URLSearchParams({ status: 'confirmed', limit: '100' });
+  if (from && to) {
+    listParams.set('from', from);
+    listParams.set('to', to);
+  }
+  const vouchers = useQuery({
+    queryKey: ['dashboard-vouchers', from, to],
+    queryFn: () => apiRequestWithMeta<VoucherListItem[]>(`/v1/vouchers?${listParams.toString()}`),
   });
 
   const draftCount = Number(drafts.data?.meta?.total ?? 0);
@@ -179,6 +220,29 @@ export function DashboardPage() {
     setCustomTo(value);
     setTo(value);
   };
+  const toggleSort = (key: SortKey) =>
+    setSort((current) =>
+      current.key === key
+        ? { key, dir: current.dir === 'asc' ? 'desc' : 'asc' }
+        : { key, dir: 'asc' },
+    );
+
+  const rows = vouchers.data?.data ?? [];
+  const needle = search.trim().toLowerCase();
+  const filtered = rows.filter((row) =>
+    needle
+      ? [row.id, row.voucherNo, row.voucherDate, row.supplierName, row.voucherDate].some((value) =>
+          value.toLowerCase().includes(needle),
+        )
+      : true,
+  );
+  const sorted = [...filtered].sort((a, b) => {
+    const key = sort.key;
+    const cmp = NUMERIC_KEYS.includes(key)
+      ? Number(a[key]) - Number(b[key])
+      : String(a[key]).localeCompare(String(b[key]));
+    return sort.dir === 'asc' ? cmp : -cmp;
+  });
 
   let body;
   if (summary.isLoading) {
@@ -231,75 +295,109 @@ export function DashboardPage() {
             action={<Link to="/capture">Scan voucher</Link>}
           />
         ) : (
-          <>
-            <section>
-              <h2 style={sectionTitleStyle}>Deductions</h2>
-              {data.deductionsByLabel.length === 0 ? (
-                <p style={{ margin: 0, color: 'var(--color-muted)' }}>No deductions</p>
-              ) : (
-                <ul style={{ margin: 0, paddingLeft: 'var(--space-4)' }}>
-                  {data.deductionsByLabel.map((deduction, index) => (
-                    <li key={`${deduction.label}-${index}`}>
-                      <span>{deduction.label || 'Unlabeled'}</span>:{' '}
-                      <span className="tnum">{formatInr(deduction.total)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            {data.daily.length > 0 ? (
-              <section>
-                <h2 style={sectionTitleStyle}>Daily</h2>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+          <section>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 'var(--space-2)',
+                flexWrap: 'wrap',
+                marginBottom: 'var(--space-2)',
+              }}
+            >
+              <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Vouchers</h2>
+              <input
+                type="search"
+                aria-label="Search vouchers"
+                placeholder="Search ID, voucher no, supplier"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                style={searchStyle}
+              />
+            </div>
+            {vouchers.isLoading ? (
+              <Skeleton lines={6} />
+            ) : vouchers.isError ? (
+              <div style={cardStyle}>
+                <Banner tone="error">{userMessage(vouchers.error)}</Banner>
+                <div>
+                  <Button variant="secondary" onClick={() => vouchers.refetch()}>
+                    Retry
+                  </Button>
+                </div>
+              </div>
+            ) : sorted.length === 0 ? (
+              <p style={{ margin: 0, color: 'var(--color-muted)' }}>No vouchers match your search.</p>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table
+                  style={{
+                    width: '100%',
+                    minWidth: '860px',
+                    borderCollapse: 'collapse',
+                    fontSize: '0.8125rem',
+                  }}
+                >
                   <thead>
                     <tr>
-                      <th style={{ textAlign: 'left' }}>Date</th>
-                      <th style={{ textAlign: 'right' }}>Count</th>
-                      <th style={{ textAlign: 'right' }}>Gross</th>
-                      <th style={{ textAlign: 'right' }}>Grand</th>
+                      {COLUMNS.map((column) => (
+                        <th
+                          key={column.key}
+                          aria-sort={
+                            sort.key === column.key
+                              ? sort.dir === 'asc'
+                                ? 'ascending'
+                                : 'descending'
+                              : 'none'
+                          }
+                          style={{
+                            textAlign: column.numeric ? 'right' : 'left',
+                            padding: 'var(--space-2)',
+                            borderBottom: '2px solid var(--color-border)',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => toggleSort(column.key)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: 'inherit',
+                              font: 'inherit',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              padding: 0,
+                            }}
+                          >
+                            {column.label}
+                            {sort.key === column.key ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}
+                          </button>
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {data.daily.map((row) => (
-                      <tr key={row.date}>
-                        <td>{formatDisplayDate(row.date)}</td>
-                        <td className="tnum" style={{ textAlign: 'right' }}>{row.count}</td>
-                        <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(row.grossTotal)}</td>
-                        <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(row.grandTotal)}</td>
+                    {sorted.map((row) => (
+                      <tr key={row.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
+                        <td style={cellStyle} title={row.id}>
+                          <span style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{row.id}</span>
+                        </td>
+                        <td style={cellStyle}>{formatDisplayDate(row.voucherDate)}</td>
+                        <td style={{ ...cellStyle, fontWeight: 600 }}>{row.voucherNo}</td>
+                        <td style={cellStyle}>{row.supplierName}</td>
+                        <td className="tnum" style={{ ...cellStyle, textAlign: 'right' }}>{row.totalQty}</td>
+                        <td className="tnum" style={{ ...cellStyle, textAlign: 'right' }}>{formatInr(row.grossTotal)}</td>
+                        <td className="tnum" style={{ ...cellStyle, textAlign: 'right' }}>{formatInr(row.deductionsTotal)}</td>
+                        <td className="tnum" style={{ ...cellStyle, textAlign: 'right', fontWeight: 700 }}>{formatInr(row.grandTotal)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </section>
-            ) : null}
-
-            {data.monthly.length > 0 ? (
-              <section>
-                <h2 style={sectionTitleStyle}>Monthly</h2>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-                  <thead>
-                    <tr>
-                      <th style={{ textAlign: 'left' }}>Month</th>
-                      <th style={{ textAlign: 'right' }}>Count</th>
-                      <th style={{ textAlign: 'right' }}>Gross</th>
-                      <th style={{ textAlign: 'right' }}>Grand</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.monthly.map((row) => (
-                      <tr key={row.month}>
-                        <td>{row.month}</td>
-                        <td className="tnum" style={{ textAlign: 'right' }}>{row.count}</td>
-                        <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(row.grossTotal)}</td>
-                        <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(row.grandTotal)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </section>
-            ) : null}
-          </>
+              </div>
+            )}
+          </section>
         )}
       </div>
     );
@@ -334,21 +432,6 @@ export function DashboardPage() {
         onCustomFrom={updateCustomFrom}
         onCustomTo={updateCustomTo}
       />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-        <label htmlFor="summary-date-field" style={{ fontSize: '0.75rem', color: 'var(--color-muted)' }}>
-          Date basis
-        </label>
-        <select
-          id="summary-date-field"
-          aria-label="Summary date basis"
-          value={dateField}
-          onChange={(event) => setDateField(event.target.value as DateField)}
-          style={{ minHeight: '36px', padding: '0 var(--space-2)', borderRadius: 'var(--radius)' }}
-        >
-          <option value="entry">Recorded date</option>
-          <option value="voucher">Voucher date</option>
-        </select>
-      </div>
       {draftCount > 0 ? (
         <Banner tone="warning">
           <Link to="/vouchers?status=draft">{draftCount} draft(s)</Link>

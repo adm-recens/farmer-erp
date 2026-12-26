@@ -6,7 +6,7 @@ export interface VoucherSummary {
   daily: { date: string; count: number; grossTotal: string; grandTotal: string }[];
   monthly: { month: string; count: number; grossTotal: string; grandTotal: string }[];
 }
-export interface VoucherListItem { id: string; voucherNo: string; voucherDate: string; status: 'draft'|'confirmed'; source: 'ai'|'manual'; agentName: string; supplierName: string; totalQty: string; grossTotal: string; grandTotal: string; imageId: string | null; createdAt: string; }
+export interface VoucherListItem { id: string; voucherNo: string; voucherDate: string; status: 'draft'|'confirmed'; source: 'ai'|'manual'; agentName: string; supplierName: string; totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string; imageId: string | null; createdAt: string; }
 export interface VoucherImage { id: string; mime: string; sizeBytes: number; width: number | null; height: number | null; sha256: string; url: string; }
 export interface VoucherDetail {
   id: string; voucherNo: string; voucherDate: string; status: 'draft'|'confirmed'; source: 'ai'|'manual';
