@@ -43,7 +43,7 @@ export function Layout() {
             width: '100%',
             margin: '0 auto',
             padding: 'var(--space-4)',
-            paddingBottom: 'calc(84px + env(safe-area-inset-bottom))',
+            paddingBottom: 'calc(104px + env(safe-area-inset-bottom))',
             boxSizing: 'border-box',
           }}
         >
