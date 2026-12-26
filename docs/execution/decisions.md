@@ -281,3 +281,8 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: Bulk scanning issues several rapid scan calls (FR-10 expects a scan rate limit), and concurrent identical images can race the `images.sha256` unique index and surface a 500.
 - Decision: Add `SCAN_RATE_LIMIT_PER_MIN` (default **120**, env-only) applied to `POST /api/v1/vouchers/scan` with a `RATE_LIMITED` envelope. On `23505` in `storeImage`, re-query by sha, adopt the existing image, and return `DUPLICATE_IMAGE` with `existingVoucherId` only when it is already linked. Include `existingVoucherId` in the scan-path duplicate details.
 - Impact: Bulk stays under the limiter; concurrent duplicates are deterministic 200/409, never 500; no migration.
+
+## D-052 — P6-T03 erratum: drop `useBlocker` in-app guard (2026-12-26, accepted)
+- Context: Plan 6 Task 3 required `useBlocker` to confirm leaving `/capture` while a batch is running. React Router 6.30 data-router navigation builds a `Request` with a jsdom `AbortSignal`; under vitest/jsdom (undici) this throws `RequestInit: Expected signal to be an instance of AbortSignal`, breaking the component tests. Using `useBlocker` also forces the whole test harness onto `createMemoryRouter`.
+- Decision: Erratum (non-normative): keep `beforeunload` protection, the persistent “Keep this screen open” note, and disabled mode switching while processing; do not use `useBlocker`. Bottom-nav SPA navigation is not blocked. Addressed as P6-F7 in backlog.
+- Impact: no API/draft behavior change; tests stay on `MemoryRouter`; users leaving mid-batch stop unstarted receipts, while already-created drafts persist in Drafts.

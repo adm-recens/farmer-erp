@@ -57,3 +57,4 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 ## Closed / Duplicate / Won't do
 - [x] P4-T04-M2 — Custom range did not resync `from`/`to`; fixed during dashboard range rework (D-045).
 - [ ] (no other closed items)
+- [ ] P6-F7 — Block in-app SPA navigation while a bulk batch is running (bottom nav can leave the page). `useBlocker` was dropped in v1.0.1.0 due to a React Router/jsdom+undici `AbortSignal` test incompatibility (D-052); consider a data-router test setup or a custom navigation guard later. (added 2026-12-26, v1.0.1.0)
