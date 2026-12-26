@@ -158,3 +158,41 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: P3-T01 test asserts `toThrow(/NOT_A_VOUCHER/)`, but the packet-verbatim `AppError('NOT_A_VOUCHER', 'Image does not appear to be a purchase voucher')` message does not contain the code (AppError uses the supplied message as-is). Same class as D-015.
 - Decision: Erratum (non-normative, no behavior/contract change): prefix the thrown message with `NOT_A_VOUCHER: ` so the message contains the code and the packet test passes unchanged. `error.code`/`status` remain `NOT_A_VOUCHER`/422.
 - Impact: test passes; message redundantly includes the code (harmless).
+
+## D-029 — Plan 4 D-007 expansion pass + splits (2026-12-26, accepted)
+- Context: Plan 4 tasks are behavioral/outline-level (R-03/D-007). Packets must be concrete file-level component/test specs before dispatch. P4-T05 and P4-T06 are oversized.
+- Decision: Rewrite P4 packets with exact files, component props/state, imports, behaviors, and test assertions. Split:
+  - **P4-T05 → P4-T05A** (`image.ts`, `VoucherForm`, `VoucherFormFields`, `VoucherWarnings`, `api.ts` form helpers + tests) and **P4-T05B** (`CapturePage` scan/manual/fallback + tests).
+  - **P4-T06 → P4-T06A** (`VoucherListPage`, `VoucherDetailPage`, list/detail `api.ts` + tests) and **P4-T06B** (`SettingsPage`, `VoucherEditPage`, `modules/vouchers/frontend/index.tsx`, router wiring + tests).
+  State `taskOrder` replaces P4-T05/P4-T06 with the A/B pairs; P4-T07 depends on P4-T06B. Total tasks 30→32; plan scope unchanged.
+- Impact: smaller reviewable units; dependency order preserved.
+
+## D-030 — P4-T02 empty frontend registry; P4-T06B populates it (2026-12-26, accepted)
+- Context: Plan Task 2 creates `moduleRegistry.tsx` importing `vouchersFrontend` from `@farmer/module-vouchers/frontend`, but that file is created in Task 6 (P4-T06B). Importing it in P4-T02 breaks typecheck/build (same class as D-018).
+- Decision: P4-T02 creates `apps/web/src/app/moduleRegistry.tsx` with a typed empty registry `export const frontendModules: Record<string, FrontendModule> = {};` (valid, no placeholder). P4-T06B adds `vouchers: vouchersFrontend`. AppShell/router render Dashboard/Capture/Settings regardless; module routes/nav appear once registered.
+- Impact: P4-T02..T05 build with an empty registry; P4-T06B wires the vouchers module.
+
+## D-031 — FrontendModule type + VoucherEditPage gap (2026-12-26, accepted)
+- Context: The plan leaves `FrontendModule` placement ambiguous and references `<VoucherEditPage />` in the module manifest without listing the file in Task 6.
+- Decision: Define `FrontendModule` in `packages/ui/src/types.ts` (uses `ReactNode` for `element`; fields `id`, `routes: {path,element,title}[]`, `navItem?`, `dashboardWidgets?: {id,title,element,order}[]`, `settingsSection?`), exported from `@farmer/ui`. Create `apps/web/src/features/vouchers/VoucherEditPage.tsx` in P4-T06B (loads detail, renders `VoucherForm`).
+- Impact: single shared type; edit route implemented.
+
+## D-032 — Frontend test execution (2026-12-26, accepted)
+- Context: Root `vitest.config.ts` includes only `*.test.ts` (not `.test.tsx`), so `packages/ui` and `apps/web` component tests need workspace-level vitest configs.
+- Decision: `packages/ui` and `apps/web` each get a `vitest.config.ts` (jsdom) and `test` script; the Plan 4 gate runs `npm run test -w @farmer/ui` and `npm run test -w @farmer/web` in addition to root `npm test`. No host browser required; tests run in jsdom under Node.
+- Impact: component tests run in the devbox without a browser.
+
+## D-033 — P4 AppShell/router created in P4-T06B (2026-12-26, accepted)
+- Context: Plan Task 2 creates `AppShell.tsx`/`router.tsx`, but the router references Dashboard/Capture/Settings/module pages created in later tasks (forward dependency).
+- Decision: P4-T02 delivers deps/API client/PWA/registry; `AppShell.tsx` + `router.tsx` + `main.tsx` wiring are created in P4-T06B after all pages exist. Plan scope unchanged.
+- Impact: dependency-correct ordering; no placeholder routes.
+
+## D-034 — Frontend DTOs in `apps/web/src/api/types.ts` (2026-12-26, accepted)
+- Context: The plan wants pages to use contracts re-exported from `@farmer/module-vouchers/frontend`, but that manifest is created in P4-T06B (forward dependency).
+- Decision: Define frontend DTOs in `apps/web/src/api/types.ts` (mirroring backend contracts) and a local zod form schema in `VoucherForm`; the module frontend manifest may re-export contracts later. Non-normative.
+- Impact: pages build without forward deps; DTOs match the API envelope.
+
+## D-035 — Add Vite `resolve.alias` for `@farmer/*` in apps/web (2026-12-26, accepted)
+- Context: `apps/web/vite.config.ts` (P1-T10) has no `@farmer/*` aliases; Vite does not read tsconfig paths, so importing `@farmer/shared`/`@farmer/ui`/`@farmer/module-vouchers/frontend` would fail the web build (vitest config has aliases, build config does not).
+- Decision: P4-T02 modifies `apps/web/vite.config.ts` to add `resolve.alias` for `@farmer/shared` → `packages/shared/src/index.ts`, `@farmer/ui` → `packages/ui/src/index.ts`, `@farmer/module-vouchers/frontend` → `modules/vouchers/frontend/index.tsx`. Non-normative build config fix.
+- Impact: `vite build` resolves workspace packages; no behavior change.
