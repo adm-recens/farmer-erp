@@ -28,13 +28,6 @@ const sectionStyle: CSSProperties = {
   gap: 'var(--space-3)',
 };
 
-const rowStyle: CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'flex-end',
-  gap: 'var(--space-2)',
-};
-
 export function itemAmount(qty: string, price: string): string {
   const q = qty.trim() || '0';
   const p = price.trim() || '0';
@@ -53,6 +46,31 @@ const sectionLabelStyle: CSSProperties = {
   color: 'var(--color-muted)',
 };
 
+const formCardStyle: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--space-3)',
+  padding: 'var(--space-3)',
+  border: '1px solid var(--color-border)',
+  borderRadius: 'var(--radius)',
+  background: 'var(--color-surface)',
+};
+
+const sectionHeadingStyle: CSSProperties = {
+  margin: 0,
+  fontSize: '1rem',
+};
+
+const subCardStyle: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--space-2)',
+  padding: 'var(--space-2)',
+  border: '1px solid var(--color-border)',
+  borderRadius: 'var(--radius)',
+  background: 'var(--color-bg)',
+};
+
 export function HeaderFields({
   register,
   errors,
@@ -61,7 +79,7 @@ export function HeaderFields({
   errors: FieldErrors<VoucherFormValues>;
 }) {
   return (
-    <section style={sectionStyle} aria-label="Voucher header">
+    <section style={formCardStyle} aria-label="Voucher header">
       <section style={sectionStyle} aria-label="Supplier (primary)">
         <h2 style={sectionLabelStyle}>Supplier</h2>
         <Field label="Supplier Name" htmlFor="supplierName" error={errors.supplierName?.message}>
@@ -130,48 +148,59 @@ export function ItemsEditor({
   const items = watch('items');
 
   return (
-    <section style={sectionStyle} aria-label="Items">
+    <section style={formCardStyle} aria-label="Items">
+      <h2 style={sectionHeadingStyle}>Items</h2>
       {fields.map((field, index) => {
         const row = items[index] ?? { qty: '', price: '' };
         return (
-          <div key={field.id} style={rowStyle} data-testid={`item-row-${index}`}>
-            <Field label="Quantity">
-              <Controller
-                control={control}
-                name={`items.${index}.qty`}
-                render={({ field: qtyField }) => (
-                  <NumericInput
-                    aria-label="Quantity"
-                    value={qtyField.value}
-                    onChange={qtyField.onChange}
-                  />
-                )}
-              />
-            </Field>
-            <Field label="Price">
-              <Controller
-                control={control}
-                name={`items.${index}.price`}
-                render={({ field: priceField }) => (
-                  <NumericInput
-                    aria-label="Price"
-                    value={priceField.value}
-                    onChange={priceField.onChange}
-                  />
-                )}
-              />
-            </Field>
-            <span aria-label="Item amount" data-testid="item-amount">
-              {itemAmount(row.qty, row.price)}
-            </span>
-            <Button
-              variant="secondary"
-              aria-label={`Remove item ${index + 1}`}
-              disabled={fields.length <= 1}
-              onClick={() => remove(index)}
-            >
-              Remove
-            </Button>
+          <div key={field.id} style={subCardStyle} data-testid={`item-row-${index}`}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+              <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-muted)' }}>
+                Item {index + 1}
+              </span>
+              <Button
+                variant="secondary"
+                aria-label={`Remove item ${index + 1}`}
+                disabled={fields.length <= 1}
+                onClick={() => remove(index)}
+              >
+                Remove
+              </Button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}>
+              <Field label="Quantity">
+                <Controller
+                  control={control}
+                  name={`items.${index}.qty`}
+                  render={({ field: qtyField }) => (
+                    <NumericInput
+                      aria-label="Quantity"
+                      value={qtyField.value}
+                      onChange={qtyField.onChange}
+                    />
+                  )}
+                />
+              </Field>
+              <Field label="Price">
+                <Controller
+                  control={control}
+                  name={`items.${index}.price`}
+                  render={({ field: priceField }) => (
+                    <NumericInput
+                      aria-label="Price"
+                      value={priceField.value}
+                      onChange={priceField.onChange}
+                    />
+                  )}
+                />
+              </Field>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', fontSize: '0.875rem' }}>
+              <span style={{ color: 'var(--color-muted)' }}>Amount</span>
+              <span className="tnum" data-testid="item-amount">
+                {itemAmount(row.qty, row.price)}
+              </span>
+            </div>
           </div>
         );
       })}
@@ -197,9 +226,22 @@ export function DeductionsEditor({
   remove: (index: number) => void;
 }) {
   return (
-    <section style={sectionStyle} aria-label="Deductions">
+    <section style={formCardStyle} aria-label="Deductions">
+      <h2 style={sectionHeadingStyle}>Deductions</h2>
       {fields.map((field, index) => (
-        <div key={field.id} style={rowStyle} data-testid={`deduction-row-${index}`}>
+        <div key={field.id} style={subCardStyle} data-testid={`deduction-row-${index}`}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+            <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-muted)' }}>
+              Deduction {index + 1}
+            </span>
+            <Button
+              variant="secondary"
+              aria-label={`Remove deduction ${index + 1}`}
+              onClick={() => remove(index)}
+            >
+              Remove
+            </Button>
+          </div>
           <Field label="Label">
             <input
               style={inputStyle}
@@ -208,33 +250,28 @@ export function DeductionsEditor({
               {...register(`deductions.${index}.label`)}
             />
           </Field>
-          <Field label="Rate %">
-            <input
-              style={inputStyle}
-              aria-label="Deduction rate"
-              {...register(`deductions.${index}.ratePercent`)}
-            />
-          </Field>
-          <Field label="Amount">
-            <Controller
-              control={control}
-              name={`deductions.${index}.amount`}
-              render={({ field: amountField }) => (
-                <NumericInput
-                  aria-label="Deduction amount"
-                  value={amountField.value}
-                  onChange={amountField.onChange}
-                />
-              )}
-            />
-          </Field>
-          <Button
-            variant="secondary"
-            aria-label={`Remove deduction ${index + 1}`}
-            onClick={() => remove(index)}
-          >
-            Remove
-          </Button>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}>
+            <Field label="Rate %">
+              <input
+                style={inputStyle}
+                aria-label="Deduction rate"
+                {...register(`deductions.${index}.ratePercent`)}
+              />
+            </Field>
+            <Field label="Amount">
+              <Controller
+                control={control}
+                name={`deductions.${index}.amount`}
+                render={({ field: amountField }) => (
+                  <NumericInput
+                    aria-label="Deduction amount"
+                    value={amountField.value}
+                    onChange={amountField.onChange}
+                  />
+                )}
+              />
+            </Field>
+          </div>
         </div>
       ))}
       <Button
@@ -265,7 +302,8 @@ export function TotalsPanel({
   mismatch: boolean;
 }) {
   return (
-    <section style={sectionStyle} aria-label="Totals" data-mismatch={mismatch}>
+    <section style={formCardStyle} aria-label="Totals" data-mismatch={mismatch}>
+      <h2 style={sectionHeadingStyle}>Totals</h2>
       <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: '1fr auto', gap: 'var(--space-1)' }}>
         <dt>Gross total</dt>
         <dd style={{ margin: 0 }} data-testid="gross-total">

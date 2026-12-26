@@ -70,13 +70,16 @@ export function CapturePage(): JSX.Element {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <h1 style={{ margin: 0, fontSize: '1.25rem' }}>Scan receipts</h1>
-
       {!online ? <Banner tone="error">No connection — actions disabled</Banner> : null}
 
-      <div role="group" aria-label="Capture mode" style={{ display: 'flex', gap: 'var(--space-2)' }}>
+      <div
+        role="group"
+        aria-label="Capture mode"
+        style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}
+      >
         <Button
           variant={mode === 'scan' ? 'primary' : 'secondary'}
+          aria-pressed={mode === 'scan'}
           onClick={() => setMode('scan')}
           disabled={pending || scanBusy}
         >
@@ -84,6 +87,7 @@ export function CapturePage(): JSX.Element {
         </Button>
         <Button
           variant={mode === 'manual' ? 'primary' : 'secondary'}
+          aria-pressed={mode === 'manual'}
           onClick={() => setMode('manual')}
           disabled={pending || scanBusy}
         >

@@ -3,6 +3,15 @@
 All notable changes to this project are recorded here. Product versions use
 `MAJOR.MINOR.PATCH.BUILD` (see `VERSION`).
 
+## [1.0.2.3] — 2026-12-26
+
+### Changed
+- Cohesive mobile-first polish across the app: fixed/centered bottom navigation with SVG icons,
+  route-derived AppBar titles, one page title per screen, safe-area/footer/toast spacing, responsive
+  dashboard cards, 2×2 range controls, full-width mobile search, compact capture queue with a fixed
+  extract bar, card-structured review form with sticky Save/Confirm, full-width settings/auth inputs,
+  receipt card on detail, and global focus/press/link styling.
+
 ## [1.0.2.2] — 2026-12-26
 
 ### Changed

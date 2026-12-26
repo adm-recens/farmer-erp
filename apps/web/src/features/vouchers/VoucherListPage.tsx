@@ -261,7 +261,7 @@ export function VoucherListPage(): JSX.Element {
     body = (
       <EmptyState
         title="No vouchers"
-        action={<Link to="/capture">Scan a voucher</Link>}
+        action={<Link to="/capture" className="text-link">Scan receipts</Link>}
       />
     );
   } else {
@@ -295,8 +295,6 @@ export function VoucherListPage(): JSX.Element {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <h1 style={{ margin: 0, fontSize: '1.25rem' }}>Vouchers</h1>
-
       <div role="group" aria-label="Status" style={{ display: 'flex', gap: 'var(--space-2)' }}>
         {STATUS_TABS.map((tab) => (
           <Button

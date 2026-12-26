@@ -59,7 +59,6 @@ export function VoucherEditPage(): JSX.Element {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <h1 style={{ margin: 0 }}>Edit voucher</h1>
       <VoucherForm
         initial={data}
         online={online}

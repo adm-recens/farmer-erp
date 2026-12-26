@@ -62,7 +62,7 @@ const buttonVariantStyles: Record<'primary' | 'secondary' | 'danger', CSSPropert
   secondary: {
     background: 'var(--color-surface)',
     color: 'var(--color-text)',
-    borderColor: 'var(--color-border)',
+    border: '1px solid var(--color-border)',
   },
   danger: {
     background: 'var(--color-danger)',
@@ -81,15 +81,73 @@ export function AppBar({ title, action }: { title: string; action?: ReactNode })
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 'var(--space-3)',
-        padding: 'var(--space-3) var(--space-4)',
+        padding: 0,
         background: 'var(--color-surface)',
         color: 'var(--color-text)',
         borderBottom: '1px solid var(--color-border)',
       }}
     >
-      <h1 style={{ margin: 0, fontSize: '1.125rem', lineHeight: 1.3 }}>{title}</h1>
-      {action ? <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>{action}</div> : null}
+      <div
+        style={{
+          width: '100%',
+          maxWidth: 760,
+          margin: '0 auto',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 'var(--space-3)',
+          padding: 'calc(var(--space-3) + env(safe-area-inset-top)) var(--space-4) var(--space-3)',
+          boxSizing: 'border-box',
+        }}
+      >
+        <h1 style={{ margin: 0, fontSize: '1.125rem', lineHeight: 1.3 }}>{title}</h1>
+        {action ? <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>{action}</div> : null}
+      </div>
     </header>
+  );
+}
+
+function NavIcon({ name }: { name: string }) {
+  const common = {
+    width: 22,
+    height: 22,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+  };
+  if (name === 'home') {
+    return (
+      <svg {...common}>
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V21h14V9.5" />
+        <path d="M9 21v-7h6v7" />
+      </svg>
+    );
+  }
+  if (name === 'receipt') {
+    return (
+      <svg {...common}>
+        <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" />
+        <path d="M9 7h6M9 11h6M9 15h4" />
+      </svg>
+    );
+  }
+  if (name === 'settings') {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21h-2v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3v-2h.05A1.7 1.7 0 0 0 4.6 11a1.7 1.7 0 0 0-.34-1.87l-.06-.06 1.42-1.42.06.06A1.7 1.7 0 0 0 7.55 8a1.7 1.7 0 0 0 1-1.55V6h2v.45A1.7 1.7 0 0 0 11.55 8a1.7 1.7 0 0 0 1.87-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 16.5 11a1.7 1.7 0 0 0 1.55 1H18v2h-.05a1.7 1.7 0 0 0-1.55 1Z" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <circle cx="12" cy="12" r="9" />
+    </svg>
   );
 }
 
@@ -100,12 +158,20 @@ export function BottomNav({ items }: { items: NavItem[] }) {
     <nav
       className="safe-bottom"
       style={{
+        position: 'fixed',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        bottom: 0,
+        width: '100%',
+        maxWidth: '720px',
+        zIndex: 30,
         display: 'flex',
         alignItems: 'stretch',
         justifyContent: 'space-around',
         gap: 'var(--space-1)',
         borderTop: '1px solid var(--color-border)',
         background: 'var(--color-surface)',
+        boxShadow: '0 -1px 0 rgba(0, 0, 0, 0.03)',
       }}
     >
       {sorted.map((item) => (
@@ -119,18 +185,16 @@ export function BottomNav({ items }: { items: NavItem[] }) {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 'var(--space-1)',
-            minHeight: '48px',
-            padding: 'var(--space-2)',
+            gap: 2,
+            minHeight: '56px',
+            padding: '6px var(--space-1)',
             textDecoration: 'none',
-            fontSize: '0.75rem',
+            fontSize: '0.6875rem',
             fontWeight: 600,
             color: isActive ? 'var(--color-primary)' : 'var(--color-muted)',
           })}
         >
-          <span aria-hidden="true" style={{ fontSize: '1.125rem', lineHeight: 1 }}>
-            {item.icon}
-          </span>
+          <NavIcon name={item.icon} />
           <span>{item.label}</span>
         </NavLink>
       ))}
@@ -148,12 +212,13 @@ export function Button({
   variant?: 'primary' | 'secondary' | 'danger';
   loading?: boolean;
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { style, ...buttonProps } = rest;
+  const { style, className, ...buttonProps } = rest;
 
   return (
     <button
       type="button"
       {...buttonProps}
+      className={['farmer-btn', className].filter(Boolean).join(' ')}
       disabled={disabled || loading}
       aria-busy={loading}
       style={{
@@ -432,7 +497,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           position: 'fixed',
           left: 'var(--space-4)',
           right: 'var(--space-4)',
-          bottom: 'calc(var(--space-4) + env(safe-area-inset-bottom))',
+          bottom: 'calc(84px + var(--space-2) + env(safe-area-inset-bottom))',
           zIndex: 1000,
           display: 'flex',
           flexDirection: 'column',

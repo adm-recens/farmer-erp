@@ -235,9 +235,14 @@ export function VoucherDetailPage(): JSX.Element {
       </section>
 
       {voucher.image ? (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-          <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Receipt</h2>
+        <section style={{ ...cardStyle, flexDirection: 'row', alignItems: 'center', gap: 'var(--space-3)' }}>
           <ImagePreview src={voucher.image.url} alt={`Voucher ${voucher.voucherNo}`} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+            <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Original receipt</h2>
+            <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: '0.8125rem' }}>
+              Hover or tap to enlarge.
+            </p>
+          </div>
         </section>
       ) : null}
 
@@ -254,7 +259,11 @@ export function VoucherDetailPage(): JSX.Element {
         <Link to={'/vouchers/' + id + '/edit'} style={linkButtonStyle}>
           Edit
         </Link>
-        <Button variant="danger" onClick={() => setConfirmOpen(true)}>
+        <Button
+          variant="secondary"
+          style={{ color: 'var(--color-danger)', borderColor: 'var(--color-danger)' }}
+          onClick={() => setConfirmOpen(true)}
+        >
           Delete
         </Button>
       </div>

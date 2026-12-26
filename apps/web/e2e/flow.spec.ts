@@ -13,7 +13,7 @@ test.describe.serial('mobile voucher flow', () => {
   test('dashboard empty state routes to capture', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('No vouchers today')).toBeVisible();
-    await expect(page.getByTestId('app-version')).toContainText('v1.0.2.2');
+    await expect(page.getByTestId('app-version')).toContainText('v1.0.2.3');
     await expect(page.getByRole('link', { name: 'Scan receipts' })).toBeVisible();
     await page.getByRole('link', { name: 'Scan receipts' }).click();
     await expect(page.getByRole('heading', { name: 'Scan receipts' })).toBeVisible();

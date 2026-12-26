@@ -184,11 +184,24 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
       ) : null}
 
       {imageUrl ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-3)',
+            padding: 'var(--space-3)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius)',
+            background: 'var(--color-surface)',
+          }}
+        >
           <ImagePreview src={imageUrl} alt="Voucher receipt" />
-          <span style={{ color: 'var(--color-muted)', fontSize: '0.8125rem' }}>
-            Hover or tap to enlarge the original receipt.
-          </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <strong style={{ fontSize: '0.9375rem' }}>Original receipt</strong>
+            <span style={{ color: 'var(--color-muted)', fontSize: '0.8125rem' }}>
+              Hover or tap to enlarge and compare.
+            </span>
+          </div>
         </div>
       ) : null}
 
@@ -225,11 +238,24 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
         mismatch={mismatch}
       />
 
-      <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+      <div
+        style={{
+          position: 'sticky',
+          bottom: 'calc(84px + env(safe-area-inset-bottom))',
+          zIndex: 20,
+          display: 'flex',
+          gap: 'var(--space-2)',
+          padding: 'var(--space-2)',
+          borderTop: '1px solid var(--color-border)',
+          background: 'var(--color-surface)',
+          boxShadow: '0 -4px 12px rgba(0, 0, 0, 0.04)',
+        }}
+      >
         <Button
           variant="secondary"
           disabled={!online || submitting}
           loading={submitting}
+          style={{ flex: 1 }}
           onClick={handleSubmit((values) => onSubmit(toPayload(values), 'draft'))}
         >
           Save draft
@@ -238,6 +264,7 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
           variant="primary"
           disabled={!online || submitting}
           loading={submitting}
+          style={{ flex: 1 }}
           onClick={handleSubmit((values) => onSubmit(toPayload(values), 'confirm'))}
         >
           Confirm &amp; Save

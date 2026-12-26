@@ -302,3 +302,8 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: During review, the supplier is the primary accounting party but the form listed agent details first/equally. Users also need to compare extracted values against the original receipt without leaving the page.
 - Decision: UI-only iteration **v1.0.2.2**. Supplier is rendered first and emphasized in the review form, voucher cards, and detail header; agent details are secondary/muted but editable. `ImagePreview` shows a larger hover preview on `(hover: hover)` devices and keeps click/tap full-screen; the review form adds a “Hover or tap to enlarge” hint callout.
 - Impact: Faster supplier verification; original receipt available while reviewing; no API/DB/schema or security change.
+
+## D-056 — v1.0.2.3 app-wide UI/UX polish (2026-12-26, accepted)
+- Context: Visual review of all screens found text-as-icons in the bottom nav, a non-anchored nav, “Farmer App” AppBar titles, duplicate page titles, awkward form rows, inconsistent settings inputs, unstyled draft/empty links, and a table-only mobile dashboard.
+- Decision: UI-only iteration **v1.0.2.3**. Fixed/centered bottom nav with SVG icons; route-derived AppBar titles; duplicate H1s removed; footer pinned above the nav; toasts clear the nav; dashboard responsive cards + 2×2 ranges + styled links; capture compact queue + fixed extract bar; review card sections + sticky actions; settings/auth full-width inputs; detail receipt card + outlined delete; global focus/press/link styles.
+- Impact: Cohesive mobile-first UI; no API/DB/security change.

@@ -400,74 +400,94 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
             ) : null}
           </div>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-            {items.map((item) => (
-              <li
-                key={item.id}
-                role={item.status === 'failed' ? 'alert' : undefined}
-                style={{ ...cardStyle, display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-start' }}
-              >
-                {item.previewUrl ? (
-                  <img
-                    src={item.previewUrl}
-                    alt={`Receipt ${item.file.name}`}
-                    loading="lazy"
-                    style={{
-                      width: 56,
-                      height: 72,
-                      objectFit: 'cover',
-                      borderRadius: 8,
-                      border: '1px solid var(--color-border)',
-                      flexShrink: 0,
-                    }}
-                  />
-                ) : (
-                  <div
-                    aria-hidden="true"
-                    style={{ width: 56, height: 72, borderRadius: 8, border: '1px solid var(--color-border)', background: 'var(--color-bg)', flexShrink: 0 }}
-                  />
-                )}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', minWidth: 0, flex: 1 }}>
-                  <span
-                    title={item.file.name}
-                    style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                  >
-                    {item.file.name}
-                  </span>
-                  <span style={mutedStyle}>{formatBytes(item.file.size)}</span>
-                  <span style={{ fontSize: '0.875rem', color: statusColor(item.status) }}>
-                    {statusLabel(item)}
-                  </span>
-                  {item.error && item.status !== 'duplicate' ? (
-                    <span style={{ fontSize: '0.8125rem', color: 'var(--color-danger)' }}>
-                      {item.error.message}
+            {items.map((item) => {
+              const canRemove =
+                item.status === 'queued' || item.status === 'failed' || item.status === 'duplicate';
+              return (
+                <li
+                  key={item.id}
+                  role={item.status === 'failed' ? 'alert' : undefined}
+                  style={{ ...cardStyle, display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-start' }}
+                >
+                  {item.previewUrl ? (
+                    <img
+                      src={item.previewUrl}
+                      alt={`Receipt ${item.file.name}`}
+                      loading="lazy"
+                      style={{
+                        width: 56,
+                        height: 72,
+                        objectFit: 'cover',
+                        borderRadius: 8,
+                        border: '1px solid var(--color-border)',
+                        flexShrink: 0,
+                      }}
+                    />
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      style={{ width: 56, height: 72, borderRadius: 8, border: '1px solid var(--color-border)', background: 'var(--color-bg)', flexShrink: 0 }}
+                    />
+                  )}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', minWidth: 0, flex: 1 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                        <span
+                          title={item.file.name}
+                          style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                        >
+                          {item.file.name}
+                        </span>
+                        <span style={mutedStyle}>{formatBytes(item.file.size)}</span>
+                      </div>
+                      {canRemove ? (
+                        <Button
+                          variant="secondary"
+                          aria-label={`Remove ${item.file.name}`}
+                          onClick={() => removeItem(item.id)}
+                          disabled={busy}
+                          style={{ flexShrink: 0 }}
+                        >
+                          Remove
+                        </Button>
+                      ) : null}
+                    </div>
+                    <span style={{ fontSize: '0.875rem', color: statusColor(item.status) }}>
+                      {statusLabel(item)}
                     </span>
-                  ) : null}
-                  <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
-                    {item.status === 'succeeded' && item.voucher ? (
-                      <Link to={'/vouchers/' + item.voucher.id + '/edit?created=1'}>Review</Link>
+                    {item.error && item.status !== 'duplicate' ? (
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--color-danger)' }}>
+                        {item.error.message}
+                      </span>
                     ) : null}
-                    {item.status === 'duplicate' && item.error?.existingVoucherId ? (
-                      <Link to={'/vouchers/' + item.error.existingVoucherId}>Open voucher</Link>
-                    ) : null}
-                    {item.status === 'failed' ? (
-                      <>
-                        <Button variant="secondary" onClick={() => retry(item)} disabled={!online || busy}>
-                          Retry
-                        </Button>
-                        <Button variant="secondary" onClick={() => manualFallback(item)} disabled={busy}>
-                          Enter manually with this photo
-                        </Button>
-                      </>
-                    ) : null}
-                    {item.status === 'queued' || item.status === 'failed' || item.status === 'duplicate' ? (
-                      <Button variant="secondary" onClick={() => removeItem(item.id)} disabled={busy}>
-                        Remove
-                      </Button>
+                    {item.status === 'succeeded' || (item.status === 'duplicate' && item.error?.existingVoucherId) || item.status === 'failed' ? (
+                      <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                        {item.status === 'succeeded' && item.voucher ? (
+                          <Link className="text-link" to={'/vouchers/' + item.voucher.id + '/edit?created=1'}>
+                            Review draft
+                          </Link>
+                        ) : null}
+                        {item.status === 'duplicate' && item.error?.existingVoucherId ? (
+                          <Link className="text-link" to={'/vouchers/' + item.error.existingVoucherId}>
+                            Open voucher
+                          </Link>
+                        ) : null}
+                        {item.status === 'failed' ? (
+                          <>
+                            <Button variant="secondary" onClick={() => retry(item)} disabled={!online || busy}>
+                              Retry
+                            </Button>
+                            <Button variant="secondary" onClick={() => manualFallback(item)} disabled={busy}>
+                              Enter manually with this photo
+                            </Button>
+                          </>
+                        ) : null}
+                      </div>
                     ) : null}
                   </div>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}
@@ -519,30 +539,38 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
       ) : null}
 
       {phase === 'idle' && total > 0 ? (
-        <div
-          style={{
-            position: 'sticky',
-            bottom: 0,
-            zIndex: 5,
-            display: 'flex',
-            gap: 'var(--space-2)',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            padding: 'var(--space-3) 0',
-            paddingBottom: 'calc(var(--space-3) + env(safe-area-inset-bottom))',
-            background: 'var(--color-bg)',
-            borderTop: '1px solid var(--color-border)',
-          }}
-        >
-          <Button
-            onClick={() => void runBatch(itemsRef.current.filter((item) => item.status === 'queued'))}
-            disabled={!online || queued === 0}
-            loading={false}
+        <>
+          <div aria-hidden="true" style={{ height: 96 }} />
+          <div
+            style={{
+              position: 'fixed',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              bottom: 'calc(84px + env(safe-area-inset-bottom))',
+              width: 'calc(100% - 32px)',
+              maxWidth: '688px',
+              zIndex: 20,
+              display: 'flex',
+              gap: 'var(--space-2)',
+              alignItems: 'center',
+              padding: 'var(--space-2)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 'var(--radius)',
+              background: 'var(--color-surface)',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+            }}
           >
-            Extract {total === 1 ? 'receipt' : `${total} receipts`}
-          </Button>
-          {!online ? <span style={mutedStyle}>No connection.</span> : null}
-        </div>
+            <Button
+              onClick={() => void runBatch(itemsRef.current.filter((item) => item.status === 'queued'))}
+              disabled={!online || queued === 0}
+              loading={false}
+              style={{ flex: 1 }}
+            >
+              Extract {total === 1 ? 'receipt' : `${total} receipts`}
+            </Button>
+            {!online ? <span style={mutedStyle}>No connection.</span> : null}
+          </div>
+        </>
       ) : null}
     </div>
   );

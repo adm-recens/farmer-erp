@@ -43,3 +43,66 @@ body {
 .safe-bottom {
   padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
 }
+
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.farmer-btn {
+  transition: filter 120ms ease, opacity 120ms ease;
+}
+
+.farmer-btn:not(:disabled):active {
+  filter: brightness(0.94);
+}
+
+.farmer-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.text-link {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
+.mobile-only {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .desktop-only {
+    display: none !important;
+  }
+  .mobile-only {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farmer-btn {
+    transition: none;
+  }
+}
+
+
+.range-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+
+@media (max-width: 720px) {
+  .range-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

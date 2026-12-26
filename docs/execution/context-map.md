@@ -15,6 +15,7 @@ Reference index for controllers and implementers. Source plans/spec are normativ
 - P6 Unified Single/Bulk Receipt Scan (v1.0.1.0): `docs/superpowers/plans/2026-12-26-06-bulk-receipt-scan.md`
 - P7 Draft List Approve/Reject (v1.0.2.0): `docs/superpowers/plans/2026-12-26-07-draft-list-actions.md`
 - P8 Review Supplier Emphasis + Receipt Hover (v1.0.2.2): `docs/superpowers/plans/2026-12-26-08-review-supplier-hover.md`
+- P9 App-wide UI/UX Polish (v1.0.2.3): `docs/superpowers/plans/2026-12-26-09-ui-polish.md`
 
 ## Ownership (target architecture)
 - `packages/shared` — pure shared types/contracts, money/date utils, error codes (`@farmer/shared`); imports nothing app/module-specific.

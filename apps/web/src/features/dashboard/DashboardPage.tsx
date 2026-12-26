@@ -6,6 +6,7 @@ import { apiRequest, apiRequestWithMeta } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import type { VoucherListItem, VoucherSummary } from '../../api/types.js';
 import { formatDisplayDate, formatInr, monthRangeIso, todayIso } from '../../lib/format.js';
+import { useMediaQuery } from '../../hooks/useMediaQuery.js';
 
 type RangeMode = 'all' | 'today' | 'month' | 'custom';
 type SortKey =
@@ -93,7 +94,7 @@ function RangeControls({
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-      <div role="group" aria-label="Summary range" style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+      <div role="group" aria-label="Summary range" className="range-grid">
         <Button
           variant={range === 'today' ? 'primary' : 'secondary'}
           aria-pressed={range === 'today'}
@@ -150,6 +151,7 @@ function RangeControls({
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const isMobile = useMediaQuery('(max-width: 720px)');
   const initial = monthRangeIso();
   const today = todayIso();
   const [range, setRange] = useState<RangeMode>('today');
@@ -290,17 +292,17 @@ export function DashboardPage() {
                     ? 'No vouchers yet'
                     : 'No vouchers in this range'
             }
-            action={<Link to="/capture">Scan receipts</Link>}
+            action={<Link to="/capture" className="text-link">Scan receipts</Link>}
           />
         ) : (
           <section>
             <div
               style={{
                 display: 'flex',
-                alignItems: 'center',
+                flexDirection: isMobile ? 'column' : 'row',
+                alignItems: isMobile ? 'stretch' : 'center',
                 justifyContent: 'space-between',
                 gap: 'var(--space-2)',
-                flexWrap: 'wrap',
                 marginBottom: 'var(--space-2)',
               }}
             >
@@ -311,7 +313,7 @@ export function DashboardPage() {
                 placeholder="Search voucher no, supplier"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                style={searchStyle}
+                style={{ ...searchStyle, width: isMobile ? '100%' : undefined }}
               />
             </div>
             {vouchers.isLoading ? (
@@ -327,6 +329,36 @@ export function DashboardPage() {
               </div>
             ) : sorted.length === 0 ? (
               <p style={{ margin: 0, color: 'var(--color-muted)' }}>No vouchers match your search.</p>
+            ) : isMobile ? (
+              <div>
+                  {sorted.map((row) => (
+                    <div key={row.id} style={cardStyle}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+                        <strong>{row.voucherNo}</strong>
+                        <span style={{ color: 'var(--color-muted)', fontSize: '0.75rem' }}>
+                          {formatDisplayDate(row.voucherDate)}
+                        </span>
+                      </div>
+                      <span style={{ fontWeight: 600 }}>{row.supplierName}</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          gap: 'var(--space-2)',
+                          color: 'var(--color-muted)',
+                          fontSize: '0.75rem',
+                        }}
+                      >
+                        <span>Qty {row.totalQty}</span>
+                        <span>Gross {formatInr(row.grossTotal)}</span>
+                        <span>Ded {formatInr(row.deductionsTotal)}</span>
+                      </div>
+                      <span className="tnum" style={{ fontWeight: 700 }}>
+                        {formatInr(row.grandTotal)}
+                      </span>
+                    </div>
+                  ))}
+              </div>
             ) : (
               <div style={{ overflowX: 'auto' }}>
                 <table
@@ -428,9 +460,22 @@ export function DashboardPage() {
         onCustomTo={updateCustomTo}
       />
       {draftCount > 0 ? (
-        <Banner tone="warning">
-          <Link to="/vouchers?status=draft">{draftCount} draft(s)</Link>
-        </Banner>
+        <div
+          style={{
+            ...cardStyle,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 'var(--space-2)',
+          }}
+        >
+          <span style={{ fontSize: '0.875rem', fontWeight: 600 }}>
+            {draftCount} draft{draftCount === 1 ? '' : 's'} waiting
+          </span>
+          <Link to="/vouchers?status=draft" className="text-link">
+            Review drafts
+          </Link>
+        </div>
       ) : null}
       {body}
     </div>

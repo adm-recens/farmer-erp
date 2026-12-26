@@ -11,7 +11,8 @@
     "P5": "docs/superpowers/plans/2026-12-22-05-hardening-release.md",
     "P6": "docs/superpowers/plans/2026-12-26-06-bulk-receipt-scan.md",
     "P7": "docs/superpowers/plans/2026-12-26-07-draft-list-actions.md",
-    "P8": "docs/superpowers/plans/2026-12-26-08-review-supplier-hover.md"
+    "P8": "docs/superpowers/plans/2026-12-26-08-review-supplier-hover.md",
+    "P9": "docs/superpowers/plans/2026-12-26-09-ui-polish.md"
   },
   "currentTask": null,
   "taskOrder": [
@@ -52,7 +53,8 @@
     "P6-T03",
     "P6-T04",
     "P7-T01",
-    "P8-T01"
+    "P8-T01",
+    "P9-T01"
   ],
   "tasks": {
     "P1-T01": {
@@ -734,6 +736,17 @@
         "summary": "D-011 adapter: lint 0; typecheck 0; root 62|1 skipped; ui 7; web 43; api/web builds 0; Playwright 8/8 (hover + footer)."
       },
       "notes": "DONE: v1.0.2.2 supplier-first review/cards/detail, hover receipt preview, footer version. Deployed v1.0.2.2-343f796; footer/supplier/hover verified against testbox; E2E 8/8. Push blocked: no SSH key (TB-04)."
+    },
+    "P9-T01": {
+      "title": "App-wide UI/UX polish",
+      "plan": "P9",
+      "dependsOn": [
+        "P8-T01"
+      ],
+      "status": "pending",
+      "packet": "docs/execution/tasks/P9-T01.md",
+      "attempts": 0,
+      "review": "docs/execution/reviews/P9-T01.md"
     }
   }
 }
