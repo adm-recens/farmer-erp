@@ -3,6 +3,18 @@
 All notable changes to this project are recorded here. Product versions use
 `MAJOR.MINOR.PATCH.BUILD` (see `VERSION`).
 
+## [1.0.2.6] — 2026-12-26
+
+### Changed
+- Voucher duplicates are identified by **supplier + voucher number + date** (forward-only migration
+  `m_vouchers_0002_supplier_unique.sql`); the same number may repeat for other suppliers or dates.
+- Removed the cross-date `POSSIBLE_DUPLICATE_VOUCHER` warning ("Voucher number found on N other
+  date(s)") — voucher numbers are reused across auction days and carry no cross-date meaning.
+- Items, Deductions and Totals render as one flat ledger (hairline sections, no boxes), with totals
+  in a compact grid and deductions shown as `−amount`.
+- This release also carries v1.0.2.5's unlabeled-deduction fix to existing vouchers: empty labels
+  render **Unlabeled** with no warning.
+
 ## [1.0.2.5] — 2026-12-26
 
 ### Changed

@@ -13,7 +13,7 @@ test.describe.serial('mobile voucher flow', () => {
   test('dashboard empty state routes to capture', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('No vouchers today')).toBeVisible();
-    await expect(page.getByTestId('app-version')).toContainText('v1.0.2.5');
+    await expect(page.getByTestId('app-version')).toContainText('v1.0.2.6');
     await expect(page.getByRole('link', { name: 'Scan receipts' })).toBeVisible();
     await page.getByRole('link', { name: 'Scan receipts' }).click();
     await expect(page.getByRole('heading', { name: 'Scan receipts' })).toBeVisible();
@@ -34,6 +34,7 @@ test.describe.serial('mobile voucher flow', () => {
     await expect(page).toHaveURL(/\/vouchers\/[^/?]+$/, { timeout: 60000 });
     await expect(page.locator('[data-status="confirmed"]')).toBeVisible();
     await expect(page.getByText('Unlabeled')).toBeVisible();
+    await expect(page.getByText(/Voucher number found on/)).toHaveCount(0);
     await expect(page.getByText('₹12,624.00').first()).toBeVisible();
     await expect(page.getByText('₹12,623.40').first()).toBeVisible();
   });
