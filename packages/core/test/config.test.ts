@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+import { loadConfig } from '../src/config';
+
+const base = { DATABASE_URL: 'postgres://u:p@db:5432/db' };
+describe('loadConfig', () => {
+  it('applies portable defaults', () => {
+    const c = loadConfig(base);
+    expect(c.port).toBe(3000);
+    expect(c.timezone).toBe('Asia/Kolkata');
+    expect(c.enabledModules).toEqual([]);
+    expect(c.aiProvider).toBe('disabled');
+  });
+  it('requires session secret when PIN set', () => {
+    expect(() => loadConfig({ ...base, APP_PIN: '1234' })).toThrow(/SESSION_SECRET/);
+  });
+  it('rejects fake AI in production', () => {
+    expect(() => loadConfig({ ...base, NODE_ENV: 'production', AI_PROVIDER: 'fake' })).toThrow(/fake/);
+  });
+});
