@@ -1,0 +1,27 @@
+export interface VoucherWarning { code: string; message: string; field?: string; }
+export interface VoucherSummary {
+  voucherCount: number; totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string;
+  computedGrandTotal: string; roundingDeltaTotal: string;
+  deductionsByLabel: { label: string; total: string }[];
+  daily: { date: string; count: number; grossTotal: string; grandTotal: string }[];
+  monthly: { month: string; count: number; grossTotal: string; grandTotal: string }[];
+}
+export interface VoucherListItem { id: string; voucherNo: string; voucherDate: string; status: 'draft'|'confirmed'; source: 'ai'|'manual'; agentName: string; supplierName: string; totalQty: string; grossTotal: string; grandTotal: string; imageId: string | null; createdAt: string; }
+export interface VoucherImage { id: string; mime: string; sizeBytes: number; width: number | null; height: number | null; sha256: string; url: string; }
+export interface VoucherDetail {
+  id: string; voucherNo: string; voucherDate: string; status: 'draft'|'confirmed'; source: 'ai'|'manual';
+  agent: { id: string; name: string; address: string; phone: string };
+  supplier: { id: string; name: string; phone: string };
+  items: { position: number; qty: string; price: string; amount: string }[];
+  deductions: { position: number; label: string; ratePercent: string | null; amount: string }[];
+  totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string; computedGrandTotal: string; roundingDelta: string;
+  notes: string; image: VoucherImage | null; warnings: VoucherWarning[]; createdAt: string; updatedAt: string; confirmedAt: string | null;
+}
+export interface VoucherItemInput { qty: string; price: string; amount?: string; }
+export interface VoucherDeductionInput { label: string; ratePercent?: string | null; amount: string; }
+export interface VoucherCreateInput { voucherNo: string; voucherDate: string; agentName: string; agentAddress: string; agentPhone: string; supplierName: string; items: VoucherItemInput[]; deductions: VoucherDeductionInput[]; grandTotal: string; notes: string; imageId?: string; }
+export interface VoucherUpdateInput { voucherNo: string; voucherDate: string; agentName: string; agentAddress: string; agentPhone: string; supplierName: string; items: VoucherItemInput[]; deductions: VoucherDeductionInput[]; grandTotal: string; notes: string; }
+export interface AgentOption { id: string; name: string; address: string; phone: string; }
+export interface SupplierOption { id: string; name: string; phone: string; }
+export interface CoreSettings { timezone: string; currency: string; roundingTolerancePaise: number; }
+export interface AuthMe { authenticated: boolean; pinRequired: boolean; }
