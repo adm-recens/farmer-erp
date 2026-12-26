@@ -201,3 +201,8 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: `apps/web/src/api/client.ts` types `init` as `RequestInit & { body?: unknown; headers?: Record<string,string> }`; the intersection keeps `body` as `BodyInit | null`, so callers passing a JSON object (e.g. `{ pin }`) fail typecheck and P4-T03 had to use `as unknown as BodyInit` casts.
 - Decision: Erratum (non-normative): change the signature to `Omit<RequestInit, 'body'> & { body?: unknown; headers?: Record<string,string> }` for both `apiRequest` and `apiRequestWithMeta`, and remove the `as unknown as BodyInit` casts in `useAuth.ts`. Authorize the P4-T03 fix loop / P4-T05A implementer to make this change.
 - Impact: type-safe JSON bodies; no runtime change (client already JSON.stringify's `body`).
+
+## D-037 — Align `@farmer/module-vouchers/frontend` to `index.tsx` (2026-12-26, accepted)
+- Context: `tsconfig.base.json` maps `@farmer/module-vouchers/frontend` → `modules/vouchers/frontend/index.ts` and `modules/vouchers/package.json` exports `./frontend` → `./frontend/index.ts`, but the actual file is `index.tsx` (created in P4-T06B). Importing the alias crashes TS 5.7 ("Debug Failure"); P4-T06B used a relative import workaround. vite/vitest aliases already point to `index.tsx`.
+- Decision: Erratum (non-normative): change `tsconfig.base.json` path and `modules/vouchers/package.json` export to `./frontend/index.tsx`; update `apps/web/src/app/moduleRegistry.tsx` to import `vouchersFrontend` from `@farmer/module-vouchers/frontend` (alias) instead of the relative path. No behavior change.
+- Impact: consistent resolution across tsc/Vite/vitest/Node; module registry uses the package export.
