@@ -17,7 +17,7 @@
     "P11": "docs/superpowers/plans/2026-12-26-11-supplier-uniqueness-ledger.md",
     "P12": "docs/superpowers/plans/2026-12-26-12-reviewer-workspace.md"
   },
-  "currentTask": "P12-T01",
+  "currentTask": "P12-T03",
   "taskOrder": [
     "P1-T01",
     "P1-T02",
@@ -919,9 +919,17 @@
       "dependsOn": [
         "P11-T03"
       ],
-      "status": "in_progress",
+      "status": "done",
       "packet": "docs/execution/tasks/P12-T01.md",
-      "attempts": 1
+      "attempts": 1,
+      "implementedCommit": "f0a6039",
+      "reviewedCommit": "f0a6039",
+      "review": "docs/execution/reviews/P12-T01.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: ui 16; web 43; typecheck 0; lint 0; web build 0; edit screenshots 390/1280 verified."
+      },
+      "notes": "DONE: field overflow fix + reviewer workspace with receipt aside/top card."
     },
     "P12-T02": {
       "title": "Cross-screen consistency (Dashboard, Settings, Capture)",
@@ -929,9 +937,17 @@
       "dependsOn": [
         "P12-T01"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P12-T02.md",
-      "attempts": 0
+      "attempts": 0,
+      "implementedCommit": "30ce775",
+      "reviewedCommit": "30ce775",
+      "review": "docs/execution/reviews/P12-T02.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: web 43; typecheck 0; lint 0; web build 0; dashboard/settings/capture screenshots."
+      },
+      "notes": "DONE: flat dashboard/settings/capture with segmented controls."
     },
     "P12-T03": {
       "title": "Full verification, version 1.0.2.7, release + deploy",
@@ -939,9 +955,9 @@
       "dependsOn": [
         "P12-T02"
       ],
-      "status": "pending",
+      "status": "in_progress",
       "packet": "docs/execution/tasks/P12-T03.md",
-      "attempts": 0
+      "attempts": 1
     }
   }
 }
