@@ -1,171 +1,410 @@
-# Farmer App
+# Farmer App — Continuous Development Guide
 
-Farmer voucher digitization plus a plug-and-play Farmer ERP. It runs self-contained on a
-single Docker host on a local network: capture a photo of a commission-agent purchase
-voucher, extract and verify it, and keep clean accounting data — no cloud account needed.
-The backend is a modular monolith kernel with a vouchers module; the client is a
-mobile-first React PWA.
+Farmer voucher digitization + a plug‑and‑play Farmer ERP: capture a receipt photo, extract
+and verify it, and keep clean voucher accounting data. This README is the day‑to‑day guide
+for **continuous development on a Fedora laptop**, plus test and production deployment.
 
-## What it does
+**Topology in one line:** all code and development happen on the **Fedora laptop**; the
+laptop hosts a rootless‑Podman dev/test lab (devbox agent, Postgres, local registry,
+testbox); **production is Docker + Compose on a Linux host** (no Proxmox).
 
-- **Capture**: take/choose a receipt photo and extract it with AI, or enter it manually.
-- **Review & correct**: edit headers, line items, and flexible deductions with live totals
-  and non-blocking warnings (unlabeled deductions, rounding deltas, item amount fixes).
-- **Save**: keep drafts, then confirm with idempotency, audit, and duplicate protection.
-- **Browse**: list/filter/search vouchers; view detail with the receipt image; edit/delete.
-- **Dashboard**: confirmed totals by range — vouchers, qty, gross, deductions, net,
-  deductions by label, daily/monthly series, and a draft-count notice.
-- **Settings**: timezone, currency, rounding tolerance, module info, optional PIN logout.
-- **Installable PWA**: static-shell service worker (never caches the API), offline banner
-  disables mutations.
+---
 
-## Features (v1)
+## 1. What is in the app
 
-- Optional single-owner PIN (HMAC-signed HttpOnly cookie); no multi-user/RBAC.
-- AI receipt extraction behind a provider interface (Gemini), with fake/disabled modes and
-  manual fallback; images stay local unless Gemini is explicitly enabled.
-- Flexible deductions preserved verbatim; printed grand total is authoritative with a
-  tolerance setting; exact decimal money, server recomputation.
-- Duplicate protection (image hash + agent/voucher-no/date); soft delete.
-- Module kernel: enable/disable modules without data loss; disabled modules hide routes/nav.
-- LAN-first, one published port; production images are multi-stage and non-root API.
+- **Backend kernel** (`@farmer/core`): config, logger, Postgres pool, migration runner,
+  settings, storage, auth, audit, idempotency, transactional outbox, module registry, HTTP app.
+- **Vouchers module** (`@farmer/module-vouchers`): schema `mod_vouchers`, AI extraction
+  (Gemini/fake/disabled), scan/create/list/summary/get/update/confirm/delete, images,
+  agents/suppliers lookups.
+- **Frontend** (`apps/web`, `@farmer/ui`): mobile‑first React PWA — auth gate, dashboard,
+  capture (scan/manual), review/edit with live totals/warnings, voucher list/detail/settings.
+- **Fixtures**: 7 real receipt JPEGs + expected normalized JSON as contract tests.
 
-## Prerequisites
-
-- **Docker Engine or Docker Desktop** with **Compose v2.24+** (dev overrides use `!override`).
-- **git**.
-- Outbound network for image pulls (`node:20-alpine`, `postgres:16-alpine`,
-  `nginx:alpine`, and `mcr.microsoft.com/playwright` for E2E) and npm installs.
-- No host Node/npm/Postgres/browser. Run all commands from the repo root via Docker Compose.
-
-```sh
-docker compose version   # must be v2.24+
-git --version
-```
-
-## Quick start (LAN deployment)
-
-```sh
-cp .env.example .env
-```
-
-Edit `.env` (never commit it):
-
-- `POSTGRES_PASSWORD` — strong unique; set `POSTGRES_USER`, `POSTGRES_DB` as desired.
-- Optional `APP_PIN` — if set, `SESSION_SECRET` must be random ≥32 chars; else leave both empty.
-- `APP_PORT` (default `8080`), `APP_TIMEZONE`, `ROUNDING_TOLERANCE_PAISE`.
-- `ENABLED_MODULES=vouchers` (empty disables the module; data is preserved).
-- AI off by default: `AI_PROVIDER=disabled`. Manual-only mode works with no key/network.
-
-Build and start:
-
-```sh
-docker compose up -d --build
-docker compose ps                                  # db healthy, api healthy, web running
-curl http://127.0.0.1:${APP_PORT:-8080}/healthz     # {"status":"ok"}
-curl http://127.0.0.1:${APP_PORT:-8080}/readyz      # {"status":"ready"}
-```
-
-Open `http://<host-lan-ip>:8080` from a phone or PC on the same network.
-
-Migrations run automatically at API boot (checksum guard fails fast). DB and uploads
-persist in `pgdata`/`uploads` volumes across rebuilds. Stop with `docker compose down`;
-never `docker compose down -v` unless you intend to delete persisted data.
-
-## Development workflow
-
-```sh
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up
-```
-
-The dev stack publishes only `5173` (web), `3000` (api), and `5432` (db, optional).
-Source is bind-mounted; named volumes hold `node_modules`; each loop runs `npm ci` inside
-containers. Inspect resolved ports with `docker compose ... config`. Open
-`http://localhost:5173`.
-
-## Tests and E2E
-
-Full container verification (ephemeral tmpfs DB, `AI_PROVIDER=fake`, no host ports, no Gemini key):
-
-```sh
-docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm api-test \
-  sh -c "npm ci --no-audit --no-fund && npm run lint && npm run typecheck && npm test && npm run test -w @farmer/ui && npm run test -w @farmer/web && npm run build -w @farmer/api && npm run build -w @farmer/web"
-```
-
-Mobile E2E (Playwright Chromium, 390×844, fake AI, fresh DB):
-
-```sh
-docker compose -f docker-compose.yml -f docker-compose.test.yml --profile e2e run --rm e2e
-```
-
-The E2E flow covers dashboard → scan fixture 214 → review warning → confirm → list/detail →
-dashboard totals → manual entry → duplicate-photo error. Fixtures live in
-`fixtures/receipts/` with expected JSON in `fixtures/expected/`.
-
-CI (`.github/workflows/ci.yml`) runs the same container checks, the E2E profile, and builds
-the production images. ARM64 hosts: the Playwright image is amd64-only — run E2E in CI or
-with amd64 emulation.
-
-## AI setup (optional)
-
-Manual entry always works. To enable Gemini extraction:
-
-1. Set `AI_PROVIDER=gemini`, `GEMINI_API_KEY`, and `GEMINI_MODEL`.
-2. Verify the **current** model name in Google's official docs before setting `GEMINI_MODEL`
-   (names change over time).
-3. Keep the key in `.env` only; never commit or paste it into logs/reports.
-4. If the key/network is unavailable, use `AI_PROVIDER=disabled` (manual mode).
-
-Scan failures offer Retry and "Enter manually with this photo"; `AI_DISABLED` switches to
-manual automatically.
-
-## Operations
-
-- Backup & restore: [`docs/operations/backup-restore.md`](docs/operations/backup-restore.md)
-- Deployment adaptation matrix: [`docs/operations/deployment-adaptation.md`](docs/operations/deployment-adaptation.md)
-- Module authoring: [`docs/operations/module-authoring.md`](docs/operations/module-authoring.md)
-- Testbox (single-port LAN test image): [`docs/operations/testbox-deploy.md`](docs/operations/testbox-deploy.md)
-- New-machine dev/test setup: [`docs/operations/new-machine-setup.md`](docs/operations/new-machine-setup.md)
-
-**Testbox (post-release):** one image serves the PWA + `/api` on `:8080` against the shared
-`app-postgres` test DB. Build with `Dockerfile.testbox`, push to the loopback registry, and
-deploy via `testbox/.env` + `setup-testbox.sh`. Tags are git short SHAs; the registry stays
-loopback-only. See the testbox doc for AI model selection and troubleshooting.
-
-## Project structure
+Repository layout:
 
 ```text
-apps/api        Express bootstrap, config wiring, backend module registry
-apps/web        React/Vite PWA shell, API client, module registry, feature pages
-packages/shared pure types/contracts, money/date utils, error codes
-packages/core   kernel: config, logger, db, migrations, settings, storage, auth,
-                audit, idempotency, outbox events, module registry, HTTP factory
-packages/ui     mobile-first design system + FrontendModule types
-modules/vouchers vouchers schema, API routers, extraction, frontend manifest
-fixtures/       7 real receipt JPEGs + expected normalized JSON (contract tests)
-docs/           spec, plans, execution state, and operations docs
+apps/api           Express bootstrap + backend module registry
+apps/web           React/Vite PWA
+packages/shared    pure types/contracts, money/date utils, error codes
+packages/core      kernel services + HTTP factory
+packages/ui        mobile-first design system + FrontendModule types
+modules/vouchers   vouchers backend + frontend manifest + migrations
+fixtures/          7 receipts (receipts/) + expected JSON (expected/)
+docs/              spec, plans, execution state, operations runbooks
+Dockerfile.api     prod API image (multi-stage, non-root)
+Dockerfile.web     prod nginx image (serves built PWA, proxies /api)
+Dockerfile.testbox single-port test image (PWA + /api on one port)
+docker-compose*.yml
 ```
 
-Dependency rule: `shared ← core/ui ← modules ← apps`; modules never import other modules.
+---
 
-## Reference
+## 2. Environment topology
 
-- Spec: `docs/superpowers/specs/2026-12-22-farmer-app-erp-design.md`
-- Plans: `docs/superpowers/plans/`
-- Build/operations runbook: `BUILDING.md`
-- Requirements baseline: `docs/execution/REQUIREMENTS.md`
-- Execution protocol: `docs/execution/PROTOCOL.md`
-- Decisions/errata: `docs/execution/decisions.md`
+### Dev/test — Fedora laptop (rootless Podman)
 
-## Troubleshooting
+```text
+Fedora laptop
+  ~/Projects/farmer-erp  ──bind──▶  devbox-agent:/projects/farmer-erp
+  ~/labpc                           (opencode + Node/npm + podman-remote)
+    ├─ app-postgres (postgres:16)      app_dev / app_test / farmer_test
+    ├─ labpc-net (shared podman network)
+    ├─ devbox-registry (127.0.0.1:5000, loopback only)
+    └─ testbox-app (0.0.0.0:8080 → :3000)  single-port image, app_test DB
+```
 
-- **`!override` error**: upgrade Docker Compose to v2.24+.
-- **Port conflict** on `8080`/`5173`/`3000`/`5432`: change `APP_PORT`, `DEV_WEB_PORT`,
-  `DEV_API_PORT`, `DEV_DB_PORT` in `.env`; verify with `docker compose ... config`.
-- **Logs**: `docker compose logs -f api` (or `db`, `web`).
-- **Reset demo data (destructive)**: `docker compose down -v` deletes the `pgdata` and
-  `uploads` volumes. Back up first and only run with explicit intent.
-- **Migration checksum failure**: an applied migration file was edited; add a new migration
-  instead of modifying history.
-- **Gemini live test unavailable**: use fake/disabled modes; live smoke requires a human-set
-  key and is never in CI.
+- The **devbox-agent** is an isolated tool container; it edits the bind‑mounted source on the
+  laptop and uses `podman-remote` to talk to the laptop's rootless Podman.
+- **Testbox** runs the production‑style app image on one port (`:8080` on the LAN) against a
+  dedicated `app_test` database.
+- The local registry is **loopback only** (`127.0.0.1:5000`); never expose it to the LAN.
+
+### Production — Docker (no Proxmox)
+
+```text
+Linux host with Docker + Compose v2.24+
+  docker compose up -d --build  →  db + api + web (nginx)  →  APP_PORT (default 8080)
+```
+
+Production images are built by Docker from `Dockerfile.api` / `Dockerfile.web`. The Podman
+lab and the testbox registry are **not** part of production. See
+[`docs/operations/deployment-adaptation.md`](docs/operations/deployment-adaptation.md).
+
+---
+
+## 3. Prerequisites
+
+Fedora laptop (dev/test):
+
+- rootless **Podman** (`podman info` works), **podman-compose**, `git`, `curl`, `sudo`.
+- `systemd --user` available (for the rootless Podman socket).
+- Outbound access to Docker Hub + npm; optionally Google Gemini for AI.
+- LAN port `8080` available for the testbox.
+
+Production host (Docker): Docker Engine/Desktop + **Compose v2.24+**, `git`. No host
+Node/npm/Postgres/browsers. Outbound access for image pulls/npm.
+
+Ports:
+- Testbox/LAN: `8080`.
+- Dev only: `5173` (web), `3000` (api), `5432` (db) — bind localhost only.
+
+---
+
+## 4. One-time setup
+
+Two repos are involved:
+
+| Repo | Purpose | Location |
+|---|---|---|
+| `adm-recens/labpc` | host harness: devbox, Postgres, registry, testbox | `~/labpc` |
+| `adm-recens/farmer-erp` | the application | `~/Projects/farmer-erp` |
+
+```sh
+# 1) host harness
+git clone https://github.com/adm-recens/labpc ~/labpc
+cd ~/labpc
+cp devbox/.env.example devbox/.env
+# edit devbox/.env: PROJECTS_DIR=~/Projects, PG_USER/PG_PASSWORD/PG_DB,
+# REGISTRY_PORT=5000, provider API keys as needed
+bash setup-laptop.sh
+
+# 2) application
+mkdir -p ~/Projects
+git clone git@github.com:adm-recens/farmer-erp.git ~/Projects/farmer-erp
+cd ~/Projects/farmer-erp
+git checkout main            # or build/v1 for development work
+
+# 3) start the agent
+cd ~/labpc && bash devbox/opencode-host.sh
+```
+
+Verify the platform:
+
+```sh
+podman ps --format '{{.Names}} {{.Status}}'     # devbox-agent, app-postgres, devbox-registry
+curl -fsS http://127.0.0.1:5000/v2/             # local registry OK
+podman exec app-postgres psql -U admin -d app_dev -c 'select 1'
+podman exec devbox-agent sh -c 'podman-remote info >/dev/null && echo podman-remote ok'
+```
+
+Detailed version: [`docs/operations/new-machine-setup.md`](docs/operations/new-machine-setup.md).
+
+---
+
+## 5. Canonical project state (read this first each session)
+
+Execution is file‑based and authoritative — chat history and plan checkboxes are not.
+
+- `AGENTS.md` — agent boot contract, branch rules, security.
+- `docs/execution/PROTOCOL.md` — controller/implementer/reviewer loop, gates.
+- `docs/execution/state.json` — canonical task ledger (never re‑dispatch `done`).
+- `docs/execution/REQUIREMENTS.md` — requirement IDs (BR/FR/IR/…).
+- `docs/execution/decisions.md` — decisions/errata (D‑xxx).
+- `docs/execution/context-map.md` — ownership + interface deltas.
+- `docs/execution/journal/`, `reviews/`, `tasks/` — evidence and packets.
+- `docs/execution/backlog.md` — minor findings/ideas (never expand scope silently).
+
+Branch rules: **`main` is the release branch**; implement on **`build/v1`**, then merge to
+`main` after review/approval. One task per session; no opportunistic refactors.
+
+---
+
+## 6. Daily development loop
+
+### 6.1 Start / sync
+
+```sh
+cd ~/Projects/farmer-erp
+git fetch origin
+git checkout build/v1
+git pull --ff-only
+git status                      # clean before work
+node tools/agent/validate-state.mjs
+```
+
+Read the packet for your task (`docs/execution/tasks/<ID>.md`) and the interfaces it names.
+Do not guess contracts; record ambiguity in `decisions.md`.
+
+### 6.2 Inside the devbox agent
+
+The repo is at `/projects/farmer-erp`; `app-postgres` is reachable by name.
+
+```sh
+cd /projects/farmer-erp
+npm ci --no-audit --no-fund
+npm run lint
+npm run typecheck
+npm run test -w @farmer/ui
+npm run test -w @farmer/web
+```
+
+Root tests need a test database (create once per fresh host):
+
+```sh
+# inside the devbox (podman-remote talks to the host's rootless Podman)
+podman-remote exec app-postgres psql -U admin -d app_dev -c \
+  'CREATE DATABASE farmer_test OWNER admin;' || true
+export DATABASE_URL="${DATABASE_URL:-postgres://admin:devpass@app-postgres:5432/app_dev}"
+export TEST_DATABASE_URL=$(node -e \
+  "const u=new URL(process.env.DATABASE_URL);u.pathname='/farmer_test';process.stdout.write(u.toString())")
+NODE_ENV=test AI_PROVIDER=fake MIGRATIONS_ROOT=$PWD UPLOAD_DIR=$PWD/.tmp-test-uploads \
+  npm test
+```
+
+### 6.3 Run the app locally (localhost only)
+
+```sh
+export DATABASE_URL="postgres://admin:devpass@app-postgres:5432/app_dev"
+export MIGRATIONS_ROOT=$PWD UPLOAD_DIR=$PWD/.tmp-uploads
+export ENABLED_MODULES=vouchers AI_PROVIDER=disabled LOG_LEVEL=info
+npm run dev -w @farmer/api                       # :3000
+
+# second shell
+VITE_API_PROXY_TARGET=http://127.0.0.1:3000 npm run dev -w @farmer/web   # :5173
+```
+
+Never publish dev ports to the LAN. Use `127.0.0.1` only.
+
+### 6.4 Implement (TDD) and commit
+
+1. Write the failing test for the packet behavior.
+2. Implement the minimum to pass; run the packet's verification commands.
+3. `lint`, `typecheck`, build; run the covering tests.
+4. Self‑review the diff.
+5. Commit with the task id at the end, e.g. `feat(web): … [P4-T04]`. Post‑release
+   integration commits use `[TESTBOX]`. Do not commit secrets, `.env`, `node_modules`,
+   generated review packages, or `dist`.
+6. Write `docs/execution/tasks/<ID>.report.md`; the controller then updates
+   `state.json`/journal/review and commits `docs(exec): complete <ID>`.
+
+### 6.5 Release gate (run before merging)
+
+```sh
+cd /projects/farmer-erp
+npm run lint && npm run typecheck
+# root tests (as in 6.2), ui tests, web tests
+npm run build -w @farmer/api && npm run build -w @farmer/web
+git status                              # clean
+git grep -nE 'AIza[0-9A-Za-z_-]{20,}|-----BEGIN .*PRIVATE KEY-----' || true
+```
+
+CI (`.github/workflows/ci.yml`) runs the container lint/typecheck/tests/builds, the
+Playwright E2E profile, and builds the production images on GitHub.
+
+---
+
+## 7. Continuous development workflow (end‑to‑end)
+
+1. **Choose work:** next `pending` packet in `state.json`, or a `backlog.md` item promoted
+   to a task. Read `AGENTS.md`, `PROTOCOL.md`, `state.json`, recent `decisions.md`.
+2. **Branch:** `git checkout build/v1` (never implement on `main`).
+3. **Implement with tests** (section 6), keep scope to the packet.
+4. **Document:** append decisions/errata; add minor findings to `backlog.md`; update
+   `context-map.md` if interfaces change.
+5. **Verify:** packet commands + release gate; record exact evidence in the report/journal.
+6. **Deploy to testbox** (section 8) and manually exercise the changed flow at 390×844.
+7. **Merge/push:** fast‑forward `main` to `build/v1` (or PR) after review; `git push origin
+   main build/v1`. Human approval before deploying production.
+8. **Release:** production Docker host pulls the merged `main` (section 9).
+
+---
+
+## 8. Testbox (LAN test deployment)
+
+Testbox runs a **single image on one port** (`0.0.0.0:8080 → 3000`) against `app_test`,
+serving the PWA and `/api` same‑origin. Full runbook:
+[`docs/operations/testbox-deploy.md`](docs/operations/testbox-deploy.md).
+
+```sh
+# 1) build + push an immutable tag (git short SHA)
+cd /projects/farmer-erp && TAG=$(git rev-parse --short HEAD)
+podman-remote build -f Dockerfile.testbox -t "$LOCAL_REGISTRY/farmerapp:$TAG" .
+podman-remote push --tls-verify=false "$LOCAL_REGISTRY/farmerapp:$TAG"
+
+# 2) point testbox at the tag (host config, gitignored)
+#    ~/labpc/testbox/.env:  APP_IMAGE=localhost:5000/farmerapp:<TAG>
+#    ~/labpc/testbox/app.env: ENABLED_MODULES=vouchers, AI_PROVIDER=gemini,
+#      GEMINI_API_KEY=…, GEMINI_MODEL=…  (or AI_PROVIDER=fake for deterministic tests)
+
+# 3) deploy on the host
+cd ~/labpc && bash setup-testbox.sh
+```
+
+Verify:
+
+- `http://127.0.0.1:8080/healthz` and `http://<laptop-lan-ip>:8080/healthz` → `{"status":"ok"}`
+- `http://testbox-app:3000/healthz` (from devbox)
+- UI at `http://<laptop-lan-ip>:8080` — scan/manual, dashboard, list/detail.
+
+Notes:
+- AI models change/disappear: verify `GEMINI_MODEL` in Google docs. `gemini-3.5-flash-lite`
+  was the last working model; `AI_PROVIDER=fake` is deterministic (returns fixture 214) and
+  is for tests only.
+- Test credentials/keys live only in gitignored `testbox/.env` / `testbox/app.env`.
+- Rollback: set `APP_IMAGE` to a previous tag and redeploy; migrations are forward‑only.
+
+---
+
+## 9. Production (Docker, no Proxmox)
+
+Production runs anywhere with Docker + Compose v2.24+ (the Fedora laptop itself or another
+Linux host). It uses the nginx+api compose stack, **not** the testbox single‑port image.
+
+```sh
+git clone git@github.com:adm-recens/farmer-erp.git farmerApp
+cd farmerApp
+git checkout main
+cp .env.example .env
+# set POSTGRES_PASSWORD (strong), APP_PORT (default 8080), ENABLED_MODULES=vouchers,
+# optional APP_PIN + SESSION_SECRET (>=32), AI_PROVIDER/GEMINI_* or disabled
+docker compose up -d --build
+docker compose ps
+curl -fsS http://127.0.0.1:${APP_PORT:-8080}/healthz
+curl -fsS http://127.0.0.1:${APP_PORT:-8080}/readyz
+```
+
+- Only `APP_PORT` is published; DB/uploads persist in `pgdata`/`uploads` volumes.
+- Migrations run at API boot with a checksum guard (fail‑fast).
+- Backup/restore: [`docs/operations/backup-restore.md`](docs/operations/backup-restore.md).
+- Updates: backup → `git pull` on `main` → `docker compose up -d --build` → `/readyz`.
+  Rollback: prior commit/tag + rebuild; restore DB backup if a schema change must be undone.
+- Never run `docker compose down -v` without explicit intent (deletes data volumes).
+- Off‑LAN access: put the stack behind a TLS reverse proxy with auth and enable PIN; never
+  expose `8080` directly.
+
+---
+
+## 10. Data, secrets, and files to preserve
+
+Never committed (move out‑of‑band between machines):
+
+- `~/labpc/devbox/.env` (DB creds, provider keys, registry port)
+- `~/labpc/testbox/.env` and `~/labpc/testbox/app.env` (test DB + AI config)
+- any `.env` in the app (none by default); production `.env`
+
+Data:
+
+- `app_dev`, `app_test`, `farmer_test` on `app-postgres`; production `pgdata`/`uploads`.
+- Carry data between laptops with `pg_dump`/`pg_restore` (and archive uploads if needed).
+- `fixtures/` are tracked, so tests work on a fresh clone.
+
+The application image bakes **no** secrets (only `NODE_ENV`, `PORT`, `MIGRATIONS_ROOT`,
+`WEB_DIST_DIR`).
+
+---
+
+## 11. Git workflow
+
+- `main` = release; `build/v1` = implementation. Fast‑forward `main` after review, or use a PR.
+- Conventional commits; every task/integration commit ends with `[TASK_ID]` (post‑release
+  work uses `[TESTBOX]`).
+- Remote is SSH (`git@github.com:adm-recens/farmer-erp.git`). The devbox often has no key;
+  configure an SSH key or HTTPS PAT (or push from the Fedora host):
+
+```sh
+# from the host (or after configuring keys)
+git checkout main && git merge --ff-only build/v1
+git push origin main build/v1
+```
+
+---
+
+## 12. Testing matrix
+
+| Layer | Command | Notes |
+|---|---|---|
+| Unit/integration (root) | `npm test` (with `TEST_DATABASE_URL`) | kernel, vouchers domain/API, fixture contracts; live Gemini skipped |
+| UI | `npm run test -w @farmer/ui` | design-system components |
+| Web | `npm run test -w @farmer/web` | jsdom component tests |
+| E2E | `docker compose … --profile e2e run --rm e2e` | Playwright Chromium 390×844, fake AI; run on a Docker host/CI |
+| Static | `npm run lint`, `npm run typecheck` | ESLint incl. module import boundary |
+| Builds | `npm run build -w @farmer/api`, `-w @farmer/web` | API bundle + PWA dist |
+| State | `node tools/agent/validate-state.mjs` | canonical ledger check |
+
+Live Gemini smoke is environment‑gated (`LIVE_AI_TEST=1`, real key/image) and never in CI.
+
+---
+
+## 13. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `podman-remote` cannot connect | `systemctl --user enable --now podman.socket`; ensure the socket mount is not relabeled `:Z`; re‑run `setup-laptop.sh` |
+| Registry push `connection refused` / HTTPS error | `devbox-registry` down or HTTP loopback: use `--tls-verify=false` for `localhost:5000` |
+| Registry reachable from LAN | It must bind `127.0.0.1:5000` only |
+| `/healthz` 503 on testbox | DB/storage not ready: check `podman logs testbox-app`, `DATABASE_URL`, `app-postgres` |
+| Scan says “AI is disabled” | testbox `AI_PROVIDER=disabled`; set `gemini` (+key/model) or `fake` for tests |
+| AI “temporarily unavailable” | Gemini 503/429/timeout; retry, lower `AI_CONCURRENCY`, switch `GEMINI_MODEL` |
+| Every scan returns voucher 214 | `AI_PROVIDER=fake`; switch to real `gemini` |
+| “This voucher already exists” for a different photo | Fake provider returns 214 for everything; use real AI |
+| Dashboard shows no data for Today | Ranges filter by **printed voucher date**; use Custom/All time to see other periods |
+| `!override` error | Upgrade Docker Compose to v2.24+ (dev compose) |
+| Port conflict | Change `APP_PORT`/`DEV_*` in `.env`; verify `docker compose config` |
+| Old app runs after testbox deploy | Wrong `APP_IMAGE` tag; inspect `podman inspect testbox-app --format '{{.ImageName}}'` |
+| ARM64 E2E failure | Playwright image is amd64-only; run E2E in CI or with amd64 emulation |
+
+---
+
+## 14. Reference
+
+- Spec: [`docs/superpowers/specs/2026-12-22-farmer-app-erp-design.md`](docs/superpowers/specs/2026-12-22-farmer-app-erp-design.md)
+- Plans: [`docs/superpowers/plans/`](docs/superpowers/plans/)
+- Build/ops runbook: [`BUILDING.md`](BUILDING.md)
+- Requirements: [`docs/execution/REQUIREMENTS.md`](docs/execution/REQUIREMENTS.md)
+- Execution protocol: [`docs/execution/PROTOCOL.md`](docs/execution/PROTOCOL.md)
+- Decisions/errata: [`docs/execution/decisions.md`](docs/execution/decisions.md)
+- Testbox runbook: [`docs/operations/testbox-deploy.md`](docs/operations/testbox-deploy.md)
+- New machine setup: [`docs/operations/new-machine-setup.md`](docs/operations/new-machine-setup.md)
+- Backup/restore: [`docs/operations/backup-restore.md`](docs/operations/backup-restore.md)
+- Deployment matrix: [`docs/operations/deployment-adaptation.md`](docs/operations/deployment-adaptation.md)
+- Module authoring: [`docs/operations/module-authoring.md`](docs/operations/module-authoring.md)
+
+### Notes on scope
+
+- No Proxmox (or any hypervisor) is required or used for hosting production apps. The
+  Fedora‑laptop lab is the development/test environment; production is Docker on a Linux
+  host (which may be the same laptop).
+- The `labpc` repo provides the host harness; this repo (`farmer-erp`) is the application.
+- Podman is dev/test; Docker is production. Images are OCI‑compatible; Dockerfiles use
+  standard Docker syntax.
