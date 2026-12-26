@@ -15,7 +15,7 @@
     "P9": "docs/superpowers/plans/2026-12-26-09-ui-polish.md",
     "P10": "docs/superpowers/plans/2026-12-26-10-vouchers-ux-refresh.md"
   },
-  "currentTask": "P10-T04",
+  "currentTask": "P10-T05",
   "taskOrder": [
     "P1-T01",
     "P1-T02",
@@ -821,9 +821,17 @@
       "dependsOn": [
         "P10-T03"
       ],
-      "status": "in_progress",
+      "status": "done",
       "packet": "docs/execution/tasks/P10-T04.md",
-      "attempts": 1
+      "attempts": 1,
+      "implementedCommit": "d28026e",
+      "reviewedCommit": "d28026e",
+      "review": "docs/execution/reviews/P10-T04.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: web 43 passed; detail+form 9; typecheck 0; lint 0; web build 0."
+      },
+      "notes": "DONE: detail/review redesign (D-058); unlabeled renders Unlabeled."
     },
     "P10-T05": {
       "title": "Full verification, version 1.0.2.5, release docs",
@@ -831,9 +839,9 @@
       "dependsOn": [
         "P10-T04"
       ],
-      "status": "pending",
+      "status": "in_progress",
       "packet": "docs/execution/tasks/P10-T05.md",
-      "attempts": 0
+      "attempts": 1
     }
   }
 }
