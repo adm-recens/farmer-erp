@@ -3,7 +3,8 @@
 Reference index for controllers and implementers. Source plans/spec are normative for full details; update this map only when completed tasks produce/change interfaces (recorded by controller in completion commit).
 
 - Requirements baseline: `docs/execution/REQUIREMENTS.md` (IDs BR/FR/IR/DR/NR/SR/PR/QR/ER, confirmed assumptions AC, resolutions R, gates G).
-- Execution protocol: `docs/execution/PROTOCOL.md`; canonical state: `docs/execution/state.json`; decisions/errata: `docs/execution/decisions.md` (D-005..D-010 pre-build resolutions).
+- Execution protocol: `docs/execution/PROTOCOL.md`; canonical state: `docs/execution/state.json`; decisions/errata: `docs/execution/decisions.md` (D-005..D-011 pre-build resolutions).
+- Devbox runtime adapter (D-011): Plan 1 runs in the labpc devbox-agent sandbox (Node 24/npm/git baked in, `podman-remote` → host rootless podman, no `docker`/`docker compose`, shared `app-postgres:5432` on `labpc-net`, `$DATABASE_URL`→`app_dev`, project at `/projects/farmer-erp`). Docker deliverables are still authored exactly as plans require; verification commands are adapted per D-011 (npm/node directly; `farmer_test` DB for tests; `podman-remote build` for container proofs). Unexecuted Compose checks are recorded as explicit concerns.
 
 ## Plans
 - P1 Foundation & Kernel: `docs/superpowers/plans/2026-12-22-01-foundation-kernel.md`

@@ -58,3 +58,15 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 ## D-010 — Requirements traceability baseline (R-06, 2026-12-22, accepted)
 - Decision: `docs/execution/REQUIREMENTS.md` is the normative execution requirement index (BR/FR/IR/DR/NR/SR/PR/QR/ER + AC/R + traceability + gates G1–G4). Spec remains normative for behavior; task packets/reviews must reference requirement IDs; no untraceable behavior change.
 - Impact: Phase 0.5 baseline; every task completion journal links requirement IDs; plan errata tracked via D-entries.
+
+## D-011 — Devbox runtime adapter for Plan 1 execution (2026-12-26, accepted)
+- Context: Plan 1 executes inside the labpc devbox-agent sandbox, not a standard Docker host. Devbox is the sandbox host: Node 24/npm/git are baked in; `podman-remote` talks to host rootless podman; there is no `docker`/`docker compose` inside the agent; a shared Postgres runs as `app-postgres:5432` on the `labpc-net` network; `$DATABASE_URL` points at database `app_dev`; the project lives at `/projects/farmer-erp`.
+- Decision (deliverables unchanged): All Dockerfiles, compose files, `nginx.conf`, `.env.example`, and devcontainer files remain required deliverables and must be written exactly as the plans require for portable Docker hosts. Do not rewrite them to hide the environment mismatch.
+- Decision (verification adapter): Map packet verification commands inside devbox as follows:
+  - `docker compose -f docker-compose.tools.yml run --rm node <args>` → `npm <args>` from repo root.
+  - `docker compose -f docker-compose.tools.yml run --rm --entrypoint node node tools/agent/X.mjs` → `node tools/agent/X.mjs`.
+  - Tests: create/use a dedicated database `farmer_test` on `app-postgres` if absent (derive `TEST_DATABASE_URL` from existing `$DATABASE_URL` by replacing the database name; never print/commit credentials; never touch `app_dev` or `app_test`). Run `npm ci --no-audit --no-fund` then `npm test` with `NODE_ENV=test`, `AI_PROVIDER=fake`, `MIGRATIONS_ROOT=$PWD`, `UPLOAD_DIR=$PWD/.tmp-test-uploads`, and `TEST_DATABASE_URL` set.
+  - Container proofs: use `podman-remote build` with `Dockerfile.api`/`Dockerfile.web` and targets; local dev containers publish only `127.0.0.1`, join `labpc-net`, use a `DATABASE_URL` pointing to `app-postgres`, and never publish `0.0.0.0`. Agent-local Node/Vite on `127.0.0.1` is allowed for dev checks.
+  - Do not claim `docker compose` was executed when it was not. Record unexecuted Compose checks exactly as concerns in reports/journals/final gate.
+- Decision (secrets): Secrets stay env-only; never in prompts, reports, logs, state, or commits.
+- Impact: Plan 1 verification evidence uses the adapter above; portable Docker deliverables are still authored/validated by build/config where possible. Compose-only checks that cannot run in devbox are reported as explicit concerns, not silently skipped.
