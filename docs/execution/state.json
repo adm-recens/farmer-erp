@@ -15,7 +15,7 @@
     "P9": "docs/superpowers/plans/2026-12-26-09-ui-polish.md",
     "P10": "docs/superpowers/plans/2026-12-26-10-vouchers-ux-refresh.md"
   },
-  "currentTask": "P10-T02",
+  "currentTask": "P10-T03",
   "taskOrder": [
     "P1-T01",
     "P1-T02",
@@ -785,9 +785,17 @@
       "dependsOn": [
         "P10-T01"
       ],
-      "status": "in_progress",
+      "status": "done",
       "packet": "docs/execution/tasks/P10-T02.md",
-      "attempts": 1
+      "attempts": 1,
+      "implementedCommit": "8a5ec48",
+      "reviewedCommit": "8a5ec48",
+      "review": "docs/execution/reviews/P10-T02.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: @farmer/ui 15 passed; typecheck 0; lint 0. Tokens + primitives added."
+      },
+      "notes": "DONE: type scale/elevation tokens + voucher primitives (D-058)."
     },
     "P10-T03": {
       "title": "Voucher list redesign",
@@ -795,9 +803,9 @@
       "dependsOn": [
         "P10-T02"
       ],
-      "status": "pending",
+      "status": "in_progress",
       "packet": "docs/execution/tasks/P10-T03.md",
-      "attempts": 0
+      "attempts": 1
     },
     "P10-T04": {
       "title": "Voucher detail + review/edit redesign",
