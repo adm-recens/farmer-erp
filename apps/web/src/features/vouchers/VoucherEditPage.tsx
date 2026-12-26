@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Banner, Button, Skeleton } from '@farmer/ui';
 import { userMessage } from '../../api/errors.js';
@@ -11,6 +11,7 @@ import { confirmVoucher, getSettings, getVoucher, updateVoucher } from './api.js
 export function VoucherEditPage(): JSX.Element {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const online = useOnline();
   const [pending, setPending] = useState(false);
 
@@ -26,6 +27,9 @@ export function VoucherEditPage(): JSX.Element {
     try {
       await updateVoucher(id as string, payload);
       if (mode === 'confirm') await confirmVoucher(id as string);
+      await queryClient.invalidateQueries({ queryKey: ['voucher', id] });
+      void queryClient.invalidateQueries({ queryKey: ['vouchers'] });
+      void queryClient.invalidateQueries({ queryKey: ['summary'] });
       navigate('/vouchers/' + id);
     } finally {
       setPending(false);
