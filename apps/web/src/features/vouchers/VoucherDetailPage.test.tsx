@@ -104,7 +104,7 @@ describe('VoucherDetailPage', () => {
 
     expect(await screen.findByText('214')).toBeInTheDocument();
     expect(await screen.findByText(/7,000\.00/)).toBeInTheDocument();
-    expect(await screen.findByText(/12,624\.00/)).toBeInTheDocument();
+    expect(screen.getAllByText(/12,624\.00/).length).toBeGreaterThan(0);
     expect(await screen.findByText(/rounding delta exceeds tolerance/i)).toBeInTheDocument();
     expect(screen.getByTestId('detail-supplier')).toHaveTextContent('TK');
     expect(screen.getByTestId('detail-agent')).toHaveTextContent('Agent: A');

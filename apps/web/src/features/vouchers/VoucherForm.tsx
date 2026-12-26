@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Banner, Button, ImagePreview } from '@farmer/ui';
+import { ActionBar, Banner, Button, ImagePreview, Section } from '@farmer/ui';
 import { moneyDelta, sumMoney, subtractMoney, withinTolerance, DECIMAL_STRING_RE } from '@farmer/shared';
 import type { VoucherDetail, VoucherUpdateInput } from '../../api/types.js';
 import { VoucherWarnings } from './VoucherWarnings.js';
@@ -181,25 +181,16 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
       ) : null}
 
       {imageUrl ? (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'var(--space-3)',
-            padding: 'var(--space-3)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius)',
-            background: 'var(--color-surface)',
-          }}
-        >
-          <ImagePreview src={imageUrl} alt="Voucher receipt" />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <strong style={{ fontSize: '0.9375rem' }}>Original receipt</strong>
-            <span style={{ color: 'var(--color-muted)', fontSize: '0.8125rem' }}>
-              Hover or tap to enlarge and compare.
-            </span>
+        <Section title="Original receipt" ariaLabel="Original receipt">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+            <ImagePreview src={imageUrl} alt="Voucher receipt" />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+              <span style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' }}>
+                Hover or tap to enlarge and compare.
+              </span>
+            </div>
           </div>
-        </div>
+        </Section>
       ) : null}
 
       <VoucherWarnings warnings={warnings} />
@@ -235,19 +226,7 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
         mismatch={mismatch}
       />
 
-      <div
-        style={{
-          position: 'sticky',
-          bottom: 'calc(84px + env(safe-area-inset-bottom))',
-          zIndex: 20,
-          display: 'flex',
-          gap: 'var(--space-2)',
-          padding: 'var(--space-2)',
-          borderTop: '1px solid var(--color-border)',
-          background: 'var(--color-surface)',
-          boxShadow: '0 -4px 12px rgba(0, 0, 0, 0.04)',
-        }}
-      >
+      <ActionBar sticky>
         <Button
           variant="secondary"
           disabled={!online || submitting}
@@ -266,7 +245,7 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
         >
           Confirm &amp; Save
         </Button>
-      </div>
+      </ActionBar>
     </form>
   );
 }

@@ -2,39 +2,43 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { withinTolerance } from '@farmer/shared';
-import { Banner, Button, ConfirmDialog, EmptyState, ImagePreview, Skeleton, useToast } from '@farmer/ui';
+import {
+  Banner,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ImagePreview,
+  Money,
+  Section,
+  Skeleton,
+  StatRow,
+  StatusChip,
+  useToast,
+} from '@farmer/ui';
 import { ApiError } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import { formatDisplayDate, formatInr } from '../../lib/format.js';
 import { VoucherWarnings } from './VoucherWarnings.js';
 import { deleteVoucher, getSettings, getVoucher } from './api.js';
 
-const cardStyle = {
-  display: 'flex',
-  flexDirection: 'column' as const,
-  gap: 'var(--space-2)',
-  padding: 'var(--space-3)',
-  border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius)',
-  background: 'var(--color-surface)',
+const tableStyle = {
+  width: '100%',
+  borderCollapse: 'collapse' as const,
+  fontSize: 'var(--font-size-md)',
 };
-
-const sectionTitleStyle = { margin: '0 0 var(--space-2)', fontSize: '1rem' } as const;
-
-const tableStyle = { width: '100%', borderCollapse: 'collapse' as const, fontSize: '0.875rem' };
 
 const linkButtonStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
   minHeight: '44px',
-  padding: 'var(--space-2) var(--space-4)',
+  padding: 'var(--space-2) var(--space-5)',
   borderRadius: 'var(--radius)',
   border: '1px solid var(--color-border)',
   background: 'var(--color-surface)',
   color: 'var(--color-text)',
-  fontSize: '1rem',
-  fontWeight: 600,
+  fontSize: 'var(--font-size-md)',
+  fontWeight: 'var(--font-weight-semibold)' as const,
   textDecoration: 'none',
 };
 
@@ -54,54 +58,6 @@ function formatTimestamp(value: string | null, timeZone?: string): string {
   } catch {
     return date.toLocaleString('en-IN');
   }
-}
-
-function StatusBadge({ status }: { status: 'draft' | 'confirmed' }) {
-  return (
-    <span
-      data-status={status}
-      style={{
-        padding: '0 var(--space-2)',
-        borderRadius: '999px',
-        border: '1px solid var(--color-border)',
-        fontSize: '0.75rem',
-        fontWeight: 600,
-        textTransform: 'capitalize',
-        color: status === 'confirmed' ? 'var(--color-primary)' : 'var(--color-muted)',
-      }}
-    >
-      {status}
-    </span>
-  );
-}
-
-function TotalRow({
-  label,
-  value,
-  highlight = false,
-}: {
-  label: string;
-  value: string;
-  highlight?: boolean;
-}) {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-      <span style={{ color: 'var(--color-muted)' }}>{label}</span>
-      <span
-        className="tnum"
-        style={{
-          minWidth: 0,
-          textAlign: 'right',
-          overflowWrap: 'anywhere',
-          wordBreak: 'break-word',
-          fontWeight: highlight ? 700 : 500,
-          color: highlight ? 'var(--color-danger)' : undefined,
-        }}
-      >
-        {value}
-      </span>
-    </div>
-  );
 }
 
 export function VoucherDetailPage(): JSX.Element {
@@ -140,14 +96,14 @@ export function VoucherDetailPage(): JSX.Element {
       );
     }
     return (
-      <div style={cardStyle}>
+      <Section ariaLabel="Voucher error">
         <Banner tone="error">{userMessage(detail.error)}</Banner>
         <div>
           <Button variant="secondary" onClick={() => detail.refetch()}>
             Retry
           </Button>
         </div>
-      </div>
+      </Section>
     );
   }
 
@@ -160,129 +116,188 @@ export function VoucherDetailPage(): JSX.Element {
     : false;
 
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <header style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-          <h1 style={{ margin: 0, fontSize: '1.25rem' }}>{voucher.voucherNo}</h1>
-          <StatusBadge status={voucher.status} />
-        </div>
-        <span style={{ color: 'var(--color-muted)' }}>
-          {formatDisplayDate(voucher.voucherDate)} · {voucher.source}
-        </span>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', marginTop: 'var(--space-1)' }}>
-          <span
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+      <header
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--space-3)',
+          paddingBottom: 'var(--space-3)',
+          borderBottom: '1px solid var(--color-border)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-4)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', minWidth: 0 }}>
+            <span
+              style={{
+                fontSize: 'var(--font-size-xs)',
+                letterSpacing: '0.04em',
+                textTransform: 'uppercase',
+                color: 'var(--color-muted)',
+              }}
+            >
+              Supplier
+            </span>
+            <strong
+              data-testid="detail-supplier"
+              style={{
+                fontSize: 'var(--font-size-2xl)',
+                fontWeight: 'var(--font-weight-bold)',
+                lineHeight: 'var(--line-height-tight)',
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {voucher.supplier.name}
+            </strong>
+            <span data-testid="detail-agent" style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' }}>
+              Agent: {voucher.agent.name}
+            </span>
+          </div>
+          <div
             style={{
-              fontSize: '0.75rem',
-              letterSpacing: '0.04em',
-              textTransform: 'uppercase',
-              color: 'var(--color-muted)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end',
+              gap: 'var(--space-1)',
+              textAlign: 'right',
             }}
           >
-            Supplier
-          </span>
-          <strong data-testid="detail-supplier" style={{ fontSize: '1rem' }}>
-            {voucher.supplier.name}
-          </strong>
-          <span data-testid="detail-agent" style={{ color: 'var(--color-muted)', fontSize: '0.875rem' }}>
-            Agent: {voucher.agent.name}
-          </span>
+            <span style={{ fontSize: 'var(--font-size-xl)' }}>
+              <Money value={formatInr(voucher.grandTotal)} strong />
+            </span>
+            <StatusChip status={voucher.status} />
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-2)',
+            flexWrap: 'wrap',
+            color: 'var(--color-muted)',
+            fontSize: 'var(--font-size-sm)',
+          }}
+        >
+          <span data-testid="detail-voucher-no">{voucher.voucherNo}</span>
+          <span aria-hidden="true">·</span>
+          <span>{formatDisplayDate(voucher.voucherDate)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{voucher.source}</span>
+        </div>
+
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+          <Link to={'/vouchers/' + id + '/edit'} style={linkButtonStyle}>
+            Edit
+          </Link>
+          <Button
+            variant="secondary"
+            style={{ color: 'var(--color-danger)', borderColor: 'var(--color-danger)' }}
+            onClick={() => setConfirmOpen(true)}
+          >
+            Delete
+          </Button>
         </div>
       </header>
 
       <VoucherWarnings warnings={voucher.warnings} />
 
-      <section style={cardStyle}>
-        <h2 style={sectionTitleStyle}>Items</h2>
+      <Section title="Items" ariaLabel="Items">
         <table style={tableStyle}>
           <thead>
-            <tr>
-              <th style={{ textAlign: 'right' }}>Qty</th>
-              <th style={{ textAlign: 'right' }}>Price</th>
-              <th style={{ textAlign: 'right' }}>Amount</th>
+            <tr style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)', textTransform: 'uppercase' }}>
+              <th style={{ textAlign: 'right', paddingBottom: 'var(--space-1)' }}>Qty</th>
+              <th style={{ textAlign: 'right', paddingBottom: 'var(--space-1)' }}>Price</th>
+              <th style={{ textAlign: 'right', paddingBottom: 'var(--space-1)' }}>Amount</th>
             </tr>
           </thead>
           <tbody>
             {voucher.items.map((item) => (
-              <tr key={item.position}>
-                <td className="tnum" style={{ textAlign: 'right' }}>{item.qty}</td>
-                <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(item.price)}</td>
-                <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(item.amount)}</td>
+              <tr key={item.position} style={{ borderTop: '1px solid var(--color-border)' }}>
+                <td className="tnum" style={{ textAlign: 'right', padding: 'var(--space-2) 0' }}>{item.qty}</td>
+                <td className="tnum" style={{ textAlign: 'right', padding: 'var(--space-2) 0' }}>{formatInr(item.price)}</td>
+                <td className="tnum" style={{ textAlign: 'right', padding: 'var(--space-2) 0', fontWeight: 'var(--font-weight-semibold)' }}>
+                  {formatInr(item.amount)}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </section>
+      </Section>
 
-      <section style={cardStyle}>
-        <h2 style={sectionTitleStyle}>Deductions</h2>
+      <Section title="Deductions" ariaLabel="Deductions">
         {voucher.deductions.length === 0 ? (
           <p style={{ margin: 0, color: 'var(--color-muted)' }}>No deductions</p>
         ) : (
-          <ul style={{ margin: 0, paddingInlineStart: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+          <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {voucher.deductions.map((deduction) => (
-              <li key={deduction.position} style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+              <li
+                key={deduction.position}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  gap: 'var(--space-2)',
+                  paddingTop: 'var(--space-1)',
+                  borderTop: '1px solid var(--color-border)',
+                }}
+              >
                 <span>
                   {deduction.label || 'Unlabeled'}
-                  {deduction.ratePercent ? ` (${deduction.ratePercent}%)` : ''}
+                  {deduction.ratePercent ? (
+                    <span style={{ color: 'var(--color-muted)' }}> ({deduction.ratePercent}%)</span>
+                  ) : null}
                 </span>
-                <span className="tnum">{formatInr(deduction.amount)}</span>
+                <Money value={formatInr(deduction.amount)} strong />
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Section>
 
-      <section style={cardStyle}>
-        <h2 style={sectionTitleStyle}>Totals</h2>
-        <TotalRow label="Gross" value={formatInr(voucher.grossTotal)} />
-        <TotalRow label="Deductions" value={formatInr(voucher.deductionsTotal)} />
-        <TotalRow label="Computed" value={formatInr(voucher.computedGrandTotal)} />
-        <TotalRow label="Grand total" value={formatInr(voucher.grandTotal)} />
-        <TotalRow label="Delta" value={formatInr(voucher.roundingDelta)} highlight={deltaBeyondTolerance} />
-      </section>
+      <Section title="Totals" ariaLabel="Totals">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          <StatRow label="Gross" value={formatInr(voucher.grossTotal)} />
+          <StatRow label="Deductions" value={formatInr(voucher.deductionsTotal)} />
+          <StatRow label="Computed" value={formatInr(voucher.computedGrandTotal)} />
+          <StatRow label="Grand total" value={formatInr(voucher.grandTotal)} />
+          <StatRow label="Delta" value={formatInr(voucher.roundingDelta)} highlight={deltaBeyondTolerance} />
+        </div>
+      </Section>
 
       {voucher.image ? (
-        <section style={{ ...cardStyle, flexDirection: 'row', alignItems: 'center', gap: 'var(--space-3)' }}>
-          <ImagePreview src={voucher.image.url} alt={`Voucher ${voucher.voucherNo}`} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Original receipt</h2>
-            <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: '0.8125rem' }}>
-              Hover or tap to enlarge.
+        <Section title="Original receipt" ariaLabel="Original receipt" action={<span style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}>Hover or tap to enlarge</span>}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+            <ImagePreview src={voucher.image.url} alt={`Voucher ${voucher.voucherNo}`} />
+            <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' }}>
+              Compare extracted values against the printed receipt.
             </p>
           </div>
-        </section>
+        </Section>
       ) : null}
 
       {voucher.notes ? (
-        <section style={cardStyle}>
-          <h2 style={sectionTitleStyle}>Notes</h2>
+        <Section title="Notes" ariaLabel="Notes">
           <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{voucher.notes}</p>
-        </section>
+        </Section>
       ) : null}
 
       {remove.isError ? <Banner tone="error">{userMessage(remove.error)}</Banner> : null}
 
-      <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-        <Link to={'/vouchers/' + id + '/edit'} style={linkButtonStyle}>
-          Edit
-        </Link>
-        <Button
-          variant="secondary"
-          style={{ color: 'var(--color-danger)', borderColor: 'var(--color-danger)' }}
-          onClick={() => setConfirmOpen(true)}
-        >
-          Delete
-        </Button>
-      </div>
-
-      <section style={cardStyle}>
-        <h2 style={sectionTitleStyle}>Timestamps</h2>
-        <TotalRow label="Created" value={formatTimestamp(voucher.createdAt, timeZone)} />
-        <TotalRow label="Updated" value={formatTimestamp(voucher.updatedAt, timeZone)} />
-        {voucher.confirmedAt ? (
-          <TotalRow label="Confirmed" value={formatTimestamp(voucher.confirmedAt, timeZone)} />
-        ) : null}
-      </section>
+      <footer
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--space-1)',
+          color: 'var(--color-muted)',
+          fontSize: 'var(--font-size-xs)',
+          paddingTop: 'var(--space-2)',
+          borderTop: '1px solid var(--color-border)',
+        }}
+      >
+        <span>Created {formatTimestamp(voucher.createdAt, timeZone)}</span>
+        <span>Updated {formatTimestamp(voucher.updatedAt, timeZone)}</span>
+        {voucher.confirmedAt ? <span>Confirmed {formatTimestamp(voucher.confirmedAt, timeZone)}</span> : null}
+      </footer>
 
       <ConfirmDialog
         open={confirmOpen}

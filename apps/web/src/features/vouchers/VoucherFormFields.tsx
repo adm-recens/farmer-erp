@@ -7,25 +7,42 @@ import type {
   UseFormRegister,
   UseFormWatch,
 } from 'react-hook-form';
-import { Button, Field, NumericInput } from '@farmer/ui';
+import { Button, Field, NumericInput, Section, StatRow } from '@farmer/ui';
 import { multiplyMoney } from '@farmer/shared';
 import type { VoucherFormValues } from './VoucherForm.js';
 
 const inputStyle: CSSProperties = {
+  width: '100%',
   minHeight: '44px',
   padding: 'var(--space-2) var(--space-3)',
   border: '1px solid var(--color-border)',
   borderRadius: 'var(--radius)',
   background: 'var(--color-surface)',
   color: 'var(--color-text)',
-  fontSize: '1rem',
+  fontSize: 'var(--font-size-md)',
   fontFamily: 'inherit',
 };
 
-const sectionStyle: CSSProperties = {
+const sectionLabelStyle: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--font-size-xs)',
+  letterSpacing: '0.04em',
+  textTransform: 'uppercase',
+  color: 'var(--color-muted)',
+};
+
+const rowStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
-  gap: 'var(--space-3)',
+  gap: 'var(--space-2)',
+  paddingTop: 'var(--space-3)',
+  borderTop: '1px solid var(--color-border)',
+};
+
+const fieldGridStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+  gap: 'var(--space-2)',
 };
 
 export function itemAmount(qty: string, price: string): string {
@@ -38,39 +55,6 @@ export function itemAmount(qty: string, price: string): string {
   }
 }
 
-const sectionLabelStyle: CSSProperties = {
-  margin: 0,
-  fontSize: '0.75rem',
-  letterSpacing: '0.04em',
-  textTransform: 'uppercase',
-  color: 'var(--color-muted)',
-};
-
-const formCardStyle: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 'var(--space-3)',
-  padding: 'var(--space-3)',
-  border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius)',
-  background: 'var(--color-surface)',
-};
-
-const sectionHeadingStyle: CSSProperties = {
-  margin: 0,
-  fontSize: '1rem',
-};
-
-const subCardStyle: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 'var(--space-2)',
-  padding: 'var(--space-2)',
-  border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius)',
-  background: 'var(--color-bg)',
-};
-
 export function HeaderFields({
   register,
   errors,
@@ -79,25 +63,19 @@ export function HeaderFields({
   errors: FieldErrors<VoucherFormValues>;
 }) {
   return (
-    <section style={formCardStyle} aria-label="Voucher header">
-      <section style={sectionStyle} aria-label="Supplier (primary)">
+    <Section ariaLabel="Voucher header">
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }} aria-label="Supplier (primary)">
         <h2 style={sectionLabelStyle}>Supplier</h2>
         <Field label="Supplier Name" htmlFor="supplierName" error={errors.supplierName?.message}>
           <input
             id="supplierName"
-            style={{ ...inputStyle, fontSize: '1.0625rem', fontWeight: 600 }}
+            style={{ ...inputStyle, fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-semibold)' }}
             {...register('supplierName')}
           />
         </Field>
       </section>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-          gap: 'var(--space-2)',
-        }}
-      >
+      <div style={fieldGridStyle}>
         <Field label="Voucher No" htmlFor="voucherNo" error={errors.voucherNo?.message}>
           <input id="voucherNo" style={inputStyle} {...register('voucherNo')} />
         </Field>
@@ -106,23 +84,25 @@ export function HeaderFields({
         </Field>
       </div>
 
-      <section style={sectionStyle} aria-label="Agent details (secondary)">
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }} aria-label="Agent details (secondary)">
         <h2 style={sectionLabelStyle}>Agent details</h2>
-        <Field label="Agent Name" htmlFor="agentName" error={errors.agentName?.message}>
-          <input id="agentName" style={inputStyle} {...register('agentName')} />
-        </Field>
-        <Field label="Agent Address" htmlFor="agentAddress">
-          <input id="agentAddress" style={inputStyle} {...register('agentAddress')} />
-        </Field>
-        <Field label="Agent Phone" htmlFor="agentPhone">
-          <input id="agentPhone" style={inputStyle} {...register('agentPhone')} />
-        </Field>
+        <div style={fieldGridStyle}>
+          <Field label="Agent Name" htmlFor="agentName" error={errors.agentName?.message}>
+            <input id="agentName" style={inputStyle} {...register('agentName')} />
+          </Field>
+          <Field label="Agent Address" htmlFor="agentAddress">
+            <input id="agentAddress" style={inputStyle} {...register('agentAddress')} />
+          </Field>
+          <Field label="Agent Phone" htmlFor="agentPhone">
+            <input id="agentPhone" style={inputStyle} {...register('agentPhone')} />
+          </Field>
+        </div>
       </section>
 
       <Field label="Notes" htmlFor="notes">
-        <textarea id="notes" style={inputStyle} {...register('notes')} />
+        <textarea id="notes" style={{ ...inputStyle, minHeight: '72px' }} {...register('notes')} />
       </Field>
-    </section>
+    </Section>
   );
 }
 
@@ -148,14 +128,13 @@ export function ItemsEditor({
   const items = watch('items');
 
   return (
-    <section style={formCardStyle} aria-label="Items">
-      <h2 style={sectionHeadingStyle}>Items</h2>
+    <Section title="Items" ariaLabel="Items">
       {fields.map((field, index) => {
         const row = items[index] ?? { qty: '', price: '' };
         return (
-          <div key={field.id} style={subCardStyle} data-testid={`item-row-${index}`}>
+          <div key={field.id} style={rowStyle} data-testid={`item-row-${index}`}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-              <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-muted)' }}>
+              <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--color-muted)' }}>
                 Item {index + 1}
               </span>
               <Button
@@ -163,6 +142,7 @@ export function ItemsEditor({
                 aria-label={`Remove item ${index + 1}`}
                 disabled={fields.length <= 1}
                 onClick={() => remove(index)}
+                style={{ minHeight: '36px', padding: '0 var(--space-2)' }}
               >
                 Remove
               </Button>
@@ -195,9 +175,9 @@ export function ItemsEditor({
                 />
               </Field>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', fontSize: '0.875rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', fontSize: 'var(--font-size-md)' }}>
               <span style={{ color: 'var(--color-muted)' }}>Amount</span>
-              <span className="tnum" data-testid="item-amount">
+              <span className="tnum" data-testid="item-amount" style={{ fontWeight: 'var(--font-weight-semibold)' }}>
                 {itemAmount(row.qty, row.price)}
               </span>
             </div>
@@ -207,7 +187,7 @@ export function ItemsEditor({
       <Button variant="secondary" onClick={() => append({ qty: '', price: '', amount: '' })}>
         Add item
       </Button>
-    </section>
+    </Section>
   );
 }
 
@@ -226,31 +206,36 @@ export function DeductionsEditor({
   remove: (index: number) => void;
 }) {
   return (
-    <section style={formCardStyle} aria-label="Deductions">
-      <h2 style={sectionHeadingStyle}>Deductions</h2>
+    <Section title="Deductions" ariaLabel="Deductions">
+      {fields.length === 0 ? (
+        <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' }}>
+          No deductions on this receipt.
+        </p>
+      ) : null}
       {fields.map((field, index) => (
-        <div key={field.id} style={subCardStyle} data-testid={`deduction-row-${index}`}>
+        <div key={field.id} style={rowStyle} data-testid={`deduction-row-${index}`}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-            <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-muted)' }}>
+            <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--color-muted)' }}>
               Deduction {index + 1}
             </span>
             <Button
               variant="secondary"
               aria-label={`Remove deduction ${index + 1}`}
               onClick={() => remove(index)}
+              style={{ minHeight: '36px', padding: '0 var(--space-2)' }}
             >
               Remove
             </Button>
           </div>
-          <Field label="Label">
-            <input
-              style={inputStyle}
-              placeholder="Unlabeled deduction"
-              aria-label="Deduction label"
-              {...register(`deductions.${index}.label`)}
-            />
-          </Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}>
+          <div style={fieldGridStyle}>
+            <Field label="Label">
+              <input
+                style={inputStyle}
+                placeholder="Unlabeled deduction"
+                aria-label="Deduction label"
+                {...register(`deductions.${index}.label`)}
+              />
+            </Field>
             <Field label="Rate %">
               <input
                 style={inputStyle}
@@ -280,7 +265,7 @@ export function DeductionsEditor({
       >
         Add deduction
       </Button>
-    </section>
+    </Section>
   );
 }
 
@@ -302,43 +287,27 @@ export function TotalsPanel({
   mismatch: boolean;
 }) {
   return (
-    <section style={formCardStyle} aria-label="Totals" data-mismatch={mismatch}>
-      <h2 style={sectionHeadingStyle}>Totals</h2>
-      <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: '1fr auto', gap: 'var(--space-1)' }}>
-        <dt>Gross total</dt>
-        <dd style={{ margin: 0 }} data-testid="gross-total">
-          {gross}
-        </dd>
-        <dt>Deductions</dt>
-        <dd style={{ margin: 0 }} data-testid="deductions-total">
-          {deductionsTotal}
-        </dd>
-        <dt>Computed net</dt>
-        <dd style={{ margin: 0 }} data-testid="net-total">
-          {computed}
-        </dd>
-        <dt>Delta</dt>
-        <dd
-          style={{ margin: 0, color: mismatch ? 'var(--color-danger)' : undefined }}
-          data-testid="delta"
-        >
-          {delta}
-        </dd>
-      </dl>
-      <Field label="Grand total" htmlFor="grandTotal" error={errors.grandTotal?.message}>
-        <Controller
-          control={control}
-          name="grandTotal"
-          render={({ field }) => (
-            <NumericInput
-              id="grandTotal"
-              aria-label="Grand total"
-              value={field.value}
-              onChange={field.onChange}
-            />
-          )}
-        />
-      </Field>
-    </section>
+    <div data-mismatch={mismatch}>
+      <Section title="Totals" ariaLabel="Totals">
+        <StatRow label="Gross total" value={gross} testId="gross-total" />
+        <StatRow label="Deductions" value={deductionsTotal} testId="deductions-total" />
+        <StatRow label="Computed net" value={computed} testId="net-total" />
+        <StatRow label="Delta" value={delta} highlight={mismatch} testId="delta" />
+        <Field label="Grand total" htmlFor="grandTotal" error={errors.grandTotal?.message}>
+          <Controller
+            control={control}
+            name="grandTotal"
+            render={({ field }) => (
+              <NumericInput
+                id="grandTotal"
+                aria-label="Grand total"
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+        </Field>
+      </Section>
+    </div>
   );
 }
