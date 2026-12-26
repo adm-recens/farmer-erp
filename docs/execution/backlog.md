@@ -11,6 +11,8 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] P1-T06-M2 — `auth.ts` `verifyPin` omits an explicit length guard before `timingSafeEqual` (safe today: fixed 32-byte digests). (added 2026-12-26, task P1-T06)
 - [ ] P1-T06-M3 — `auth.ts` HMAC compare returns early on length mismatch (no practical leak; signature length fixed). (added 2026-12-26, task P1-T06)
 - [ ] P1-T06-M4 — Add auth tests for `SESSION_SECRET<32` throw, tampered-signature rejection, and no-secret `verifySessionToken`→null. (added 2026-12-26, task P1-T06)
+- [ ] P1-T07-M1 — Outbox packet test does not exercise retry/backoff or `start`/`stop` lifecycle; add coverage in a later hardening task. (added 2026-12-26, task P1-T07)
+- [ ] P1-T07-M2 — `events.ts` `processBatch` `processed` counter includes failed events; consider counting only successfully processed. (added 2026-12-26, task P1-T07)
 
 ## Closed / Duplicate / Won't do
 - (none yet)
