@@ -32,6 +32,7 @@ export function CapturePage(): JSX.Element {
   const [blob, setBlob] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<CaptureError | null>(null);
   const [manualImageId, setManualImageId] = useState<string | null>(null);
 
@@ -42,6 +43,7 @@ export function CapturePage(): JSX.Element {
     if (!selected) return;
     setFile(selected);
     setError(null);
+    setPreparing(true);
     try {
       const prepared = await prepareImage(selected);
       setBlob(prepared.blob);
@@ -50,6 +52,8 @@ export function CapturePage(): JSX.Element {
       setBlob(null);
       setPreviewUrl(null);
       setError({ message: userMessage(err) });
+    } finally {
+      setPreparing(false);
     }
   }
 
@@ -183,6 +187,13 @@ export function CapturePage(): JSX.Element {
             </Button>
           </div>
 
+          {preparing ? <Banner tone="info">Preparing image…</Banner> : null}
+          {pending ? (
+            <Banner tone="info">
+              Uploading and extracting with AI… this can take up to a minute.
+            </Banner>
+          ) : null}
+
           {error ? (
             <div
               role="alert"
@@ -216,6 +227,7 @@ export function CapturePage(): JSX.Element {
           {error && error.code !== 'AI_DISABLED' ? (
             <Banner tone="error">{error.message}</Banner>
           ) : null}
+          {pending ? <Banner tone="info">Saving voucher…</Banner> : null}
           <VoucherForm
             online={online}
             submitting={pending}

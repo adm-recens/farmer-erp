@@ -125,4 +125,27 @@ describe('CapturePage', () => {
 
     expect(await screen.findByRole('button', { name: /save draft/i })).toBeInTheDocument();
   });
+
+  it('shows a progress note while the scan is running', async () => {
+    let resolveScan: (r: Response) => void = () => {};
+    const fetchMock = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveScan = resolve;
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderCapture();
+    const { user, uploadButton } = await selectPhoto();
+    await user.click(uploadButton);
+
+    expect(await screen.findByText(/extracting with AI/i)).toBeInTheDocument();
+    resolveScan(json({ data: { id: 'v1', status: 'draft' } }, 201));
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        /\/vouchers\/v1\/edit\?created=1/,
+      ),
+    );
+  });
 });
