@@ -247,10 +247,12 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
     },
     async summary(query) {
       const q = query as import('../contracts.js').VoucherSummaryQuery;
+      const byEntry = q.dateField === 'entry';
+      const dateExpr = byEntry ? 'created_at::date' : 'voucher_date';
       const conditions = ['deleted_at IS NULL', q.includeDrafts ? '1=1' : "status = 'confirmed'"];
       const params: unknown[] = [];
-      if (q.from) { params.push(q.from); conditions.push(`voucher_date >= $${params.length}::date`); }
-      if (q.to) { params.push(q.to); conditions.push(`voucher_date <= $${params.length}::date`); }
+      if (q.from) { params.push(q.from); conditions.push(`${dateExpr} >= $${params.length}::date`); }
+      if (q.to) { params.push(q.to); conditions.push(`${dateExpr} <= $${params.length}::date`); }
       if (q.agentId) { params.push(q.agentId); conditions.push(`agent_id = $${params.length}`); }
       if (q.supplierId) { params.push(q.supplierId); conditions.push(`supplier_id = $${params.length}`); }
       const where = conditions.join(' AND ');
@@ -260,14 +262,14 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
           coalesce(sum(computed_grand_total),0)::text AS computed_grand_total, coalesce(sum(rounding_delta),0)::text AS rounding_delta_total
          FROM mod_vouchers.vouchers WHERE ${where}`, params);
       const daily = await db.query<{ date: string; count: string; gross_total: string; grand_total: string }>(
-        `SELECT voucher_date::text AS date, count(*)::text AS count, sum(gross_total)::text AS gross_total, sum(grand_total)::text AS grand_total
-         FROM mod_vouchers.vouchers WHERE ${where} GROUP BY voucher_date ORDER BY voucher_date`, params);
+        `SELECT ${dateExpr}::text AS date, count(*)::text AS count, sum(gross_total)::text AS gross_total, sum(grand_total)::text AS grand_total
+         FROM mod_vouchers.vouchers WHERE ${where} GROUP BY 1 ORDER BY 1`, params);
       const monthly = await db.query<{ month: string; count: string; gross_total: string; grand_total: string }>(
-        `SELECT to_char(voucher_date, 'YYYY-MM') AS month, count(*)::text AS count, sum(gross_total)::text AS gross_total, sum(grand_total)::text AS grand_total
+        `SELECT to_char(${byEntry ? 'created_at' : 'voucher_date'}, 'YYYY-MM') AS month, count(*)::text AS count, sum(gross_total)::text AS gross_total, sum(grand_total)::text AS grand_total
          FROM mod_vouchers.vouchers WHERE ${where} GROUP BY 1 ORDER BY 1`, params);
       const byLabel = await db.query<{ label: string; total: string }>(
         `SELECT d.label, sum(d.amount)::text AS total FROM mod_vouchers.voucher_deductions d
-         JOIN mod_vouchers.vouchers v ON v.id = d.voucher_id WHERE ${where.replace(/deleted_at|status|voucher_date|agent_id|supplier_id/g, (m) => `v.${m}`)}
+         JOIN mod_vouchers.vouchers v ON v.id = d.voucher_id WHERE ${where.replace(/deleted_at|status|voucher_date|created_at|agent_id|supplier_id/g, (m) => `v.${m}`)}
          GROUP BY d.label ORDER BY total DESC`, params);
       const t = tot.rows[0]!;
       return {

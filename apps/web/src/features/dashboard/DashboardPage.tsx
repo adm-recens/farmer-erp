@@ -8,6 +8,7 @@ import type { VoucherListItem, VoucherSummary } from '../../api/types.js';
 import { formatDisplayDate, formatInr, monthRangeIso, todayIso } from '../../lib/format.js';
 
 type RangeMode = 'all' | 'today' | 'month' | 'custom';
+type DateField = 'entry' | 'voucher';
 
 const cardStyle = {
   display: 'flex',
@@ -127,13 +128,15 @@ export function DashboardPage() {
   const [to, setTo] = useState(today);
   const [customFrom, setCustomFrom] = useState(initial.from);
   const [customTo, setCustomTo] = useState(initial.to);
+  const [dateField, setDateField] = useState<DateField>('entry');
 
   const summaryParams = new URLSearchParams();
   if (from) summaryParams.set('from', from);
   if (to) summaryParams.set('to', to);
+  summaryParams.set('dateField', dateField);
   const summaryQuery = summaryParams.toString();
   const summary = useQuery({
-    queryKey: ['summary', from, to],
+    queryKey: ['summary', from, to, dateField],
     queryFn: () =>
       apiRequest<VoucherSummary>(`/v1/vouchers/summary${summaryQuery ? `?${summaryQuery}` : ''}`),
   });
@@ -331,6 +334,21 @@ export function DashboardPage() {
         onCustomFrom={updateCustomFrom}
         onCustomTo={updateCustomTo}
       />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+        <label htmlFor="summary-date-field" style={{ fontSize: '0.75rem', color: 'var(--color-muted)' }}>
+          Date basis
+        </label>
+        <select
+          id="summary-date-field"
+          aria-label="Summary date basis"
+          value={dateField}
+          onChange={(event) => setDateField(event.target.value as DateField)}
+          style={{ minHeight: '36px', padding: '0 var(--space-2)', borderRadius: 'var(--radius)' }}
+        >
+          <option value="entry">Recorded date</option>
+          <option value="voucher">Voucher date</option>
+        </select>
+      </div>
       {draftCount > 0 ? (
         <Banner tone="warning">
           <Link to="/vouchers?status=draft">{draftCount} draft(s)</Link>

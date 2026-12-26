@@ -44,6 +44,7 @@ export const voucherSummaryQuerySchema = z.object({
   from: isoDateSchema.optional(), to: isoDateSchema.optional(),
   agentId: z.string().uuid().optional(), supplierId: z.string().uuid().optional(),
   includeDrafts: z.coerce.boolean().default(false),
+  dateField: z.enum(['voucher', 'entry']).default('voucher'),
 }).strict();
 
 export type VoucherItemInput = z.infer<typeof voucherItemInputSchema>;
@@ -73,4 +74,4 @@ export interface VoucherAgentOption { id: string; name: string; address: string;
 export interface VoucherSupplierOption { id: string; name: string; phone: string; }
 export interface VoucherListItemDto { id: string; voucherNo: string; voucherDate: string; status: 'draft' | 'confirmed'; source: 'ai' | 'manual'; agentName: string; supplierName: string; totalQty: string; grossTotal: string; grandTotal: string; imageId: string | null; createdAt: string; }
 export interface VoucherSummaryResponse { voucherCount: number; totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string; computedGrandTotal: string; roundingDeltaTotal: string; deductionsByLabel: { label: string; total: string }[]; daily: { date: string; count: number; grossTotal: string; grandTotal: string }[]; monthly: { month: string; count: number; grossTotal: string; grandTotal: string }[]; }
-export interface VoucherSummaryQuery { from?: string; to?: string; agentId?: string; supplierId?: string; includeDrafts: boolean; }
+export interface VoucherSummaryQuery { from?: string; to?: string; agentId?: string; supplierId?: string; includeDrafts: boolean; dateField: 'voucher' | 'entry'; }

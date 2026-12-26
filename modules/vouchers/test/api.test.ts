@@ -82,6 +82,30 @@ describe('vouchers API', () => {
     } finally { await t.close(); }
   });
 
+  it('filters the summary by recorded (entry) date or voucher date', async () => {
+    const t = await buildTestApp();
+    try {
+      const created = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
+      await request(t.app).post(`/api/v1/vouchers/${created.body.data.id}/confirm`).expect(200);
+
+      const today = new Date().toISOString().slice(0, 10);
+      const entry = await request(t.app)
+        .get(`/api/v1/vouchers/summary?dateField=entry&from=${today}&to=${today}`)
+        .expect(200);
+      expect(entry.body.data.voucherCount).toBe(1);
+
+      const byVoucher = await request(t.app)
+        .get('/api/v1/vouchers/summary?dateField=voucher&from=2024-04-26&to=2024-04-26')
+        .expect(200);
+      expect(byVoucher.body.data.voucherCount).toBe(1);
+
+      const wrong = await request(t.app)
+        .get('/api/v1/vouchers/summary?dateField=entry&from=2024-04-26&to=2024-04-26')
+        .expect(200);
+      expect(wrong.body.data.voucherCount).toBe(0);
+    } finally { await t.close(); }
+  });
+
   it('lists agents and suppliers sorted, without treating them as ids', async () => {
     const t = await buildTestApp();
     try {

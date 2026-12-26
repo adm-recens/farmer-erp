@@ -110,6 +110,7 @@ describe('DashboardPage', () => {
     expect(
       screen.getAllByRole('button', { name: /^(Today|This month|Custom|All time)$/ }),
     ).toHaveLength(4);
+    expect(urls.some((u) => u.includes('dateField=entry'))).toBe(true);
     expect(screen.getByText(/Today ·/)).toBeInTheDocument();
     expect(await screen.findByText(/No vouchers today/i)).toBeInTheDocument();
 
@@ -136,5 +137,10 @@ describe('DashboardPage', () => {
     await user.click(screen.getByRole('button', { name: 'All time' }));
     expect(screen.getByText('All time', { selector: 'strong' })).toBeInTheDocument();
     expect(await screen.findByText(/No vouchers yet/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Summary date basis'), {
+      target: { value: 'voucher' },
+    });
+    await waitFor(() => expect(urls.some((u) => u.includes('dateField=voucher'))).toBe(true));
   });
 });
