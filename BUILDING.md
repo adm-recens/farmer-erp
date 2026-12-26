@@ -221,9 +221,9 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml --profile e2e ru
 - Playwright mobile viewport 390×844 inside container. ARM64 hosts: Playwright image may need amd64 emulation or run E2E in CI (documented in P5 ops docs).
 - OpenCode on test host is optional operator/controller only; record evidence in journal; do not modify source outside a task packet.
 
-## 7. Production environment (fresh host, ONLY after Plan 5 + human merge approval)
+## 7. Production environment — HP ProDesk server (Docker; ONLY after Plan 5 + human merge approval)
 
-Deploy from `main` after final whole-branch review. Never deploy mid-build `build/v1`; never run build agents against production.
+Production runs on the **HP ProDesk server** (Linux + Docker Compose v2.24+; no Proxmox). Deploy from `main` after final whole-branch review. Never deploy mid-build `build/v1`; never run build agents against production.
 
 1. Prereqs: Docker Compose v2.24+, git; LAN/private network only. For off-LAN access place behind external TLS reverse proxy (Caddy/Traefik/nginx) with auth; do not expose port publicly.
 2. Deploy:

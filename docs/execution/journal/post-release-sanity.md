@@ -57,3 +57,13 @@ current commit.
 - Testbox uploads ephemeral; add a volume if needed — TB-05.
 - Single-port image health smoke not yet in CI — TB-03.
 - Literal `docker compose` E2E/backup/manual browser smoke still to be re-run on a Docker host — P5-T04-M1.
+
+## Docker-compatibility check (prod artifacts)
+
+- Ran the built prod artifacts with `postgres:16-alpine` on a private network mirroring the
+  compose service names (`db`, `api`, `web`):
+  - `farmerapp-api:sanity` (Dockerfile.api prod) reached `/readyz`; ran as `uid 1000(node)`.
+  - `farmerapp-web:sanity` (Dockerfile.web prod → nginx) served `/` (HTML) and proxied
+    `/healthz` 200, `/readyz` 200, `/api/v1/modules` 200, `/api/v1/auth/me` 200.
+- Confirms the artifacts are Docker/OCI-native; Podman was only the devbox/testbox runtime.
+  Prod builds/tags on Docker need no Podman-specific steps.
