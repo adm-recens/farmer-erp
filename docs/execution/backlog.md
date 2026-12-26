@@ -43,3 +43,4 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] P5-T01-M1 — fixture deduction label `Comm @ ? 4.00 %` differs from spec prose `Comm @ 4.00 %` (kept verbatim from plan/fake; labels unasserted). (added 2026-12-26, task P5-T01)
 - [ ] P5-T02-M1 — duplicate-scan UI lacks an "existing voucher" link and `DUPLICATE_IMAGE` details carry no existing id (E2E asserts message text only; P4 gap). (added 2026-12-26, task P5-T02)
 - [ ] P5-T02-M2 — `apps/web/vite.config.ts` allowedHosts hardcodes `e2e-web`; consider an env-driven allow-list. (added 2026-12-26, task P5-T02)
+- [ ] P5-T04-M1 — release signoff: re-run literal `docker compose` E2E/backup commands, manual 390×844 browser/SW smoke, and ARM64 E2E policy on a Docker host (D-011 devbox limitations). (added 2026-12-26, task P5-T04)
