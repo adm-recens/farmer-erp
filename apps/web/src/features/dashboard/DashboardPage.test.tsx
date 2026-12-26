@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { monthRangeIso } from '../../lib/format.js';
 import { DashboardPage } from './DashboardPage.js';
 
 function json(body: unknown, status = 200): Response {
@@ -11,12 +13,57 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+function renderDashboard() {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const zeroSummary = {
+  data: {
+    voucherCount: 0,
+    totalQty: '0',
+    grossTotal: '0',
+    deductionsTotal: '0',
+    grandTotal: '0',
+    computedGrandTotal: '0',
+    roundingDeltaTotal: '0',
+    deductionsByLabel: [],
+    daily: [],
+    monthly: [],
+  },
+};
+
+const listRow = {
+  id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  voucherNo: '999',
+  voucherDate: '2024-04-26',
+  status: 'confirmed' as const,
+  source: 'manual' as const,
+  agentName: 'A',
+  supplierName: 'TK',
+  totalQty: '2.00',
+  grossTotal: '1000.00',
+  deductionsTotal: '100.00',
+  grandTotal: '900.00',
+  imageId: null,
+  createdAt: '2024-04-26T00:00:00Z',
+};
+
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
 });
 
 describe('DashboardPage', () => {
-  it('renders summary KPIs, deductions breakdown, and draft notice', async () => {
+  it('renders summary KPIs, a voucher table, and the draft notice', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/v1/vouchers/summary')) {
@@ -35,28 +82,114 @@ describe('DashboardPage', () => {
           },
         });
       }
-      if (url.includes('/v1/vouchers?status=draft&limit=1')) {
-        return json({ data: [], meta: { total: 1 } });
+      if (url.includes('/v1/vouchers?status=draft&limit=1')) return json({ data: [], meta: { total: 1 } });
+      if (url.includes('/v1/vouchers?status=confirmed&limit=100')) {
+        return json({ data: [listRow], meta: { page: 1, limit: 100, total: 1, totalPages: 1 } });
       }
       throw new Error(`Unexpected request: ${url}`);
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter>
-          <DashboardPage />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    renderDashboard();
 
     expect(await screen.findByText('2')).toBeInTheDocument();
     expect(await screen.findByText(/14,580\.00/)).toBeInTheDocument();
-    expect(await screen.findByText('UnLoading')).toBeInTheDocument();
     expect(await screen.findByText(/1 draft/)).toBeInTheDocument();
+    expect(await screen.findByText('999')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Voucher number/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Deduction/ })).toBeInTheDocument();
+    expect(screen.getByText(/1,000\.00/)).toBeInTheDocument();
+  });
+
+  it('updates the summary when Today/This month/Custom/All time are clicked', async () => {
+    const urls: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes('/v1/vouchers/summary')) return json(zeroSummary);
+      if (url.includes('/v1/vouchers?status=draft&limit=1')) return json({ data: [], meta: { total: 0 } });
+      if (url.includes('/v1/vouchers?status=confirmed&limit=100')) {
+        return json({ data: [], meta: { page: 1, limit: 100, total: 0, totalPages: 1 } });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderDashboard();
+    const today = new Date().toISOString().slice(0, 10);
+    await waitFor(() =>
+      expect(urls.some((u) => u.includes(`summary?from=${today}&to=${today}`))).toBe(true),
+    );
+    expect(screen.getByRole('button', { name: 'Scan voucher' })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('button', { name: /^(Today|This month|Custom|All time)$/ }),
+    ).toHaveLength(4);
+    expect(await screen.findByText(/No vouchers today/i)).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'This month' }));
+    const month = monthRangeIso();
+    await waitFor(() =>
+      expect(urls.some((u) => u.includes(`summary?from=${month.from}&to=${month.to}`))).toBe(true),
+    );
+    expect(await screen.findByText(/No vouchers this month/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Custom' }));
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2024-04-01' } });
+    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2024-04-30' } });
+    await waitFor(() =>
+      expect(urls.some((u) => u.includes('summary?from=2024-04-01&to=2024-04-30'))).toBe(true),
+    );
+    expect(await screen.findByText(/No vouchers in this range/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'All time' }));
+    expect(await screen.findByText(/No vouchers yet/i)).toBeInTheDocument();
+  });
+
+  it('sorts and searches the high-level voucher table', async () => {
+    const secondRow = {
+      ...listRow,
+      id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      voucherNo: '181',
+      voucherDate: '2024-06-15',
+      supplierName: 'ZZ',
+      totalQty: '5.00',
+      grossTotal: '200.00',
+      deductionsTotal: '20.00',
+      grandTotal: '180.00',
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/v1/vouchers/summary')) {
+        return json({ ...zeroSummary, data: { ...zeroSummary.data, voucherCount: 2 } });
+      }
+      if (url.includes('/v1/vouchers?status=draft&limit=1')) return json({ data: [], meta: { total: 0 } });
+      if (url.includes('/v1/vouchers?status=confirmed&limit=100')) {
+        return json({ data: [listRow, secondRow], meta: { page: 1, limit: 100, total: 2, totalPages: 1 } });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderDashboard();
+    expect(await screen.findByText('999')).toBeInTheDocument();
+    expect(screen.getByText('181')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Search vouchers'), { target: { value: 'ZZ' } });
+    await waitFor(() => expect(screen.queryByText('999')).not.toBeInTheDocument());
+    expect(screen.getByText('181')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search vouchers'), { target: { value: '' } });
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /Voucher number/ }));
+    expect(screen.getByRole('columnheader', { name: /Voucher number/ })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    );
+    await user.click(screen.getByRole('button', { name: /Voucher number/ }));
+    expect(screen.getByRole('columnheader', { name: /Voucher number/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
   });
 });

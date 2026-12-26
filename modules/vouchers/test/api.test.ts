@@ -46,6 +46,7 @@ describe('vouchers API', () => {
       const list = await request(t.app).get('/api/v1/vouchers').expect(200);
       expect(list.body.meta.total).toBe(1);
       expect(list.body.data).toHaveLength(1);
+      expect(list.body.data[0].deductionsTotal).toBe('1956.60');
 
       const detail = await request(t.app).get(`/api/v1/vouchers/${id}`).expect(200);
       expect(detail.body.data.id).toBe(id);

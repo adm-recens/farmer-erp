@@ -194,7 +194,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
         const [agent, supplier] = await Promise.all([repo.getAgent(db, v.agent_id), repo.getSupplier(db, v.supplier_id)]);
         data.push({ id: v.id, voucherNo: v.voucher_no, voucherDate: v.voucher_date, status: v.status, source: v.source,
           agentName: agent.name, supplierName: supplier.name, totalQty: v.total_qty, grossTotal: v.gross_total,
-          grandTotal: v.grand_total, imageId: v.image_id, createdAt: v.created_at.toISOString() });
+          deductionsTotal: v.deductions_total, grandTotal: v.grand_total, imageId: v.image_id, createdAt: v.created_at.toISOString() });
       }
       return { data, meta: { page: q.page, limit: q.limit, total, totalPages: Math.max(1, Math.ceil(total / q.limit)) } };
     },
