@@ -118,3 +118,8 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: Plan/packet `service.ts` imports `VoucherListResponse` from `../contracts.js`, but contracts defines `VoucherListItemDto` (used by `list`) and never defines `VoucherListResponse`. This is a plan defect that would fail typecheck (missing export) and leave `VoucherListItemDto` undefined.
 - Decision: Erratum (non-normative, no behavior change): in `service.ts` import `VoucherListItemDto` instead of `VoucherListResponse`. All other imports/behavior unchanged.
 - Impact: typecheck passes; `list` return type resolves; no contract change.
+
+## D-021 — P2-T03 erratum: test uses ≥12-byte non-image buffer (2026-12-26, accepted)
+- Context: P2-T03 packet test asserts `sniffImage(Buffer.from('hello world'))` throws `/Unsupported/`, but `'hello world'` is 11 bytes; the packet-verbatim source's `bytes.length < 12` guard throws `'Image too small'` before the `'Unsupported image format'` throw. Test and source are internally inconsistent (D-015 class).
+- Decision: Erratum (non-normative, no behavior change): change the test's non-image input to a ≥12-byte buffer (e.g. `Buffer.from('hello world!!')`, 13 bytes) so the "Unsupported image format" path is exercised; keep the `/Unsupported/` assertion and all other assertions unchanged. Source (`images.ts`) unchanged.
+- Impact: test passes; both the short-buffer and unsupported-format guards remain in the source; no contract change.
