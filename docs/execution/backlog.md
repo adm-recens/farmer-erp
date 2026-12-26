@@ -14,6 +14,7 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] P1-T07-M1 — Outbox packet test does not exercise retry/backoff or `start`/`stop` lifecycle; add coverage in a later hardening task. (added 2026-12-26, task P1-T07)
 - [ ] P1-T07-M2 — `events.ts` `processBatch` `processed` counter includes failed events; consider counting only successfully processed. (added 2026-12-26, task P1-T07)
 - [ ] P1-T08-M1 — Module registry packet tests do not cover duplicate-id, dependsOn, prefix-regex, or handler-registration guards; add coverage in a later hardening task. (added 2026-12-26, task P1-T08)
+- [ ] P1-T09-M1 — `/readyz` does not verify migrations-applied (defers to boot fail-fast per packet/spec); consider adding a readiness migration check in a later hardening task. (added 2026-12-26, task P1-T09)
 
 ## Closed / Duplicate / Won't do
 - (none yet)
