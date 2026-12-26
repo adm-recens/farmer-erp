@@ -32,4 +32,10 @@ export default tseslint.config(
       'no-restricted-imports': ['error', { patterns: ['@farmer/module-*:other'] }],
     },
   },
+  {
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
+    },
+  },
 );
