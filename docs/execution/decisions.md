@@ -307,3 +307,8 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: Visual review of all screens found text-as-icons in the bottom nav, a non-anchored nav, “Farmer App” AppBar titles, duplicate page titles, awkward form rows, inconsistent settings inputs, unstyled draft/empty links, and a table-only mobile dashboard.
 - Decision: UI-only iteration **v1.0.2.3**. Fixed/centered bottom nav with SVG icons; route-derived AppBar titles; duplicate H1s removed; footer pinned above the nav; toasts clear the nav; dashboard responsive cards + 2×2 ranges + styled links; capture compact queue + fixed extract bar; review card sections + sticky actions; settings/auth full-width inputs; detail receipt card + outlined delete; global focus/press/link styles.
 - Impact: Cohesive mobile-first UI; no API/DB/security change.
+
+## D-057 — v1.0.2.4 mobile summary overflow fix (2026-12-26, accepted)
+- Context: On narrow phones, dashboard summary KPI values could exceed their cards when amounts were long.
+- Decision: Patch **v1.0.2.4**. The KPI grid is 2 columns on mobile, KPI values scale (`clamp`) and wrap (`overflow-wrap:anywhere`), and detail total rows wrap long amounts. No API/DB change.
+- Impact: Summary values remain inside their cards at 360–430px widths.

@@ -3,6 +3,13 @@
 All notable changes to this project are recorded here. Product versions use
 `MAJOR.MINOR.PATCH.BUILD` (see `VERSION`).
 
+## [1.0.2.4] — 2026-12-26
+
+### Fixed
+- Dashboard summary KPI values no longer overflow on narrow phones: the KPI grid is 2 columns
+  on mobile, values scale with the viewport, and long amounts wrap instead of bleeding out.
+- Voucher detail total rows wrap long amounts instead of overflowing.
+
 ## [1.0.2.3] — 2026-12-26
 
 ### Changed

@@ -89,7 +89,14 @@ function TotalRow({
       <span style={{ color: 'var(--color-muted)' }}>{label}</span>
       <span
         className="tnum"
-        style={{ fontWeight: highlight ? 700 : 500, color: highlight ? 'var(--color-danger)' : undefined }}
+        style={{
+          minWidth: 0,
+          textAlign: 'right',
+          overflowWrap: 'anywhere',
+          wordBreak: 'break-word',
+          fontWeight: highlight ? 700 : 500,
+          color: highlight ? 'var(--color-danger)' : undefined,
+        }}
       >
         {value}
       </span>

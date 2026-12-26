@@ -54,9 +54,19 @@ const searchStyle = {
 
 function KpiCard({ label, value }: { label: string; value: string }) {
   return (
-    <div style={cardStyle}>
+    <div style={{ ...cardStyle, minWidth: 0 }}>
       <span style={{ fontSize: '0.75rem', color: 'var(--color-muted)' }}>{label}</span>
-      <span className="tnum" style={{ fontSize: '1.25rem', fontWeight: 700 }}>
+      <span
+        className="tnum"
+        style={{
+          minWidth: 0,
+          fontSize: 'clamp(0.9rem, 3.6vw, 1.25rem)',
+          fontWeight: 700,
+          lineHeight: 1.25,
+          overflowWrap: 'anywhere',
+          wordBreak: 'break-word',
+        }}
+      >
         {value}
       </span>
     </div>
@@ -269,7 +279,9 @@ export function DashboardPage() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+              gridTemplateColumns: isMobile
+                ? 'repeat(2, minmax(0, 1fr))'
+                : 'repeat(auto-fit, minmax(120px, 1fr))',
               gap: 'var(--space-2)',
             }}
           >
@@ -343,8 +355,9 @@ export function DashboardPage() {
                       <div
                         style={{
                           display: 'flex',
+                          flexWrap: 'wrap',
                           justifyContent: 'space-between',
-                          gap: 'var(--space-2)',
+                          gap: 'var(--space-1) var(--space-2)',
                           color: 'var(--color-muted)',
                           fontSize: '0.75rem',
                         }}
