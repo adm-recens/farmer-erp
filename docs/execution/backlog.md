@@ -29,6 +29,8 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] P3-T03-M1 — packet-mandated `linkExtractionRunToVoucher` is exported but unused (scan inserts success run with voucher_id directly); remove or use. (added 2026-12-26, task P3-T03)
 - [ ] P3-T03-M2 — scan orchestrator swallows failed-run audit insert errors (`.catch(() => undefined)`); consider logging. (added 2026-12-26, task P3-T03)
 - [ ] P3-T03-M3 — `withTimeout` rejects but does not cancel the underlying extractor promise; consider AbortSignal. (added 2026-12-26, task P3-T03)
+- [ ] P4-T01-M1 — `Sheet`/`ImagePreview` lack Escape-to-close and focus trap; add for a11y. (added 2026-12-26, task P4-T01)
+- [ ] P4-T01-M2 — React Router v6 future-flag warnings in tests (non-failing); silence via future flags when convenient. (added 2026-12-26, task P4-T01)
 
 ## Closed / Duplicate / Won't do
 - (none yet)
