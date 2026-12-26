@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { Banner, BottomNav, Button, Progress, ToastProvider, useToast } from '../src/index.js';
+import { Banner, BottomNav, Button, ImagePreview, Progress, ToastProvider, useToast } from '../src/index.js';
 
 afterEach(cleanup);
 
@@ -74,4 +74,11 @@ describe('@farmer/ui components', () => {
     expect(screen.getByRole('link', { name: /Vouchers/ })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: /Home/ })).not.toHaveAttribute('aria-current');
   });
+
+  it('ImagePreview shows a placeholder when the image fails to load', () => {
+    render(<ImagePreview src="/missing.jpg" alt="Voucher 1" />);
+    fireEvent.error(screen.getByRole('img', { name: 'Voucher 1' }));
+    expect(screen.getByText('Image unavailable')).toBeInTheDocument();
+  });
+
 });

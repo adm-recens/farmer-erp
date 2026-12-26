@@ -292,3 +292,8 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Decision: Iteration **v1.0.2.0**. Draft cards in the Vouchers list gain one-tap **Approve** (`POST /vouchers/:id/confirm`), confirm-guarded **Reject** (`DELETE /vouchers/:id`), and a **Review** edit link. Actions render only for drafts, sit outside the card’s detail link, and invalidate list/summary/draft-count caches with a toast. No API/DB/schema change.
 - Out of scope: bulk approve/reject, reopening confirmed vouchers, inline editing, confirm-rule changes.
 - Impact: Faster draft review; destructive reject remains explicit; existing auth/audit/soft-delete behavior unchanged.
+
+## D-054 — v1.0.2.1 testbox upload persistence + missing-image handling (2026-12-26, accepted)
+- Context: Redeploying the testbox recreated the container without an uploads volume, so `/data/uploads` was empty while `mod_vouchers.images` rows persisted. Old receipts returned 500 `ENOENT` and the UI showed broken images. Bulk upload itself reproduced correctly (3 receipts → 3 drafts); the visible breakage was missing image files.
+- Decision: Patch iteration **v1.0.2.1**. Mount the named `testbox-uploads` volume at `/data/uploads` in `testbox/compose.yaml` (and manual runs). `getImageContent` maps a missing file to `404 NOT_FOUND`; `ImagePreview` renders an “Image unavailable” placeholder on load error. Legacy missing files are not fabricated.
+- Impact: New testbox uploads survive redeploys/restarts; old broken images degrade cleanly; no API/database change beyond the 404 status.

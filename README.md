@@ -8,9 +8,10 @@ for **continuous development on a Fedora laptop**, plus test and production depl
 laptop hosts a rootless‑Podman dev/test lab (devbox agent, Postgres, local registry,
 testbox); **production is the HP ProDesk server running Docker + Compose** (no Proxmox).
 
-**Version:** `1.0.2.0` (see `VERSION` / `CHANGELOG.md`). Product versions use
+**Version:** `1.0.2.1` (see `VERSION` / `CHANGELOG.md`). Product versions use
 `MAJOR.MINOR.PATCH.BUILD`; v1.0.1.0 added unified single/bulk receipt scanning and v1.0.2.0 adds
-draft Approve/Reject actions in the vouchers list.
+draft Approve/Reject actions in the vouchers list; v1.0.2.1 fixes testbox upload persistence and
+missing-image handling.
 
 ---
 

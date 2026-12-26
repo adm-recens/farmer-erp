@@ -512,6 +512,33 @@ export function ConfirmDialog({
 
 export function ImagePreview({ src, alt }: { src: string; alt: string }) {
   const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <div
+        role="img"
+        aria-label={`${alt} unavailable`}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: '72px',
+          height: '72px',
+          padding: 'var(--space-1)',
+          boxSizing: 'border-box',
+          border: '1px dashed var(--color-border)',
+          borderRadius: 'var(--radius)',
+          background: 'var(--color-bg)',
+          color: 'var(--color-muted)',
+          fontSize: '0.75rem',
+          textAlign: 'center',
+        }}
+      >
+        Image unavailable
+      </div>
+    );
+  }
 
   return (
     <>
@@ -531,6 +558,7 @@ export function ImagePreview({ src, alt }: { src: string; alt: string }) {
         <img
           src={src}
           alt={alt}
+          onError={() => setFailed(true)}
           style={{ display: 'block', width: '72px', height: '72px', objectFit: 'cover' }}
         />
       </button>
@@ -553,6 +581,7 @@ export function ImagePreview({ src, alt }: { src: string; alt: string }) {
             <img
               src={src}
               alt={alt}
+              onError={() => { setOpen(false); setFailed(true); }}
               style={{
                 display: 'block',
                 maxWidth: '100%',

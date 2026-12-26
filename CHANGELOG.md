@@ -3,6 +3,15 @@
 All notable changes to this project are recorded here. Product versions use
 `MAJOR.MINOR.PATCH.BUILD` (see `VERSION`).
 
+## [1.0.2.1] — 2026-12-26
+
+### Fixed
+- Testbox receipt images now survive container recreation via the named `testbox-uploads` volume
+  mounted at `/data/uploads` (previously every redeploy left DB image metadata pointing at missing
+  files).
+- Missing image content returns `404 NOT_FOUND` instead of a 500, and the UI shows an
+  “Image unavailable” placeholder instead of a broken image.
+
 ## [1.0.2.0] — 2026-12-26
 
 ### Added

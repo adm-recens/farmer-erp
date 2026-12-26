@@ -45,7 +45,7 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] TB-02 — `daily`/`monthly`/`deductionsByLabel` remain in the summary API but are no longer used by the dashboard; keep for compatibility or remove in a future API version. (added 2026-12-26, post-release)
 - [ ] TB-03 — Single-port testbox image + `/healthz` smoke is not in CI; add a job to build `Dockerfile.testbox` and verify health (prod images are covered by the existing build step). (added 2026-12-26, post-release)
 - [ ] TB-04 — Agent `git push` blocked: remote is SSH and devbox has no key/credential helper; document/provision an SSH deploy key or HTTPS PAT workflow for automated pushes. (added 2026-12-26, post-release)
-- [ ] TB-05 — Testbox uploads are ephemeral (`/data/uploads` inside the container); add a volume if test uploads must survive redeploys. (added 2026-12-26, post-release)
+- [x] TB-05 — Testbox uploads were ephemeral (`/data/uploads`); fixed in v1.0.2.1 by mounting the named `testbox-uploads` volume in `testbox/compose.yaml` and manual runs. Missing legacy files return 404 with an “Image unavailable” placeholder. (added 2026-12-26, post-release; fixed 2026-12-26)
 - [ ] TB-06 — AI models vary in availability (503/429); consider a configurable fallback model list and surface provider errors distinctly in the scan UI. (added 2026-12-26, post-release)
 - [ ] P6-F1 — Server-persisted batch jobs/durable queue with resume across devices (rejected for v1.0.1.0 in D-050; revisit if multi-device or >25 batches become common). (added 2026-12-26, v1.0.1.0)
 - [ ] P6-F2 — WhatsApp/PWA Web Share Target for one-tap receipt sharing; requires HTTPS + installed PWA (current testbox is LAN HTTP). (added 2026-12-26, v1.0.1.0)

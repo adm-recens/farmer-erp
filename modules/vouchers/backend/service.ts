@@ -133,7 +133,14 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
     async getImageContent(imageId) {
       const img = await repo.getImageById(db, imageId);
       if (!img) throw new AppError('NOT_FOUND', 'Image not found');
-      return { bytes: await storage.get(img.storage_key), mime: img.mime };
+      try {
+        return { bytes: await storage.get(img.storage_key), mime: img.mime };
+      } catch (err) {
+        if ((err as { code?: string }).code === 'ENOENT') {
+          throw new AppError('NOT_FOUND', 'Image content not found');
+        }
+        throw err;
+      }
     },
     async createManual(input, requestId) {
       try {

@@ -52,4 +52,26 @@ describe('bulk scan hardening', () => {
       await t.close();
     }
   });
+
+
+  it('returns 404 when stored image content is missing', async () => {
+    const t = await buildTestApp();
+    try {
+      const upload = await request(t.app)
+        .post('/api/v1/images')
+        .attach('image', PNG_1X1, 'receipt.png')
+        .expect(201);
+      const imageId = upload.body.data.image.id as string;
+      const row = await t.db.query<{ storage_key: string }>(
+        'SELECT storage_key FROM mod_vouchers.images WHERE id = $1',
+        [imageId],
+      );
+      await t.ctx.storage.delete(row.rows[0]!.storage_key);
+      const missing = await request(t.app).get(`/api/v1/images/${imageId}/content`).expect(404);
+      expect(missing.body.error.code).toBe('NOT_FOUND');
+    } finally {
+      await t.close();
+    }
+  });
+
 });
