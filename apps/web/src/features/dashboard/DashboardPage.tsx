@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Banner, Button, EmptyState, Skeleton } from '@farmer/ui';
 import { apiRequest, apiRequestWithMeta } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
@@ -32,6 +32,13 @@ function KpiCard({ label, value }: { label: string; value: string }) {
   );
 }
 
+function rangeLabel(range: RangeMode, from: string, to: string): string {
+  const span = `${formatDisplayDate(from)} – ${formatDisplayDate(to)}`;
+  if (range === 'today') return `Today · ${formatDisplayDate(from)}`;
+  if (range === 'month') return `This month · ${span}`;
+  return `Custom · ${span}`;
+}
+
 function RangeControls({
   range,
   onToday,
@@ -53,19 +60,31 @@ function RangeControls({
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-      <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-        <Button variant={range === 'today' ? 'primary' : 'secondary'} onClick={onToday}>
+      <div role="group" aria-label="Summary range" style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+        <Button
+          variant={range === 'today' ? 'primary' : 'secondary'}
+          aria-pressed={range === 'today'}
+          onClick={onToday}
+        >
           Today
         </Button>
-        <Button variant={range === 'month' ? 'primary' : 'secondary'} onClick={onMonth}>
+        <Button
+          variant={range === 'month' ? 'primary' : 'secondary'}
+          aria-pressed={range === 'month'}
+          onClick={onMonth}
+        >
           This month
         </Button>
-        <Button variant={range === 'custom' ? 'primary' : 'secondary'} onClick={onCustom}>
+        <Button
+          variant={range === 'custom' ? 'primary' : 'secondary'}
+          aria-pressed={range === 'custom'}
+          onClick={onCustom}
+        >
           Custom
         </Button>
       </div>
       {range === 'custom' ? (
-        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
           <input
             type="date"
             aria-label="From date"
@@ -80,6 +99,9 @@ function RangeControls({
             onChange={(event) => onCustomTo(event.target.value)}
             style={{ minHeight: '44px', padding: 'var(--space-2) var(--space-3)' }}
           />
+          <Button variant="secondary" onClick={onCustom}>
+            Apply
+          </Button>
         </div>
       ) : null}
     </div>
@@ -87,6 +109,7 @@ function RangeControls({
 }
 
 export function DashboardPage() {
+  const navigate = useNavigate();
   const initial = monthRangeIso();
   const [range, setRange] = useState<RangeMode>('month');
   const [from, setFrom] = useState(initial.from);
@@ -117,6 +140,11 @@ export function DashboardPage() {
     setFrom(bounds.from);
     setTo(bounds.to);
   };
+  const selectCustom = () => {
+    setRange('custom');
+    setFrom(customFrom);
+    setTo(customTo);
+  };
   const updateCustomFrom = (value: string) => {
     setRange('custom');
     setCustomFrom(value);
@@ -144,99 +172,130 @@ export function DashboardPage() {
     );
   } else if (!summary.data) {
     body = null;
-  } else if (summary.data.voucherCount === 0) {
-    body = (
-      <EmptyState title="No vouchers yet" action={<Link to="/capture">Scan voucher</Link>} />
-    );
   } else {
     const data = summary.data;
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 'var(--space-2)' }}>
-          <KpiCard label="Vouchers" value={String(data.voucherCount)} />
-          <KpiCard label="Total qty" value={data.totalQty} />
-          <KpiCard label="Gross" value={formatInr(data.grossTotal)} />
-          <KpiCard label="Deductions" value={formatInr(data.deductionsTotal)} />
-          <KpiCard label="Grand total" value={formatInr(data.grandTotal)} />
-        </div>
-
         <section>
-          <h2 style={sectionTitleStyle}>Deductions</h2>
-          {data.deductionsByLabel.length === 0 ? (
-            <p style={{ margin: 0, color: 'var(--color-muted)' }}>No deductions</p>
-          ) : (
-            <ul style={{ margin: 0, paddingLeft: 'var(--space-4)' }}>
-              {data.deductionsByLabel.map((deduction, index) => (
-                <li key={`${deduction.label}-${index}`}>
-                  <span>{deduction.label || 'Unlabeled'}</span>: <span className="tnum">{formatInr(deduction.total)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <h2 style={sectionTitleStyle}>Summary</h2>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+              gap: 'var(--space-2)',
+            }}
+          >
+            <KpiCard label="Vouchers" value={String(data.voucherCount)} />
+            <KpiCard label="Total qty" value={data.totalQty} />
+            <KpiCard label="Gross" value={formatInr(data.grossTotal)} />
+            <KpiCard label="Deductions" value={formatInr(data.deductionsTotal)} />
+            <KpiCard label="Grand total" value={formatInr(data.grandTotal)} />
+          </div>
         </section>
 
-        {data.daily.length > 0 ? (
-          <section>
-            <h2 style={sectionTitleStyle}>Daily</h2>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-              <thead>
-                <tr>
-                  <th style={{ textAlign: 'left' }}>Date</th>
-                  <th style={{ textAlign: 'right' }}>Count</th>
-                  <th style={{ textAlign: 'right' }}>Gross</th>
-                  <th style={{ textAlign: 'right' }}>Grand</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.daily.map((row) => (
-                  <tr key={row.date}>
-                    <td>{formatDisplayDate(row.date)}</td>
-                    <td className="tnum" style={{ textAlign: 'right' }}>{row.count}</td>
-                    <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(row.grossTotal)}</td>
-                    <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(row.grandTotal)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        ) : null}
+        {data.voucherCount === 0 ? (
+          <EmptyState
+            title="No vouchers in this range"
+            action={<Link to="/capture">Scan voucher</Link>}
+          />
+        ) : (
+          <>
+            <section>
+              <h2 style={sectionTitleStyle}>Deductions</h2>
+              {data.deductionsByLabel.length === 0 ? (
+                <p style={{ margin: 0, color: 'var(--color-muted)' }}>No deductions</p>
+              ) : (
+                <ul style={{ margin: 0, paddingLeft: 'var(--space-4)' }}>
+                  {data.deductionsByLabel.map((deduction, index) => (
+                    <li key={`${deduction.label}-${index}`}>
+                      <span>{deduction.label || 'Unlabeled'}</span>:{' '}
+                      <span className="tnum">{formatInr(deduction.total)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
 
-        {data.monthly.length > 0 ? (
-          <section>
-            <h2 style={sectionTitleStyle}>Monthly</h2>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-              <thead>
-                <tr>
-                  <th style={{ textAlign: 'left' }}>Month</th>
-                  <th style={{ textAlign: 'right' }}>Count</th>
-                  <th style={{ textAlign: 'right' }}>Gross</th>
-                  <th style={{ textAlign: 'right' }}>Grand</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.monthly.map((row) => (
-                  <tr key={row.month}>
-                    <td>{row.month}</td>
-                    <td className="tnum" style={{ textAlign: 'right' }}>{row.count}</td>
-                    <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(row.grossTotal)}</td>
-                    <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(row.grandTotal)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        ) : null}
+            {data.daily.length > 0 ? (
+              <section>
+                <h2 style={sectionTitleStyle}>Daily</h2>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                  <thead>
+                    <tr>
+                      <th style={{ textAlign: 'left' }}>Date</th>
+                      <th style={{ textAlign: 'right' }}>Count</th>
+                      <th style={{ textAlign: 'right' }}>Gross</th>
+                      <th style={{ textAlign: 'right' }}>Grand</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.daily.map((row) => (
+                      <tr key={row.date}>
+                        <td>{formatDisplayDate(row.date)}</td>
+                        <td className="tnum" style={{ textAlign: 'right' }}>{row.count}</td>
+                        <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(row.grossTotal)}</td>
+                        <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(row.grandTotal)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            ) : null}
+
+            {data.monthly.length > 0 ? (
+              <section>
+                <h2 style={sectionTitleStyle}>Monthly</h2>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                  <thead>
+                    <tr>
+                      <th style={{ textAlign: 'left' }}>Month</th>
+                      <th style={{ textAlign: 'right' }}>Count</th>
+                      <th style={{ textAlign: 'right' }}>Gross</th>
+                      <th style={{ textAlign: 'right' }}>Grand</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.monthly.map((row) => (
+                      <tr key={row.month}>
+                        <td>{row.month}</td>
+                        <td className="tnum" style={{ textAlign: 'right' }}>{row.count}</td>
+                        <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(row.grossTotal)}</td>
+                        <td className="tnum" style={{ textAlign: 'right' }}>{formatInr(row.grandTotal)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            ) : null}
+          </>
+        )}
       </div>
     );
   }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 'var(--space-2)',
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+          <span style={{ fontSize: '0.75rem', color: 'var(--color-muted)' }}>Showing</span>
+          <strong style={{ fontSize: '0.9375rem' }}>{rangeLabel(range, from, to)}</strong>
+        </div>
+        <Button onClick={() => navigate('/capture')}>Scan voucher</Button>
+      </div>
+
       <RangeControls
         range={range}
         onToday={selectToday}
         onMonth={selectMonth}
-        onCustom={() => setRange('custom')}
+        onCustom={selectCustom}
         customFrom={customFrom}
         customTo={customTo}
         onCustomFrom={updateCustomFrom}

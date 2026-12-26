@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { monthRangeIso } from '../../lib/format.js';
 import { DashboardPage } from './DashboardPage.js';
 
 function json(body: unknown, status = 200): Response {
@@ -12,6 +14,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
 });
 
@@ -58,5 +61,69 @@ describe('DashboardPage', () => {
     expect(await screen.findByText(/14,580\.00/)).toBeInTheDocument();
     expect(await screen.findByText('UnLoading')).toBeInTheDocument();
     expect(await screen.findByText(/1 draft/)).toBeInTheDocument();
+  });
+
+  it('updates the summary for Today/This month/Custom and shows a Scan voucher action', async () => {
+    const urls: string[] = [];
+    const zeroSummary = {
+      data: {
+        voucherCount: 0,
+        totalQty: '0',
+        grossTotal: '0',
+        deductionsTotal: '0',
+        grandTotal: '0',
+        computedGrandTotal: '0',
+        roundingDeltaTotal: '0',
+        deductionsByLabel: [],
+        daily: [],
+        monthly: [],
+      },
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes('/v1/vouchers/summary')) return json(zeroSummary);
+      if (url.includes('/v1/vouchers?status=draft&limit=1')) {
+        return json({ data: [], meta: { total: 0 } });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <DashboardPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const month = monthRangeIso();
+    await waitFor(() =>
+      expect(urls.some((u) => u.includes(`summary?from=${month.from}&to=${month.to}`))).toBe(true),
+    );
+    expect(screen.getByRole('button', { name: 'Scan voucher' })).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Today' }));
+    const today = new Date().toISOString().slice(0, 10);
+    await waitFor(() =>
+      expect(urls.some((u) => u.includes(`summary?from=${today}&to=${today}`))).toBe(true),
+    );
+    expect(await screen.findByText(/No vouchers in this range/i)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`Today ·`))).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Custom' }));
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2024-04-01' } });
+    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2024-04-30' } });
+    await waitFor(() =>
+      expect(
+        urls.some((u) => u.includes('summary?from=2024-04-01&to=2024-04-30')),
+      ).toBe(true),
+    );
+    expect(screen.getByText(/Custom · 01\/04\/2024 – 30\/04\/2024/)).toBeInTheDocument();
   });
 });
