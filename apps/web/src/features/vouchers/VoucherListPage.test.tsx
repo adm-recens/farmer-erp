@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '@farmer/ui';
 import { VoucherListPage } from './VoucherListPage.js';
 
 function json(body: unknown, status = 200): Response {
@@ -46,9 +47,15 @@ function listBody() {
 
 function setupFetch() {
   const calls: string[] = [];
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    calls.push(url);
+    calls.push(`${init?.method ?? 'GET'} ${url}`);
+    if (url.includes('/v1/vouchers/v1/confirm')) {
+      return json({ data: { id: 'v1', status: 'confirmed' } });
+    }
+    if (url.match(/\/v1\/vouchers\/v1$/) && init?.method === 'DELETE') {
+      return json({ data: { id: 'v1', deleted: true } });
+    }
     if (url.includes('/v1/vouchers/agents')) {
       return json({ data: [{ id: 'a1', name: 'A', address: '', phone: '' }] });
     }
@@ -70,6 +77,7 @@ function renderList() {
   });
   render(
     <QueryClientProvider client={qc}>
+      <ToastProvider>
       <MemoryRouter initialEntries={['/vouchers']}>
         <Routes>
           <Route path="/vouchers" element={<VoucherListPage />} />
@@ -78,6 +86,7 @@ function renderList() {
         </Routes>
         <LocationSpy />
       </MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
   );
 }
@@ -111,5 +120,40 @@ describe('VoucherListPage', () => {
     await waitFor(() => {
       expect(calls.some((url) => url.includes('agentId=a1'))).toBe(true);
     });
+  });
+
+  it('approves a draft from the list with one tap', async () => {
+    const { calls } = setupFetch();
+    renderList();
+    await screen.findByText('214');
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: /approve voucher 214/i }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.startsWith('POST') && call.includes('/v1/vouchers/v1/confirm'))).toBe(true);
+    });
+    expect(await screen.findByText(/Voucher 214 approved/i)).toBeInTheDocument();
+  });
+
+  it('requires confirmation before rejecting a draft', async () => {
+    const { calls } = setupFetch();
+    renderList();
+    await screen.findByText('214');
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: /reject voucher 214/i }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: /cancel/i }));
+    expect(calls.some((call) => call.startsWith('DELETE'))).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: /reject voucher 214/i }));
+    const dialogAgain = await screen.findByRole('alertdialog');
+    await user.click(within(dialogAgain).getByRole('button', { name: /reject draft/i }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.startsWith('DELETE') && call.includes('/v1/vouchers/v1'))).toBe(true);
+    });
+    expect(await screen.findByText(/Draft 214 rejected/i)).toBeInTheDocument();
   });
 });

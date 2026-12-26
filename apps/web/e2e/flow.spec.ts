@@ -64,17 +64,42 @@ test.describe.serial('mobile voucher flow', () => {
     await page.getByRole('button', { name: 'Save draft' }).click();
     await expect(page).toHaveURL(/\/vouchers\/[^/?]+$/, { timeout: 60000 });
     await expect(page.locator('[data-status="draft"]')).toBeVisible();
-    await page.getByRole('link', { name: 'Edit' }).click();
-    await page.getByRole('button', { name: /Confirm & Save/i }).click();
-    await expect(page.locator('[data-status="confirmed"]')).toBeVisible({ timeout: 60000 });
 
-    await page.goto('/vouchers');
+    await page.goto('/vouchers?status=draft');
     await expect(page.getByText('M-1')).toBeVisible();
+    await page.getByRole('button', { name: /Approve voucher M-1/i }).click();
+    await expect(page.getByText(/Voucher M-1 approved/i)).toBeVisible({ timeout: 60000 });
+    await page.getByRole('button', { name: 'Confirmed' }).click();
+    await expect(page.getByText('M-1')).toBeVisible();
+    await expect(page.locator('[data-status="confirmed"]').first()).toBeVisible();
 
     await page.goto('/');
     await page.getByRole('button', { name: 'Today' }).click();
     await expect(page.getByText('₹200.00').first()).toBeVisible();
     await expect(await voucherKpi(page)).toContainText('1');
+  });
+
+  test('reject a draft from the list with confirmation', async ({ page }) => {
+    await gotoCapture(page);
+    await page.getByRole('button', { name: 'Manual entry' }).click();
+    await page.getByLabel('Voucher No').fill('R-2');
+    await page.getByLabel('Voucher Date').fill(todayIso());
+    await page.getByLabel('Agent Name').fill('Test Agent');
+    await page.getByLabel('Supplier Name').fill('TK');
+    await page.getByLabel('Quantity').fill('1');
+    await page.getByLabel('Price').fill('50');
+    await page.getByLabel('Grand total').fill('50');
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[^/?]+$/, { timeout: 60000 });
+
+    await page.goto('/vouchers?status=draft');
+    await expect(page.getByText('R-2')).toBeVisible();
+    await page.getByRole('button', { name: /Reject voucher R-2/i }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: /Reject draft/i }).click();
+    await expect(page.getByText(/Draft R-2 rejected/i)).toBeVisible({ timeout: 60000 });
+    await expect(page.getByText('R-2')).toHaveCount(0, { timeout: 10000 });
   });
 
   test('duplicate photo shows an already-attached error', async ({ page }) => {

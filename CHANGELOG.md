@@ -3,6 +3,15 @@
 All notable changes to this project are recorded here. Product versions use
 `MAJOR.MINOR.PATCH.BUILD` (see `VERSION`).
 
+## [1.0.2.0] — 2026-12-26
+
+### Added
+- Draft cards in the Vouchers list now have one-tap **Approve** (confirm), confirm-guarded **Reject**
+  (soft delete), and a **Review** edit link. Confirmed vouchers do not show draft actions.
+
+### Changed
+- Draft confirmation no longer requires opening the edit page; the existing edit flow remains available.
+
 ## [1.0.1.0] — 2026-12-26
 
 ### Added

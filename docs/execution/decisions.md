@@ -286,3 +286,9 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: Plan 6 Task 3 required `useBlocker` to confirm leaving `/capture` while a batch is running. React Router 6.30 data-router navigation builds a `Request` with a jsdom `AbortSignal`; under vitest/jsdom (undici) this throws `RequestInit: Expected signal to be an instance of AbortSignal`, breaking the component tests. Using `useBlocker` also forces the whole test harness onto `createMemoryRouter`.
 - Decision: Erratum (non-normative): keep `beforeunload` protection, the persistent “Keep this screen open” note, and disabled mode switching while processing; do not use `useBlocker`. Bottom-nav SPA navigation is not blocked. Addressed as P6-F7 in backlog.
 - Impact: no API/draft behavior change; tests stay on `MemoryRouter`; users leaving mid-batch stop unstarted receipts, while already-created drafts persist in Drafts.
+
+## D-053 — v1.0.2.0 draft list approve/reject actions (2026-12-26, accepted)
+- Context: Confirming drafts required opening Edit then “Confirm & Save”, which is slow for reviewing scanned drafts. The list already links to detail/edit and the backend already exposes idempotent confirm and soft delete.
+- Decision: Iteration **v1.0.2.0**. Draft cards in the Vouchers list gain one-tap **Approve** (`POST /vouchers/:id/confirm`), confirm-guarded **Reject** (`DELETE /vouchers/:id`), and a **Review** edit link. Actions render only for drafts, sit outside the card’s detail link, and invalidate list/summary/draft-count caches with a toast. No API/DB/schema change.
+- Out of scope: bulk approve/reject, reopening confirmed vouchers, inline editing, confirm-rule changes.
+- Impact: Faster draft review; destructive reject remains explicit; existing auth/audit/soft-delete behavior unchanged.
