@@ -723,10 +723,17 @@
       "dependsOn": [
         "P7-T01"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P8-T01.md",
-      "attempts": 0,
-      "review": "docs/execution/reviews/P8-T01.md"
+      "attempts": 1,
+      "review": "docs/execution/reviews/P8-T01.md",
+      "implementedCommit": "76d7d87",
+      "reviewedCommit": "76d7d87",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: lint 0; typecheck 0; root 62|1 skipped; ui 7; web 43; api/web builds 0; Playwright 8/8 (hover + footer)."
+      },
+      "notes": "DONE: v1.0.2.2 supplier-first review/cards/detail, hover receipt preview, footer version. No API/DB change."
     }
   }
 }
