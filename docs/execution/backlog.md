@@ -26,6 +26,9 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] P2-T04B-M1 — `api.test.ts` omits the explicit `not GRAND_TOTAL_MISMATCH` negative assertion for fixture 214; add it. (added 2026-12-26, task P2-T04B)
 - [ ] P3-T01-M1 — `normalizeExtraction` may produce duplicate `uncertainFields` entries when the raw response already lists a field that normalization also flags; dedupe. (added 2026-12-26, task P3-T01)
 - [ ] P3-T02-M1 — `createGeminiExtractor` accepts an unused `timeoutMs` (timeout is applied by the scan orchestrator); remove or use it. (added 2026-12-26, task P3-T02)
+- [ ] P3-T03-M1 — packet-mandated `linkExtractionRunToVoucher` is exported but unused (scan inserts success run with voucher_id directly); remove or use. (added 2026-12-26, task P3-T03)
+- [ ] P3-T03-M2 — scan orchestrator swallows failed-run audit insert errors (`.catch(() => undefined)`); consider logging. (added 2026-12-26, task P3-T03)
+- [ ] P3-T03-M3 — `withTimeout` rejects but does not cancel the underlying extractor promise; consider AbortSignal. (added 2026-12-26, task P3-T03)
 
 ## Closed / Duplicate / Won't do
 - (none yet)
