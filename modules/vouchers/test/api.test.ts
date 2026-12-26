@@ -1,0 +1,177 @@
+import { describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { buildTestApp } from './helpers';
+
+const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+const payload214 = {
+  voucherNo: '214', voucherDate: '2024-04-26', agentName: 'AHMED SHARIF & BROS', agentAddress: 'DARUSHAFA X ROAD, HYDERABAD 500024', agentPhone: '040-24412139, 9949333786',
+  supplierName: 'TK', grandTotal: '12624.00', notes: '', deductions: [
+    { label: 'Comm @ ? 4.00 %', ratePercent: '4.00', amount: '583.20' },
+    { label: 'Less For Damages', ratePercent: null, amount: '729.00' },
+    { label: 'UnLoading', ratePercent: null, amount: '58.40' },
+    { label: '', ratePercent: null, amount: '146.00' },
+    { label: 'L/F And Cash', ratePercent: null, amount: '440.00' },
+  ],
+  items: [{ qty: '3', price: '2100.00' }, { qty: '2', price: '2100.00' }, { qty: '3', price: '1360.00' }],
+};
+const sortedLower = (values: string[]): string[] =>
+  [...values].sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0));
+describe('vouchers API', () => {
+  it('creates draft from manual payload', async () => {
+    const t = await buildTestApp();
+    try {
+      const res = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
+      expect(res.body.data).toMatchObject({ status: 'draft', totalQty: '8.00', grossTotal: '14580.00', deductionsTotal: '1956.60', grandTotal: '12624.00', computedGrandTotal: '12623.40', roundingDelta: '0.60' });
+      expect(res.body.data.warnings.map((w: { code: string }) => w.code)).toContain('UNLABELED_DEDUCTION');
+    } finally { await t.close(); }
+  });
+
+  it('rejects a duplicate voucher with 409 DUPLICATE_VOUCHER', async () => {
+    const t = await buildTestApp();
+    try {
+      const first = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
+      const dup = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(409);
+      expect(dup.body.error.code).toBe('DUPLICATE_VOUCHER');
+      expect(typeof dup.body.error.details.existingVoucherId).toBe('string');
+      expect(dup.body.error.details.existingVoucherId).toBe(first.body.data.id);
+    } finally { await t.close(); }
+  });
+
+  it('lists, reads, updates, and confirms a voucher with exactly one confirmed event', async () => {
+    const t = await buildTestApp();
+    try {
+      const created = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
+      const id = created.body.data.id as string;
+
+      const list = await request(t.app).get('/api/v1/vouchers').expect(200);
+      expect(list.body.meta.total).toBe(1);
+      expect(list.body.data).toHaveLength(1);
+
+      const detail = await request(t.app).get(`/api/v1/vouchers/${id}`).expect(200);
+      expect(detail.body.data.id).toBe(id);
+      expect(detail.body.data.voucherNo).toBe('214');
+
+      const patched = await request(t.app).patch(`/api/v1/vouchers/${id}`)
+        .send({ ...payload214, items: [{ qty: '4', price: '2100.00' }, { qty: '2', price: '2100.00' }, { qty: '3', price: '1360.00' }] })
+        .expect(200);
+      expect(patched.body.data.totalQty).toBe('9.00');
+      expect(patched.body.data.grossTotal).toBe('16680.00');
+
+      const confirmed = await request(t.app).post(`/api/v1/vouchers/${id}/confirm`).expect(200);
+      expect(confirmed.body.data.status).toBe('confirmed');
+      expect(confirmed.body.data.confirmedAt).toBeTruthy();
+
+      const again = await request(t.app).post(`/api/v1/vouchers/${id}/confirm`).expect(200);
+      expect(again.body.data.status).toBe('confirmed');
+
+      const events = await t.db.query<{ count: string }>("SELECT count(*)::text AS count FROM core.domain_events WHERE event_type = 'vouchers.voucher.confirmed'");
+      expect(events.rows[0]?.count).toBe('1');
+    } finally { await t.close(); }
+  });
+
+  it('summarizes confirmed vouchers', async () => {
+    const t = await buildTestApp();
+    try {
+      const created = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
+      const id = created.body.data.id as string;
+      await request(t.app).post(`/api/v1/vouchers/${id}/confirm`).expect(200);
+
+      const summary = await request(t.app).get('/api/v1/vouchers/summary').expect(200);
+      expect(summary.body.data.voucherCount).toBe(1);
+      expect(summary.body.data.grandTotal).toBe('12624.00');
+    } finally { await t.close(); }
+  });
+
+  it('lists agents and suppliers sorted, without treating them as ids', async () => {
+    const t = await buildTestApp();
+    try {
+      await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
+      await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, agentName: 'ZZZ AGENT', supplierName: 'ZZZ SUPPLIER' }).expect(201);
+
+      const agents = await request(t.app).get('/api/v1/vouchers/agents').expect(200);
+      expect(Array.isArray(agents.body.data)).toBe(true);
+      const agentNames = agents.body.data.map((a: { name: string }) => a.name);
+      expect(agentNames).toContain('AHMED SHARIF & BROS');
+      expect(agentNames).toContain('ZZZ AGENT');
+      expect(agentNames).toEqual(sortedLower(agentNames));
+      expect(agents.body.data[0]).toEqual(expect.objectContaining({ id: expect.any(String), name: expect.any(String), address: expect.any(String), phone: expect.any(String) }));
+
+      const suppliers = await request(t.app).get('/api/v1/vouchers/suppliers').expect(200);
+      expect(Array.isArray(suppliers.body.data)).toBe(true);
+      const supplierNames = suppliers.body.data.map((s: { name: string }) => s.name);
+      expect(supplierNames).toContain('TK');
+      expect(supplierNames).toContain('ZZZ SUPPLIER');
+      expect(supplierNames).toEqual(sortedLower(supplierNames));
+      expect(suppliers.body.data[0]).toEqual(expect.objectContaining({ id: expect.any(String), name: expect.any(String), phone: expect.any(String) }));
+    } finally { await t.close(); }
+  });
+
+  it('uploads an image, attaches it to a voucher, rejects duplicates, and serves content', async () => {
+    const t = await buildTestApp();
+    try {
+      const upload = await request(t.app).post('/api/v1/images')
+        .attach('image', PNG_1X1, 'receipt.png')
+        .expect(201);
+      const imageId = upload.body.data.image.id as string;
+      expect(upload.body.data.image.mime).toBe('image/png');
+
+      const created = await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, imageId }).expect(201);
+      expect(created.body.data.image.id).toBe(imageId);
+
+      const dup = await request(t.app).post('/api/v1/images')
+        .attach('image', PNG_1X1, 'receipt.png')
+        .expect(409);
+      expect(dup.body.error.code).toBe('DUPLICATE_IMAGE');
+
+      const content = await request(t.app).get(`/api/v1/images/${imageId}/content`)
+        .buffer(true)
+        .parse((res, cb) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+          res.on('end', () => cb(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      expect(String(content.headers['content-type'])).toContain('image/png');
+      expect(Buffer.compare(content.body as Buffer, PNG_1X1)).toBe(0);
+    } finally { await t.close(); }
+  });
+
+  it('soft deletes a voucher and allows re-creating the same number and date', async () => {
+    const t = await buildTestApp();
+    try {
+      const created = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
+      const id = created.body.data.id as string;
+
+      const del = await request(t.app).delete(`/api/v1/vouchers/${id}`).expect(200);
+      expect(del.body.data.deleted).toBe(true);
+
+      await request(t.app).get(`/api/v1/vouchers/${id}`).expect(404);
+
+      const recreated = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
+      expect(recreated.body.data.status).toBe('draft');
+      expect(recreated.body.data.id).not.toBe(id);
+    } finally { await t.close(); }
+  });
+
+  it('rejects empty items on create with 400 VALIDATION_ERROR', async () => {
+    const t = await buildTestApp();
+    try {
+      const res = await request(t.app).post('/api/v1/vouchers').send({ ...payload214, items: [] }).expect(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    } finally { await t.close(); }
+  });
+
+  it('replays a create request with the same Idempotency-Key without duplicating', async () => {
+    const t = await buildTestApp();
+    try {
+      const first = await request(t.app).post('/api/v1/vouchers').set('Idempotency-Key', 'k-1').send(payload214).expect(201);
+      const second = await request(t.app).post('/api/v1/vouchers').set('Idempotency-Key', 'k-1').send(payload214).expect(201);
+      expect(second.body).toEqual(first.body);
+
+      const count = await t.db.query<{ count: string }>('SELECT count(*)::text AS count FROM mod_vouchers.vouchers');
+      expect(count.rows[0]?.count).toBe('1');
+    } finally { await t.close(); }
+  });
+});

@@ -1,2 +1,3 @@
 import type { ModuleManifest } from '@farmer/core';
-export const moduleManifests: ModuleManifest[] = [];
+import { createVouchersModule } from '@farmer/module-vouchers/backend';
+export const moduleManifests: ModuleManifest[] = [createVouchersModule()];
