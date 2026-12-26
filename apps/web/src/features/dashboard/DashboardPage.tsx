@@ -9,7 +9,6 @@ import { formatDisplayDate, formatInr, monthRangeIso, todayIso } from '../../lib
 
 type RangeMode = 'all' | 'today' | 'month' | 'custom';
 type SortKey =
-  | 'id'
   | 'voucherDate'
   | 'voucherNo'
   | 'supplierName'
@@ -21,7 +20,6 @@ type SortDir = 'asc' | 'desc';
 
 const NUMERIC_KEYS: SortKey[] = ['totalQty', 'grossTotal', 'deductionsTotal', 'grandTotal'];
 const COLUMNS: { key: SortKey; label: string; numeric?: boolean }[] = [
-  { key: 'id', label: 'Voucher ID' },
   { key: 'voucherDate', label: 'Voucher date' },
   { key: 'voucherNo', label: 'Voucher number' },
   { key: 'supplierName', label: 'Supplier name' },
@@ -231,7 +229,7 @@ export function DashboardPage() {
   const needle = search.trim().toLowerCase();
   const filtered = rows.filter((row) =>
     needle
-      ? [row.id, row.voucherNo, row.voucherDate, row.supplierName, row.voucherDate].some((value) =>
+      ? [row.voucherNo, row.voucherDate, row.supplierName].some((value) =>
           value.toLowerCase().includes(needle),
         )
       : true,
@@ -310,7 +308,7 @@ export function DashboardPage() {
               <input
                 type="search"
                 aria-label="Search vouchers"
-                placeholder="Search ID, voucher no, supplier"
+                placeholder="Search voucher no, supplier"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 style={searchStyle}
@@ -334,7 +332,7 @@ export function DashboardPage() {
                 <table
                   style={{
                     width: '100%',
-                    minWidth: '860px',
+                    minWidth: '720px',
                     borderCollapse: 'collapse',
                     fontSize: '0.8125rem',
                   }}
@@ -381,9 +379,6 @@ export function DashboardPage() {
                   <tbody>
                     {sorted.map((row) => (
                       <tr key={row.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                        <td style={cellStyle} title={row.id}>
-                          <span style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{row.id}</span>
-                        </td>
                         <td style={cellStyle}>{formatDisplayDate(row.voucherDate)}</td>
                         <td style={{ ...cellStyle, fontWeight: 600 }}>{row.voucherNo}</td>
                         <td style={cellStyle}>{row.supplierName}</td>
