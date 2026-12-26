@@ -11,7 +11,7 @@ async function parse(res: Response): Promise<Envelope<unknown>> {
   }
   return body as Envelope<unknown>;
 }
-export async function apiRequest<T>(path: string, init: RequestInit & { body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
+export async function apiRequest<T>(path: string, init: Omit<RequestInit, 'body'> & { body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
   const { body, headers, ...rest } = init;
   const res = await fetch('/api' + path, {
     ...rest,
@@ -20,7 +20,7 @@ export async function apiRequest<T>(path: string, init: RequestInit & { body?: u
   });
   return (await parse(res)).data as T;
 }
-export async function apiRequestWithMeta<T>(path: string, init: RequestInit & { body?: unknown; headers?: Record<string, string> } = {}): Promise<{ data: T; meta: Record<string, unknown> }> {
+export async function apiRequestWithMeta<T>(path: string, init: Omit<RequestInit, 'body'> & { body?: unknown; headers?: Record<string, string> } = {}): Promise<{ data: T; meta: Record<string, unknown> }> {
   const { body, headers, ...rest } = init;
   const res = await fetch('/api' + path, {
     ...rest,
