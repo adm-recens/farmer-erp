@@ -753,7 +753,7 @@
         "exitCode": 0,
         "summary": "D-011 adapter: lint 0; typecheck 0; root 62|1 skipped; ui 7; web 43; api/web builds 0; Playwright 8/8."
       },
-      "notes": "DONE: v1.0.2.3 app-wide mobile polish (nav icons/fixed, titles, dashboard, capture, review, settings, auth, detail). Deployed v1.0.2.3-f80163f; footer/titles/nav verified on testbox. Push blocked: no SSH key (TB-04)."
+      "notes": "DONE: v1.0.2.3 app-wide polish + v1.0.2.4 mobile summary overflow fix (2-col KPI grid, clamp/wrap; detail totals wrap; footer clearance). Deployed v1.0.2.4-b5a1231; long-amount screenshot verified; E2E 8/8. Push blocked: no SSH key (TB-04)."
     }
   }
 }
