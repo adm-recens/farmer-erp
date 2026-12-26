@@ -307,6 +307,46 @@ export function Banner({ tone, children }: { tone: 'warning' | 'error' | 'info';
   );
 }
 
+export function Progress({
+  value,
+  max,
+  label = 'Progress',
+}: {
+  value: number;
+  max: number;
+  label?: string;
+}) {
+  const safeMax = Math.max(0, max);
+  const clamped = Math.min(Math.max(value, 0), safeMax);
+  const percent = safeMax > 0 ? (clamped / safeMax) * 100 : 0;
+
+  return (
+    <div
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={safeMax}
+      aria-valuenow={clamped}
+      aria-label={label}
+      style={{
+        width: '100%',
+        height: '8px',
+        borderRadius: '999px',
+        background: 'var(--color-border)',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        className="progress-fill"
+        style={{
+          width: `${percent}%`,
+          height: '100%',
+          background: 'var(--color-primary)',
+        }}
+      />
+    </div>
+  );
+}
+
 export function Skeleton({ lines = 3 }: { lines?: number }) {
   return (
     <div aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>

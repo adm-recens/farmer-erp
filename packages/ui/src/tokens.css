@@ -30,6 +30,16 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.progress-fill {
+  transition: width 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill {
+    transition: none;
+  }
+}
+
 .safe-bottom {
   padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
 }

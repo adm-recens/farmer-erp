@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { Banner, BottomNav, Button, ToastProvider, useToast } from '../src/index.js';
+import { Banner, BottomNav, Button, Progress, ToastProvider, useToast } from '../src/index.js';
 
 afterEach(cleanup);
 
@@ -42,6 +42,20 @@ describe('@farmer/ui components', () => {
 
     const region = screen.getByRole('status');
     expect(region).toHaveTextContent('Saved');
+  });
+
+  it('Progress exposes progressbar semantics and clamps values', () => {
+    const { rerender } = render(<Progress value={3} max={10} label="Receipts processed" />);
+    const bar = screen.getByRole('progressbar', { name: 'Receipts processed' });
+    expect(bar).toHaveAttribute('aria-valuemin', '0');
+    expect(bar).toHaveAttribute('aria-valuemax', '10');
+    expect(bar).toHaveAttribute('aria-valuenow', '3');
+
+    rerender(<Progress value={99} max={10} label="Receipts processed" />);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '10');
+
+    rerender(<Progress value={-4} max={10} label="Receipts processed" />);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   });
 
   it('BottomNav renders one link per item and marks the active route', () => {
