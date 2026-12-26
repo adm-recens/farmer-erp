@@ -133,3 +133,23 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: P2-T04 `service.ts` destructures `logger` from `ctx` but never uses it, and the `opts` parameter is unused until Plan 3 (extractor wiring). Both trigger `@typescript-eslint/no-unused-vars`.
 - Decision: Erratum (non-normative, no behavior/interface change): (a) remove `logger` from the `const { ... } = ctx` destructure; (b) rename the `opts` parameter to `_opts` (kept for Plan 3 extractor wiring; ignored by the D-016 `^_` rule). Positional signature unchanged.
 - Impact: lint passes; Plan 3 may use `_opts.extractor` when scan is added.
+
+## D-024 — Root `.jpeg` sample photos gitignored (2026-12-26, accepted)
+- Context: The 7 real receipt photos are present in repo root as `WhatsApp Image *.jpeg`; `.gitignore` only covered `/*.jpg`, so they showed as untracked and broke clean-worktree recovery.
+- Decision: Extend `.gitignore` with `/*.jpeg`, `/*.JPG`, `/*.JPEG` (consistent with `/*.jpg`). Keep the photos on disk (needed for live smoke and Plan 5 fixtures); never commit them.
+- Impact: clean worktree; sample photos remain untracked project data.
+
+## D-025 — P3-T01 erratum: service.ts re-exports `ReceiptExtractor` (2026-12-26, accepted)
+- Context: P3-T01 moves `ReceiptExtractor` to `extraction/types.ts` and removes the local interface from `service.ts`, but `backend/index.ts` (P2-T04B) imports `type ReceiptExtractor` from `./service.js`. Removing the export without re-exporting breaks index.ts typecheck.
+- Decision: Erratum (non-normative): `service.ts` imports `ReceiptExtractor` from `./extraction/types.js` and re-exports it (`export type { ReceiptExtractor };`) so `index.ts` keeps working without being modified in P3-T01. No behavior change.
+- Impact: typecheck passes; index.ts unchanged until P3-T03.
+
+## D-026 — P3-T03 erratum: scan.ts unused import + export Semaphore (2026-12-26, accepted)
+- Context: P3-T03 `extraction/scan.ts` imports `sha256Hex` from `../images.js` but never uses it (it computes `createHash('sha256')` directly) → lint failure. Also `Semaphore` must be exported for `routes.ts`/`index.ts` (plan says "Export Semaphore from scan.ts"), but the snippet declares `class Semaphore` without `export`.
+- Decision: Erratum (non-normative): remove the unused `sha256Hex` import; declare `export class Semaphore`. No behavior change.
+- Impact: lint passes; Semaphore importable by routes/index.
+
+## D-027 — P3-T03 erratum: routes.ts needs `ReceiptExtractor` type import (2026-12-26, accepted)
+- Context: P3-T03 `routes.ts` changes `createVouchersRouter(ctx, service, scan: { extractor: ReceiptExtractor | null; sem: Semaphore | null })`, but the packet's import list omits the `ReceiptExtractor` type → typecheck failure.
+- Decision: Erratum (non-normative): `routes.ts` imports `type { ReceiptExtractor } from './extraction/types.js'` (and `Semaphore`/`scanVoucher` from `./extraction/scan.js`). The test helper `modules/vouchers/test/helpers.ts` may be extended to accept `{ env?, extractor? }` while keeping the existing `moduleOpts` option working for P2-T04B's api.test.ts. No behavior change.
+- Impact: typecheck passes; scan route typed; existing Plan 2 tests remain green.

@@ -6,5 +6,8 @@ coverage/
 uploads/
 .DS_Store
 /*.jpg
+/*.jpeg
+/*.JPG
+/*.JPEG
 docs/execution/reviews/packages/
 .tmp-test-uploads/
