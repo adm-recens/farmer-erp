@@ -5,7 +5,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Checks in container
-        run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm api-test sh -c "npm ci --no-audit --no-fund && npm run lint && npm run typecheck && npm test && npm run build -w @farmer/api && npm run build -w @farmer/web"
-      - name: Build runtime images
+      - name: Lint, typecheck, unit/integration tests, builds
+        run: >-
+          docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm api-test
+          sh -c "npm ci --no-audit --no-fund && npm run lint && npm run typecheck && npm test
+          && npm run test -w @farmer/ui && npm run test -w @farmer/web
+          && npm run build -w @farmer/api && npm run build -w @farmer/web"
+      - name: E2E (Playwright, mobile 390x844, fake AI)
+        run: docker compose -f docker-compose.yml -f docker-compose.test.yml --profile e2e run --rm e2e
+      - name: Build production images
         run: docker compose build api web
