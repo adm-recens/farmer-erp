@@ -11,5 +11,5 @@ export default defineConfig({
       '@farmer/module-vouchers/frontend': fileURLToPath(new URL('../../modules/vouchers/frontend/index.tsx', import.meta.url)),
     },
   },
-  server: { host: true, port: 5173, proxy: { '/api': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3000', changeOrigin: true } } },
+  server: { host: true, port: 5173, allowedHosts: ['e2e-web', 'localhost', '127.0.0.1'], proxy: { '/api': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3000', changeOrigin: true } } },
 });

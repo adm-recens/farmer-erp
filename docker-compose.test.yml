@@ -33,5 +33,75 @@ services:
       test-db:
         condition: service_healthy
     command: sh -c "npm ci --no-audit --no-fund && npm test"
+  e2e-api:
+    profiles: ["e2e"]
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      target: dev
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - api_e2e_node_modules:/workspace/node_modules
+    environment:
+      NODE_ENV: test
+      PORT: 3000
+      DATABASE_URL: postgres://farmer:farmer@test-db:5432/farmer_test
+      MIGRATIONS_ROOT: /workspace
+      UPLOAD_DIR: /tmp/e2e-uploads
+      ENABLED_MODULES: vouchers
+      AI_PROVIDER: fake
+      LOG_LEVEL: warn
+    command: sh -c "npm ci --no-audit --no-fund && npm run dev --workspace @farmer/api"
+    depends_on:
+      test-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/readyz >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+  e2e-web:
+    profiles: ["e2e"]
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      target: dev
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - web_e2e_node_modules:/workspace/node_modules
+    environment:
+      VITE_API_PROXY_TARGET: http://e2e-api:3000
+    command: sh -c "npm ci --no-audit --no-fund && npm run dev --workspace @farmer/web -- --host 0.0.0.0 --port 5173"
+    ports:
+      - "${E2E_WEB_PORT:-4173}:5173"
+    depends_on:
+      e2e-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5173/ >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+  e2e:
+    profiles: ["e2e"]
+    image: mcr.microsoft.com/playwright:v1.50.1-noble
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    environment:
+      E2E_BASE_URL: http://e2e-web:5173
+      CI: "1"
+    command: sh -c "npm ci --no-audit --no-fund && npm run e2e --workspace @farmer/web"
+    depends_on:
+      e2e-web:
+        condition: service_healthy
+      e2e-api:
+        condition: service_healthy
 volumes:
   api_test_node_modules:
+  api_e2e_node_modules:
+  web_e2e_node_modules:
