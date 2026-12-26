@@ -12,10 +12,10 @@ const RECEIPT = 'IMG-20240426-WA0033.jpg';
 test.describe.serial('mobile voucher flow', () => {
   test('dashboard empty state routes to capture', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText('No vouchers yet')).toBeVisible();
-    await expect(page.getByText('Scan voucher')).toBeVisible();
-    await page.getByRole('link', { name: 'Scan voucher' }).click();
-    await expect(page.getByRole('heading', { name: 'Capture voucher' })).toBeVisible();
+    await expect(page.getByText('No vouchers today')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Scan receipts' })).toBeVisible();
+    await page.getByRole('link', { name: 'Scan receipts' }).click();
+    await expect(page.getByRole('heading', { name: 'Scan receipts' })).toBeVisible();
   });
 
   test('scan fixture 214, review warnings, and confirm', async ({ page }) => {
@@ -81,9 +81,7 @@ test.describe.serial('mobile voucher flow', () => {
     await gotoCapture(page);
     await selectReceipt(page, RECEIPT);
     await uploadAndExtract(page);
-    await expect(page.getByRole('alert')).toContainText(/already attached/i, { timeout: 60000 });
-    await expect(
-      page.getByRole('button', { name: /Enter manually with this photo/i }),
-    ).toBeVisible();
+    await expect(page.getByText(/already added/i).first()).toBeVisible({ timeout: 60000 });
+    await expect(page.getByRole('link', { name: /Open voucher/i })).toBeVisible();
   });
 });

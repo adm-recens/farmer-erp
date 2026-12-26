@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to this project are recorded here. Product versions use
+`MAJOR.MINOR.PATCH.BUILD` (see `VERSION`).
+
+## [1.0.1.0] — 2026-12-26
+
+### Added
+- Unified single/bulk receipt scanning on `/capture`: select 1–25 receipts (gallery multi-select,
+  camera, or desktop drop), process at concurrency 2 with per-item status, overall progress, a
+  results summary, per-item retry, duplicate voucher links, and manual fallback with the same photo.
+- Offline pause/resume while a batch is running; completed drafts remain in Drafts.
+- `SCAN_RATE_LIMIT_PER_MIN` (default 120) for the scan endpoint; `@farmer/ui` `Progress` component.
+
+### Changed
+- “Scan voucher” entry copy is now “Scan receipts”. A single receipt still opens the edit page on
+  success; two or more stay on the capture page with results.
+
+### Fixed
+- Concurrent identical image uploads dedupe safely on the `images.sha256` unique index instead of
+  returning a 500.
+- Scan-path `DUPLICATE_IMAGE` errors now include `existingVoucherId`.
+
+### Security
+- Per-IP scan rate limiting with a `RATE_LIMITED` envelope; per-item idempotency keys on retries;
+  server-side magic-byte/dimension/size validation remains authoritative.
+
+## [1.0.0.0] — 2026-12-26
+
+- Initial release: kernel, vouchers domain/API, Gemini extraction, mobile PWA, E2E, hardening,
+  testbox packaging. See `docs/execution/journal/`.

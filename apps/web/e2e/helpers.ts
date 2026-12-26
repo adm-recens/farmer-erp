@@ -20,19 +20,30 @@ export function todayIso(): string {
 
 export async function gotoCapture(page: Page): Promise<void> {
   await page.goto('/capture');
-  await expect(page.getByRole('heading', { name: 'Capture voucher' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Scan receipts' })).toBeVisible();
 }
 
 export async function selectReceipt(page: Page, filename: string): Promise<void> {
   await page.getByLabel('Take photo').setInputFiles(fixturePath(filename));
   await expect(page.getByText(filename)).toBeVisible();
-  await expect(page.getByAltText('Selected receipt preview')).toBeVisible({ timeout: 20000 });
+  await expect(page.getByAltText(`Receipt ${filename}`)).toBeVisible({ timeout: 20000 });
+}
+
+export async function selectReceipts(page: Page, filenames: string[]): Promise<void> {
+  await page
+    .getByLabel('Choose receipts')
+    .setInputFiles(filenames.map((filename) => fixturePath(filename)));
+  await expect(page.getByText(`Receipts (${filenames.length} of 25)`)).toBeVisible();
 }
 
 export async function uploadAndExtract(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Upload & Extract' }).click();
+  await page.getByRole('button', { name: /Extract receipt/i }).click();
 }
 
 export async function voucherKpi(page: Page): Promise<ReturnType<Page['locator']>> {
-  return page.locator('main').getByText('Vouchers', { exact: true }).locator('..');
+  return page
+    .locator('main')
+    .locator('div')
+    .filter({ hasText: /^Vouchers\s*\d+$/ })
+    .first();
 }

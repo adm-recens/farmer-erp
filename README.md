@@ -8,6 +8,9 @@ for **continuous development on a Fedora laptop**, plus test and production depl
 laptop hosts a rootless‑Podman dev/test lab (devbox agent, Postgres, local registry,
 testbox); **production is the HP ProDesk server running Docker + Compose** (no Proxmox).
 
+**Version:** `1.0.1.0` (see `VERSION` / `CHANGELOG.md`). Product versions use
+`MAJOR.MINOR.PATCH.BUILD`; this iteration adds unified single/bulk receipt scanning.
+
 ---
 
 ## 1. What is in the app
@@ -18,7 +21,8 @@ testbox); **production is the HP ProDesk server running Docker + Compose** (no P
   (Gemini/fake/disabled), scan/create/list/summary/get/update/confirm/delete, images,
   agents/suppliers lookups.
 - **Frontend** (`apps/web`, `@farmer/ui`): mobile‑first React PWA — auth gate, dashboard,
-  capture (scan/manual), review/edit with live totals/warnings, voucher list/detail/settings.
+  capture (scan one or up to 25 receipts, or manual), review/edit with live totals/warnings,
+  voucher list/detail/settings.
 - **Fixtures**: 7 real receipt JPEGs + expected normalized JSON as contract tests.
 
 Repository layout:
