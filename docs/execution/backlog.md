@@ -21,6 +21,8 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] P2-T02-M2 — domain compares item `amount` as strings (exact); consider documenting that amounts must be normalized decimal strings. (added 2026-12-26, task P2-T02)
 - [ ] P2-T02-M3 — add negative-case tests for contract schemas (unknown fields, bad decimals/dates). (added 2026-12-26, task P2-T02)
 - [ ] P2-T03-M1 — image test only covers PNG-accept + unsupported-text; add jpeg/webp magic, sha256Hex, too-small, and corrupt-image tests. (added 2026-12-26, task P2-T03)
+- [ ] P2-T04A-M1 — create-time `calc.warnings` (ITEM_AMOUNT_ADJUSTED/TOTAL_QTY_MISMATCH/GROSS_TOTAL_MISMATCH) are discarded because `buildDetail` recomputes without `printed`; merge `res.calc.warnings` into create responses (mostly scan-flow, decide in P3-T01). (added 2026-12-26, task P2-T04A)
+- [ ] P2-T04A-M2 — scan-path `DUPLICATE_IMAGE` omits `existingVoucherId` details (unlike storeImage/createManual); add details per spec §5.5/§7 in P3-T01. (added 2026-12-26, task P2-T04A)
 
 ## Closed / Duplicate / Won't do
 - (none yet)
