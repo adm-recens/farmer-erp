@@ -17,7 +17,7 @@
       "@farmer/core": ["packages/core/src/index.ts"],
       "@farmer/ui": ["packages/ui/src/index.ts"],
       "@farmer/module-vouchers/backend": ["modules/vouchers/backend/index.ts"],
-      "@farmer/module-vouchers/frontend": ["modules/vouchers/frontend/index.ts"]
+      "@farmer/module-vouchers/frontend": ["modules/vouchers/frontend/index.tsx"]
     }
   }
 }

@@ -1,5 +1,5 @@
 import type { FrontendModule, NavItem } from '@farmer/ui';
-import { vouchersFrontend } from '../../../../modules/vouchers/frontend/index';
+import { vouchersFrontend } from '@farmer/module-vouchers/frontend';
 
 export const frontendModules: Record<string, FrontendModule> = { vouchers: vouchersFrontend };
 
