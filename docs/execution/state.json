@@ -13,49 +13,687 @@
   },
   "currentTask": null,
   "taskOrder": [
-    "P1-T01", "P1-T02", "P1-T03", "P1-T04", "P1-T05", "P1-T06", "P1-T07", "P1-T08", "P1-T09", "P1-T10", "P1-T11",
-    "P2-T01", "P2-T02", "P2-T03", "P2-T04A", "P2-T04B",
-    "P3-T01", "P3-T02", "P3-T03",
-    "P4-T01", "P4-T02", "P4-T03", "P4-T04", "P4-T05A", "P4-T05B", "P4-T06A", "P4-T06B", "P4-T07",
-    "P5-T01", "P5-T02", "P5-T03", "P5-T04",
-    "P6-T01", "P6-T02", "P6-T03", "P6-T04"
+    "P1-T01",
+    "P1-T02",
+    "P1-T03",
+    "P1-T04",
+    "P1-T05",
+    "P1-T06",
+    "P1-T07",
+    "P1-T08",
+    "P1-T09",
+    "P1-T10",
+    "P1-T11",
+    "P2-T01",
+    "P2-T02",
+    "P2-T03",
+    "P2-T04A",
+    "P2-T04B",
+    "P3-T01",
+    "P3-T02",
+    "P3-T03",
+    "P4-T01",
+    "P4-T02",
+    "P4-T03",
+    "P4-T04",
+    "P4-T05A",
+    "P4-T05B",
+    "P4-T06A",
+    "P4-T06B",
+    "P4-T07",
+    "P5-T01",
+    "P5-T02",
+    "P5-T03",
+    "P5-T04",
+    "P6-T01",
+    "P6-T02",
+    "P6-T03",
+    "P6-T04"
   ],
   "tasks": {
-    "P1-T01": { "title": "Repo skeleton, workspaces, portability files", "plan": "P1", "dependsOn": [], "status": "done", "packet": "docs/execution/tasks/P1-T01.md", "attempts": 1, "implementedCommit": "f893565", "reviewedCommit": "f893565", "review": "docs/execution/reviews/P1-T01.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm install --package-lock-only --no-audit --no-fund exit 0; lockfile created; JSON/TS/YAML parse OK; LF enforced; Compose checks deferred to P1-T10" }, "notes": "DONE_WITH_CONCERNS: docker compose unavailable in devbox (D-011); lockfile via npm adapter. Minor: apps/api/build.mjs packages:'external' to revisit at P1-T10." },
-    "P1-T02": { "title": "Container toolchain (dev/test/prod compose, Dockerfiles, env contract)", "plan": "P1", "dependsOn": ["P1-T01"], "status": "done", "packet": "docs/execution/tasks/P1-T02.md", "attempts": 1, "implementedCommit": "537c353", "reviewedCommit": "537c353", "review": "docs/execution/reviews/P1-T02.md", "verification": { "exitCode": 0, "summary": "D-011 static: devcontainer JSON valid; 3 compose YAML parse; R-04 dev ports static-asserted (DEV_* only, no 8080, 3x !override); test stack publishes no host ports; 9 files verbatim. docker compose config unexecuted (no compose in devbox)." }, "notes": "DONE_WITH_CONCERNS: docker compose config merge checks unexecuted (D-011); R-04 verified statically only; must run on Compose v2.24+ host before final signoff." },
-    "P1-T03": { "title": "Shared utilities — money, dates, errors", "plan": "P1", "dependsOn": ["P1-T02"], "status": "done", "packet": "docs/execution/tasks/P1-T03.md", "attempts": 1, "implementedCommit": "30b9dab", "reviewedCommit": "30b9dab", "review": "docs/execution/reviews/P1-T03.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm ci (cache /tmp) exit 0; TDD red then green; npm test -- packages/shared/test -> 2 files / 8 tests passed; typecheck -w @farmer/shared exit 0; eslint clean." }, "notes": "DONE_WITH_CONCERNS: Compose test command adapted to host npm (D-011). Minor: dates.ts:18 destructure under noUncheckedIndexedAccess (safe; invariant documented by isValidIsoDate)." },
-    "P1-T04": { "title": "Core config, logger, DB, migration runner + core schema", "plan": "P1", "dependsOn": ["P1-T03"], "status": "done", "packet": "docs/execution/tasks/P1-T04.md", "attempts": 2, "implementedCommit": "8638388", "reviewedCommit": "3146278", "review": "docs/execution/reviews/P1-T04.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm test -- config+migrations -> 4 tests passed (farmer_test DB); npm run lint exit 0; typecheck -w @farmer/core exit 0. Fix cycle 1 (D-012/D-013) applied." }, "notes": "DONE_WITH_CONCERNS: Compose test command adapted to host npm (D-011). Fix cycle 1 resolved unused test imports + undeclared zod (D-012) and eslint Node globals (D-013)." },
-    "P1-T05": { "title": "Kernel services — settings, storage, audit, idempotency", "plan": "P1", "dependsOn": ["P1-T04"], "status": "done", "packet": "docs/execution/tasks/P1-T05.md", "attempts": 1, "implementedCommit": "73a94bb", "reviewedCommit": "73a94bb", "review": "docs/execution/reviews/P1-T05.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm test -- services.test.ts -> 3 tests passed (farmer_test DB + tmp storage); npm run lint exit 0; typecheck -w @farmer/core exit 0. D-014/D-015 errata applied." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). D-014 trimmed unused test imports; D-015 prefixed idempotency conflict message with code (packet inconsistency)." },
-    "P1-T06": { "title": "Auth service (optional PIN + signed cookie)", "plan": "P1", "dependsOn": ["P1-T05"], "status": "done", "packet": "docs/execution/tasks/P1-T06.md", "attempts": 1, "implementedCommit": "1014166", "reviewedCommit": "1014166", "review": "docs/execution/reviews/P1-T06.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm test -- auth.test.ts -> 2 tests passed; npm run lint exit 0; typecheck -w @farmer/core exit 0." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor packet-originated notes in backlog (static PIN salt, length guards, extra test coverage)." },
-    "P1-T07": { "title": "Outbox event bus", "plan": "P1", "dependsOn": ["P1-T06"], "status": "done", "packet": "docs/execution/tasks/P1-T07.md", "attempts": 1, "implementedCommit": "4143112", "reviewedCommit": "4143112", "review": "docs/execution/reviews/P1-T07.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm test -- events.test.ts -> 1 test passed (farmer_test DB); npm run lint exit 0; typecheck -w @farmer/core exit 0." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: retry/lifecycle not covered by packet test; processed counter includes failed events." },
-    "P1-T08": { "title": "Module registry/loader", "plan": "P1", "dependsOn": ["P1-T07"], "status": "done", "packet": "docs/execution/tasks/P1-T08.md", "attempts": 1, "implementedCommit": "27112e3", "reviewedCommit": "27112e3", "review": "docs/execution/reviews/P1-T08.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm test -- moduleRegistry.test.ts -> 2 tests passed (stateLookup injected, no DB); npm run lint exit 0; typecheck -w @farmer/core exit 0." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: packet tests don't cover duplicate-id/dependsOn/prefix-regex/handler-registration guards." },
-    "P1-T09": { "title": "HTTP app factory — core routes, auth gate, errors", "plan": "P1", "dependsOn": ["P1-T08"], "status": "done", "packet": "docs/execution/tasks/P1-T09.md", "attempts": 1, "implementedCommit": "f700c98", "reviewedCommit": "f700c98", "review": "docs/execution/reviews/P1-T09.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm test -- http.test.ts -> 2 tests passed (supertest + farmer_test DB); npm run lint exit 0; typecheck -w @farmer/core exit 0. D-016 eslint override applied." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). D-016 added ^_ ignore for no-unused-vars. Minor: /readyz defers migrations-applied check to boot (packet-verbatim)." },
-    "P1-T10": { "title": "API bootstrap, minimal web shell, production build proof", "plan": "P1", "dependsOn": ["P1-T09"], "status": "done", "packet": "docs/execution/tasks/P1-T10.md", "attempts": 1, "implementedCommit": "7828249", "reviewedCommit": "7828249", "review": "docs/execution/reviews/P1-T10.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: boot test 1/1; full suite 10 files/23 tests; typecheck all workspaces; lint clean; api build -> dist/server.js (workspace inlined, third-party external); web build -> dist/." }, "notes": "DONE_WITH_CONCERNS: Compose build/checks unexecuted in devbox (D-011); equivalent host-Node checks green. D-017 web tsconfig .tsx + gitignore applied." },
-    "P1-T11": { "title": "Baseline CI + README + final verification", "plan": "P1", "dependsOn": ["P1-T10"], "status": "done", "packet": "docs/execution/tasks/P1-T11.md", "attempts": 1, "implementedCommit": "c0c5f2e", "reviewedCommit": "c0c5f2e", "review": "docs/execution/reviews/P1-T11.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm ci; lint clean; typecheck all workspaces; full suite 10 files/23 tests; api build; web build. docker compose build api web unexecuted (D-011) -> controller gate." }, "notes": "DONE_WITH_CONCERNS: Compose build unexecuted in devbox (D-011); podman-remote prod builds run at controller Plan 1 gate. Minor README wording nit in backlog." },
-    "P2-T01": { "title": "Module scaffold, schema migration, DB date parser check", "plan": "P2", "dependsOn": ["P1-T11"], "status": "done", "packet": "docs/execution/tasks/P2-T01.md", "attempts": 1, "implementedCommit": "63ec0c6", "reviewedCommit": "63ec0c6", "review": "docs/execution/reviews/P2-T01.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm install exit 0 (lockfile + image-size/multer); migration applied to farmer_test creating 7 tables (agents, extraction_runs, images, suppliers, voucher_deductions, voucher_items, vouchers) then dropped. D-018: moduleRegistry untouched." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011); module registration deferred to P2-T04B (D-018); root typecheck transiently red until P2-T02. Minor: packet DDL NOT NULL DEFAULT '' vs spec nullable text (backlog)." },
-    "P2-T02": { "title": "Contracts + pure domain calculation/validation", "plan": "P2", "dependsOn": ["P2-T01"], "status": "done", "packet": "docs/execution/tasks/P2-T02.md", "attempts": 1, "implementedCommit": "dc3fef8", "reviewedCommit": "dc3fef8", "review": "docs/execution/reviews/P2-T02.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm test -- modules/vouchers/test/domain.test.ts -> 3 tests passed; typecheck -w @farmer/module-vouchers exit 0; lint exit 0." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: signed-schema regex naming, string amount compare, schema-validation coverage gap (backlog)." },
-    "P2-T03": { "title": "Image validation + image service", "plan": "P2", "dependsOn": ["P2-T02"], "status": "done", "packet": "docs/execution/tasks/P2-T03.md", "attempts": 2, "implementedCommit": "c7e6425", "reviewedCommit": "c7e6425", "review": "docs/execution/reviews/P2-T03.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm test -- modules/vouchers/test/images.test.ts -> 1 test passed; typecheck -w @farmer/module-vouchers exit 0; lint exit 0. D-021 test-input erratum applied." }, "notes": "DONE_WITH_CONCERNS: first attempt NEEDS_CONTEXT (packet test/source inconsistency); D-021 fixed test input. Compose adapted to host npm (D-011). Minor: jpeg/webp/sha256Hex/too-small/corrupt paths untested by packet test." },
-    "P2-T04A": { "title": "Vouchers repository + service + contracts additions", "plan": "P2", "dependsOn": ["P2-T03"], "status": "done", "packet": "docs/execution/tasks/P2-T04A.md", "attempts": 1, "implementedCommit": "fab00d9", "reviewedCommit": "fab00d9", "review": "docs/execution/reviews/P2-T04A.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: typecheck -w @farmer/module-vouchers exit 0; lint exit 0. No dedicated test (integration test in P2-T04B). D-020/D-022/D-023 errata applied." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011); no test in sub-packet by design. Minor: create-time warnings discarded; scan DUPLICATE_IMAGE lacks details (both P3-T01)." },
-    "P2-T04B": { "title": "Vouchers routes + module manifest + registration + integration test", "plan": "P2", "dependsOn": ["P2-T04A"], "status": "done", "packet": "docs/execution/tasks/P2-T04B.md", "attempts": 1, "implementedCommit": "5845bba", "reviewedCommit": "5845bba", "review": "docs/execution/reviews/P2-T04B.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm test -- domain+images+api -> 13 tests passed (api 9/9); typecheck all workspaces exit 0; lint exit 0; api build exit 0 (module bundled). D-018 registration applied." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: api.test.ts omits explicit not-GRAND_TOTAL_MISMATCH negative assertion (backlog)." },
-    "P3-T01": { "title": "Extraction types, prompt, JSON schema, normalizer, fake provider", "plan": "P3", "dependsOn": ["P2-T04B"], "status": "done", "packet": "docs/execution/tasks/P3-T01.md", "attempts": 1, "implementedCommit": "3cf746d", "reviewedCommit": "3cf746d", "review": "docs/execution/reviews/P3-T01.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm test -- extraction-normalizer.test.ts -> 2 tests passed; typecheck -w @farmer/module-vouchers exit 0; lint exit 0. D-025/D-028 errata applied." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). D-028 prefixed NOT_A_VOUCHER message. Minor: possible duplicate uncertainFields entries (backlog)." },
-    "P3-T02": { "title": "Gemini provider + provider selection", "plan": "P3", "dependsOn": ["P3-T01"], "status": "done", "packet": "docs/execution/tasks/P3-T02.md", "attempts": 1, "implementedCommit": "b98a2bc", "reviewedCommit": "b98a2bc", "review": "docs/execution/reviews/P3-T02.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: unit test 3 passed | 1 skipped (live gated); typecheck -w @farmer/module-vouchers exit 0; lint exit 0. R-02 live smoke PASSED (gemini-helium, real fixture, 4 passed). @google/genai@3.12.0 types verified." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). R-02 live smoke passed with gemini-helium (gemini-3.8-flash transient 503). Minor: unused timeoutMs (verbatim)." },
-    "P3-T03": { "title": "Extraction runs repository + scan orchestrator + route + module wiring", "plan": "P3", "dependsOn": ["P3-T02"], "status": "done", "packet": "docs/execution/tasks/P3-T03.md", "attempts": 1, "implementedCommit": "1e13438", "reviewedCommit": "1e13438", "review": "docs/execution/reviews/P3-T03.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: scan.test.ts 7/7 passed; full vouchers suite 25 passed | 1 skipped (live); typecheck exit 0; lint exit 0; api build exit 0. D-026/D-027 applied." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: packet-mandated unused linkExtractionRunToVoucher; audit-insert error swallow + non-cancelling timeout (backlog)." },
-    "P4-T01": { "title": "packages/ui design tokens + components", "plan": "P4", "dependsOn": ["P3-T03"], "status": "done", "packet": "docs/execution/tasks/P4-T01.md", "attempts": 1, "implementedCommit": "f5642d1", "reviewedCommit": "f5642d1", "review": "docs/execution/reviews/P4-T01.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm run test -w @farmer/ui -> 4 passed; typecheck -w @farmer/ui exit 0; lint exit 0." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: Sheet/ImagePreview lack Escape/focus-trap; RR v6 future-flag warnings." },
-    "P4-T02": { "title": "Web deps, API client, PWA, module registry", "plan": "P4", "dependsOn": ["P4-T01"], "status": "done", "packet": "docs/execution/tasks/P4-T02.md", "attempts": 1, "implementedCommit": "994c1d4", "reviewedCommit": "994c1d4", "review": "docs/execution/reviews/P4-T02.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm run test -w @farmer/web -> 5 tests passed; typecheck exit 0; lint exit 0; build -w @farmer/web exit 0 (manifest/sw/icon in dist)." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Empty registry (D-030); vite aliases (D-035). Minor: nav test misses sort branch." },
-    "P4-T03": { "title": "Auth gate, layout, connectivity state", "plan": "P4", "dependsOn": ["P4-T02"], "status": "done", "packet": "docs/execution/tasks/P4-T03.md", "attempts": 2, "implementedCommit": "af050de", "reviewedCommit": "43c6a55", "review": "docs/execution/reviews/P4-T03.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm run test -w @farmer/web -> 6 tests passed; typecheck exit 0; lint exit 0. Fix cycle 1 (D-036) removed BodyInit casts." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Fix cycle 1 applied D-036 (apiRequest body type)." },
-    "P4-T04": { "title": "Dashboard", "plan": "P4", "dependsOn": ["P4-T03"], "status": "done", "packet": "docs/execution/tasks/P4-T04.md", "attempts": 1, "implementedCommit": "e0fd8a2", "reviewedCommit": "e0fd8a2", "review": "docs/execution/reviews/P4-T04.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm run test -w @farmer/web -> 7 tests passed (Dashboard 1/1); typecheck exit 0; lint exit 0." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: drafts query loading/error, Custom resync, implicit-any body (backlog)." },
-    "P4-T05A": { "title": "Image prep, VoucherForm, fields, warnings, typed API layer", "plan": "P4", "dependsOn": ["P4-T04"], "status": "done", "packet": "docs/execution/tasks/P4-T05A.md", "attempts": 1, "implementedCommit": "5bf8f46", "reviewedCommit": "5bf8f46", "review": "docs/execution/reviews/P4-T05A.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm run test -w @farmer/web -> 13 tests passed (VoucherForm 6/6); typecheck exit 0; lint exit 0." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: uploadImage drops error.code; duplicate banner plain text; void register workaround." },
-    "P4-T05B": { "title": "CapturePage (scan/manual/fallback)", "plan": "P4", "dependsOn": ["P4-T05A"], "status": "done", "packet": "docs/execution/tasks/P4-T05B.md", "attempts": 1, "implementedCommit": "d2b8faf", "reviewedCommit": "d2b8faf", "review": "docs/execution/reviews/P4-T05B.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm run test -w @farmer/web -> 16 tests passed; typecheck exit 0; lint exit 0." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: manual-fallback upload not offline-gated; synthetic ApiError; fallback test doesn't click through." },
-    "P4-T06A": { "title": "Voucher list + detail", "plan": "P4", "dependsOn": ["P4-T05B"], "status": "done", "packet": "docs/execution/tasks/P4-T06A.md", "attempts": 1, "implementedCommit": "c5a6190", "reviewedCommit": "c5a6190", "review": "docs/execution/reviews/P4-T06A.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm run test -w @farmer/web -> 18 tests passed (List 1/1, Detail 1/1); typecheck exit 0; lint exit 0." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: delete no cache invalidate; lookup/settings loading/error; supplier filter test; raw qty; duplicated StatusBadge." },
-    "P4-T06B": { "title": "Settings, edit page, module frontend manifest, AppShell/router", "plan": "P4", "dependsOn": ["P4-T06A"], "status": "done", "packet": "docs/execution/tasks/P4-T06B.md", "attempts": 2, "implementedCommit": "0532719", "reviewedCommit": "37e0469", "review": "docs/execution/reviews/P4-T06B.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm run test -w @farmer/web -> 21 tests passed; typecheck exit 0; lint exit 0; build -w @farmer/web exit 0. Fix cycle 1 (D-037) aligned alias to index.tsx." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Fix cycle 1 applied D-037. Minor: settings modules empty-state; edit settings loading/error; unused App.tsx." },
-    "P4-T07": { "title": "End-to-end compile verification", "plan": "P4", "dependsOn": ["P4-T06B"], "status": "done", "packet": "docs/execution/tasks/P4-T07.md", "attempts": 1, "implementedCommit": "ca82312", "reviewedCommit": "ca82312", "review": "docs/execution/reviews/P4-T07.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: lint 0; typecheck 0 (6 workspaces); root test 48 passed|1 skipped; ui test 4 passed; web test 21 passed; api build 0; web build 0 (dist + PWA files). No fixes needed." }, "notes": "Verification-only task (no code commit; implementedCommit=reviewedCommit=BASE ca82312). Browser/device + Compose checks deferred (D-011)." },
-    "P5-T01": { "title": "Fixture images + expected JSON + contract tests", "plan": "P5", "dependsOn": ["P4-T07"], "status": "done", "packet": "docs/execution/tasks/P5-T01.md", "attempts": 1, "implementedCommit": "72bfdb9", "reviewedCommit": "72bfdb9", "review": "docs/execution/reviews/P5-T01.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: npm test -- modules/vouchers/test/fixture-contracts.test.ts -> 8 tests passed (7 fixtures + count); typecheck exit 0; lint exit 0." }, "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). 7 unique receipts + expected JSON committed; deltas -0.40..+0.80 preserved. Minor: label 'Comm @ ? 4.00 %' kept per plan/fake." },
-    "P5-T02": { "title": "E2E stack (Playwright container profile)", "plan": "P5", "dependsOn": ["P5-T01"], "status": "done", "packet": "docs/execution/tasks/P5-T02.md", "attempts": 1, "implementedCommit": "63dde42", "reviewedCommit": "63dde42", "review": "docs/execution/reviews/P5-T02.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: real container E2E via podman-remote -> 6/6 Playwright tests passed (Postgres+fake-AI API+Vite+Chromium, private net). Playwright --list 6; compose YAML OK; web tests 23 passed; typecheck 0; lint 0; web build 0. Fixes D-040/041/042." }, "notes": "DONE_WITH_CONCERNS: exact 'docker compose --profile e2e' not run (no compose; D-011); equivalent 4-service topology executed with repo-baked image. E2E found+fixed LAN-HTTP crypto.randomUUID and stale-confirm-cache release bugs." },
-    "P5-T03": { "title": "Ops docs, backup/restore, deployment matrix", "plan": "P5", "dependsOn": ["P5-T02"], "status": "done", "packet": "docs/execution/tasks/P5-T03.md", "attempts": 1, "implementedCommit": "48f2c71", "reviewedCommit": "48f2c71", "review": "docs/execution/reviews/P5-T03.md", "verification": { "exitCode": 0, "summary": "Docs-only + .env.example. Real podman-remote verification: pg_dump -Fc (1524 bytes), pg_restore into fresh DB returns seeded row, uploads tar round-trip restores file." }, "notes": "DONE_WITH_CONCERNS: literal docker compose wrappers not run in devbox (D-011); podman-remote equivalents tested. Re-run compose commands on Docker host." },
-    "P5-T04": { "title": "Final CI + README + release verification", "plan": "P5", "dependsOn": ["P5-T03"], "status": "done", "packet": "docs/execution/tasks/P5-T04.md", "attempts": 1, "implementedCommit": "b1698fd", "reviewedCommit": "b1698fd", "review": "docs/execution/reviews/P5-T04.md", "verification": { "exitCode": 0, "summary": "Final CI + README. Adapted full-branch gate: lint 0; typecheck 0; root 56 passed|1 skipped; ui 4; web 23; api+web builds 0; prod images build 0; E2E 6/6 (P5-T02); module disable/enable + data preserved; secrets clean. Final whole-branch review APPROVED_WITH_CONCERNS." }, "notes": "Release-ready pending human approval. Exact docker compose E2E/backup wrappers, manual 390x844 browser smoke, and ARM64 E2E remain host/CI checks (D-011). No merge to main performed." },
-    "P6-T01": { "title": "Backend hardening for concurrent receipts", "plan": "P6", "dependsOn": [], "status": "done", "packet": "docs/execution/tasks/P6-T01.md", "attempts": 1, "implementedCommit": "4c35ab1", "reviewedCommit": "4c35ab1", "review": "docs/execution/reviews/P6-T01.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: config+bulk tests 7 passed; typecheck 0; lint 0. Added SCAN_RATE_LIMIT_PER_MIN (120), RATE_LIMITED envelope, 23505 dedupe race, existingVoucherId on scan duplicate." }, "notes": "DONE: no migration/endpoint. Rate limiter is per-process memory; concurrency test exercises dedupe but cannot force 23505 deterministically." },
-    "P6-T02": { "title": "Progress component + bulk queue primitives", "plan": "P6", "dependsOn": ["P6-T01"], "status": "done", "packet": "docs/execution/tasks/P6-T02.md", "attempts": 1, "implementedCommit": "126ce95", "reviewedCommit": "126ce95", "review": "docs/execution/reviews/P6-T02.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: ui 5 passed; web bulkQueue 7 passed; typecheck 0; lint 0. Added Progress + bulkConfig/bulkQueue." }, "notes": "DONE: pure utilities; 25-item cap, concurrency 2. Client size constant mirrors server upload limit (UX guard only)." },
-    "P6-T03": { "title": "Unified single/bulk scan UI", "plan": "P6", "dependsOn": ["P6-T02"], "status": "done", "packet": "docs/execution/tasks/P6-T03.md", "attempts": 1, "implementedCommit": "fa5d220", "reviewedCommit": "fa5d220", "review": "docs/execution/reviews/P6-T03.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: web 39 passed; typecheck 0; lint 0; web build 0. Unified single/bulk queue with progress/results/retry/duplicates/offline." }, "notes": "DONE_WITH_CONCERNS (D-052): useBlocker dropped (jsdom/undici signal mismatch); beforeunload + keep-open note remain; SPA navigation guard tracked as P6-F7." },
-    "P6-T04": { "title": "E2E, versioning, docs, full verification", "plan": "P6", "dependsOn": ["P6-T03"], "status": "done", "packet": "docs/execution/tasks/P6-T04.md", "attempts": 1, "implementedCommit": "96cb0bd", "reviewedCommit": "96cb0bd", "review": "docs/execution/reviews/P6-T04.md", "verification": { "exitCode": 0, "summary": "D-011 adapter: lint 0; typecheck 0; root 60 passed|1 skipped; ui 5; web 39; api/web builds 0; real Playwright podman-remote 7/7 incl. bulk. VERSION/CHANGELOG/README 1.0.1.0." }, "notes": "DONE: exact docker compose E2E wrapper remains host/CI (D-011). Deploy/push pending human-approved testbox smoke." }
+    "P1-T01": {
+      "title": "Repo skeleton, workspaces, portability files",
+      "plan": "P1",
+      "dependsOn": [],
+      "status": "done",
+      "packet": "docs/execution/tasks/P1-T01.md",
+      "attempts": 1,
+      "implementedCommit": "f893565",
+      "reviewedCommit": "f893565",
+      "review": "docs/execution/reviews/P1-T01.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm install --package-lock-only --no-audit --no-fund exit 0; lockfile created; JSON/TS/YAML parse OK; LF enforced; Compose checks deferred to P1-T10"
+      },
+      "notes": "DONE_WITH_CONCERNS: docker compose unavailable in devbox (D-011); lockfile via npm adapter. Minor: apps/api/build.mjs packages:'external' to revisit at P1-T10."
+    },
+    "P1-T02": {
+      "title": "Container toolchain (dev/test/prod compose, Dockerfiles, env contract)",
+      "plan": "P1",
+      "dependsOn": [
+        "P1-T01"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P1-T02.md",
+      "attempts": 1,
+      "implementedCommit": "537c353",
+      "reviewedCommit": "537c353",
+      "review": "docs/execution/reviews/P1-T02.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 static: devcontainer JSON valid; 3 compose YAML parse; R-04 dev ports static-asserted (DEV_* only, no 8080, 3x !override); test stack publishes no host ports; 9 files verbatim. docker compose config unexecuted (no compose in devbox)."
+      },
+      "notes": "DONE_WITH_CONCERNS: docker compose config merge checks unexecuted (D-011); R-04 verified statically only; must run on Compose v2.24+ host before final signoff."
+    },
+    "P1-T03": {
+      "title": "Shared utilities \u2014 money, dates, errors",
+      "plan": "P1",
+      "dependsOn": [
+        "P1-T02"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P1-T03.md",
+      "attempts": 1,
+      "implementedCommit": "30b9dab",
+      "reviewedCommit": "30b9dab",
+      "review": "docs/execution/reviews/P1-T03.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm ci (cache /tmp) exit 0; TDD red then green; npm test -- packages/shared/test -> 2 files / 8 tests passed; typecheck -w @farmer/shared exit 0; eslint clean."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose test command adapted to host npm (D-011). Minor: dates.ts:18 destructure under noUncheckedIndexedAccess (safe; invariant documented by isValidIsoDate)."
+    },
+    "P1-T04": {
+      "title": "Core config, logger, DB, migration runner + core schema",
+      "plan": "P1",
+      "dependsOn": [
+        "P1-T03"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P1-T04.md",
+      "attempts": 2,
+      "implementedCommit": "8638388",
+      "reviewedCommit": "3146278",
+      "review": "docs/execution/reviews/P1-T04.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm test -- config+migrations -> 4 tests passed (farmer_test DB); npm run lint exit 0; typecheck -w @farmer/core exit 0. Fix cycle 1 (D-012/D-013) applied."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose test command adapted to host npm (D-011). Fix cycle 1 resolved unused test imports + undeclared zod (D-012) and eslint Node globals (D-013)."
+    },
+    "P1-T05": {
+      "title": "Kernel services \u2014 settings, storage, audit, idempotency",
+      "plan": "P1",
+      "dependsOn": [
+        "P1-T04"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P1-T05.md",
+      "attempts": 1,
+      "implementedCommit": "73a94bb",
+      "reviewedCommit": "73a94bb",
+      "review": "docs/execution/reviews/P1-T05.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm test -- services.test.ts -> 3 tests passed (farmer_test DB + tmp storage); npm run lint exit 0; typecheck -w @farmer/core exit 0. D-014/D-015 errata applied."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). D-014 trimmed unused test imports; D-015 prefixed idempotency conflict message with code (packet inconsistency)."
+    },
+    "P1-T06": {
+      "title": "Auth service (optional PIN + signed cookie)",
+      "plan": "P1",
+      "dependsOn": [
+        "P1-T05"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P1-T06.md",
+      "attempts": 1,
+      "implementedCommit": "1014166",
+      "reviewedCommit": "1014166",
+      "review": "docs/execution/reviews/P1-T06.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm test -- auth.test.ts -> 2 tests passed; npm run lint exit 0; typecheck -w @farmer/core exit 0."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor packet-originated notes in backlog (static PIN salt, length guards, extra test coverage)."
+    },
+    "P1-T07": {
+      "title": "Outbox event bus",
+      "plan": "P1",
+      "dependsOn": [
+        "P1-T06"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P1-T07.md",
+      "attempts": 1,
+      "implementedCommit": "4143112",
+      "reviewedCommit": "4143112",
+      "review": "docs/execution/reviews/P1-T07.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm test -- events.test.ts -> 1 test passed (farmer_test DB); npm run lint exit 0; typecheck -w @farmer/core exit 0."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: retry/lifecycle not covered by packet test; processed counter includes failed events."
+    },
+    "P1-T08": {
+      "title": "Module registry/loader",
+      "plan": "P1",
+      "dependsOn": [
+        "P1-T07"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P1-T08.md",
+      "attempts": 1,
+      "implementedCommit": "27112e3",
+      "reviewedCommit": "27112e3",
+      "review": "docs/execution/reviews/P1-T08.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm test -- moduleRegistry.test.ts -> 2 tests passed (stateLookup injected, no DB); npm run lint exit 0; typecheck -w @farmer/core exit 0."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: packet tests don't cover duplicate-id/dependsOn/prefix-regex/handler-registration guards."
+    },
+    "P1-T09": {
+      "title": "HTTP app factory \u2014 core routes, auth gate, errors",
+      "plan": "P1",
+      "dependsOn": [
+        "P1-T08"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P1-T09.md",
+      "attempts": 1,
+      "implementedCommit": "f700c98",
+      "reviewedCommit": "f700c98",
+      "review": "docs/execution/reviews/P1-T09.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm test -- http.test.ts -> 2 tests passed (supertest + farmer_test DB); npm run lint exit 0; typecheck -w @farmer/core exit 0. D-016 eslint override applied."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). D-016 added ^_ ignore for no-unused-vars. Minor: /readyz defers migrations-applied check to boot (packet-verbatim)."
+    },
+    "P1-T10": {
+      "title": "API bootstrap, minimal web shell, production build proof",
+      "plan": "P1",
+      "dependsOn": [
+        "P1-T09"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P1-T10.md",
+      "attempts": 1,
+      "implementedCommit": "7828249",
+      "reviewedCommit": "7828249",
+      "review": "docs/execution/reviews/P1-T10.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: boot test 1/1; full suite 10 files/23 tests; typecheck all workspaces; lint clean; api build -> dist/server.js (workspace inlined, third-party external); web build -> dist/."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose build/checks unexecuted in devbox (D-011); equivalent host-Node checks green. D-017 web tsconfig .tsx + gitignore applied."
+    },
+    "P1-T11": {
+      "title": "Baseline CI + README + final verification",
+      "plan": "P1",
+      "dependsOn": [
+        "P1-T10"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P1-T11.md",
+      "attempts": 1,
+      "implementedCommit": "c0c5f2e",
+      "reviewedCommit": "c0c5f2e",
+      "review": "docs/execution/reviews/P1-T11.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm ci; lint clean; typecheck all workspaces; full suite 10 files/23 tests; api build; web build. docker compose build api web unexecuted (D-011) -> controller gate."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose build unexecuted in devbox (D-011); podman-remote prod builds run at controller Plan 1 gate. Minor README wording nit in backlog."
+    },
+    "P2-T01": {
+      "title": "Module scaffold, schema migration, DB date parser check",
+      "plan": "P2",
+      "dependsOn": [
+        "P1-T11"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P2-T01.md",
+      "attempts": 1,
+      "implementedCommit": "63ec0c6",
+      "reviewedCommit": "63ec0c6",
+      "review": "docs/execution/reviews/P2-T01.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm install exit 0 (lockfile + image-size/multer); migration applied to farmer_test creating 7 tables (agents, extraction_runs, images, suppliers, voucher_deductions, voucher_items, vouchers) then dropped. D-018: moduleRegistry untouched."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011); module registration deferred to P2-T04B (D-018); root typecheck transiently red until P2-T02. Minor: packet DDL NOT NULL DEFAULT '' vs spec nullable text (backlog)."
+    },
+    "P2-T02": {
+      "title": "Contracts + pure domain calculation/validation",
+      "plan": "P2",
+      "dependsOn": [
+        "P2-T01"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P2-T02.md",
+      "attempts": 1,
+      "implementedCommit": "dc3fef8",
+      "reviewedCommit": "dc3fef8",
+      "review": "docs/execution/reviews/P2-T02.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm test -- modules/vouchers/test/domain.test.ts -> 3 tests passed; typecheck -w @farmer/module-vouchers exit 0; lint exit 0."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: signed-schema regex naming, string amount compare, schema-validation coverage gap (backlog)."
+    },
+    "P2-T03": {
+      "title": "Image validation + image service",
+      "plan": "P2",
+      "dependsOn": [
+        "P2-T02"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P2-T03.md",
+      "attempts": 2,
+      "implementedCommit": "c7e6425",
+      "reviewedCommit": "c7e6425",
+      "review": "docs/execution/reviews/P2-T03.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm test -- modules/vouchers/test/images.test.ts -> 1 test passed; typecheck -w @farmer/module-vouchers exit 0; lint exit 0. D-021 test-input erratum applied."
+      },
+      "notes": "DONE_WITH_CONCERNS: first attempt NEEDS_CONTEXT (packet test/source inconsistency); D-021 fixed test input. Compose adapted to host npm (D-011). Minor: jpeg/webp/sha256Hex/too-small/corrupt paths untested by packet test."
+    },
+    "P2-T04A": {
+      "title": "Vouchers repository + service + contracts additions",
+      "plan": "P2",
+      "dependsOn": [
+        "P2-T03"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P2-T04A.md",
+      "attempts": 1,
+      "implementedCommit": "fab00d9",
+      "reviewedCommit": "fab00d9",
+      "review": "docs/execution/reviews/P2-T04A.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: typecheck -w @farmer/module-vouchers exit 0; lint exit 0. No dedicated test (integration test in P2-T04B). D-020/D-022/D-023 errata applied."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011); no test in sub-packet by design. Minor: create-time warnings discarded; scan DUPLICATE_IMAGE lacks details (both P3-T01)."
+    },
+    "P2-T04B": {
+      "title": "Vouchers routes + module manifest + registration + integration test",
+      "plan": "P2",
+      "dependsOn": [
+        "P2-T04A"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P2-T04B.md",
+      "attempts": 1,
+      "implementedCommit": "5845bba",
+      "reviewedCommit": "5845bba",
+      "review": "docs/execution/reviews/P2-T04B.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm test -- domain+images+api -> 13 tests passed (api 9/9); typecheck all workspaces exit 0; lint exit 0; api build exit 0 (module bundled). D-018 registration applied."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: api.test.ts omits explicit not-GRAND_TOTAL_MISMATCH negative assertion (backlog)."
+    },
+    "P3-T01": {
+      "title": "Extraction types, prompt, JSON schema, normalizer, fake provider",
+      "plan": "P3",
+      "dependsOn": [
+        "P2-T04B"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P3-T01.md",
+      "attempts": 1,
+      "implementedCommit": "3cf746d",
+      "reviewedCommit": "3cf746d",
+      "review": "docs/execution/reviews/P3-T01.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm test -- extraction-normalizer.test.ts -> 2 tests passed; typecheck -w @farmer/module-vouchers exit 0; lint exit 0. D-025/D-028 errata applied."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). D-028 prefixed NOT_A_VOUCHER message. Minor: possible duplicate uncertainFields entries (backlog)."
+    },
+    "P3-T02": {
+      "title": "Gemini provider + provider selection",
+      "plan": "P3",
+      "dependsOn": [
+        "P3-T01"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P3-T02.md",
+      "attempts": 1,
+      "implementedCommit": "b98a2bc",
+      "reviewedCommit": "b98a2bc",
+      "review": "docs/execution/reviews/P3-T02.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: unit test 3 passed | 1 skipped (live gated); typecheck -w @farmer/module-vouchers exit 0; lint exit 0. R-02 live smoke PASSED (gemini-helium, real fixture, 4 passed). @google/genai@3.12.0 types verified."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). R-02 live smoke passed with gemini-helium (gemini-3.8-flash transient 503). Minor: unused timeoutMs (verbatim)."
+    },
+    "P3-T03": {
+      "title": "Extraction runs repository + scan orchestrator + route + module wiring",
+      "plan": "P3",
+      "dependsOn": [
+        "P3-T02"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P3-T03.md",
+      "attempts": 1,
+      "implementedCommit": "1e13438",
+      "reviewedCommit": "1e13438",
+      "review": "docs/execution/reviews/P3-T03.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: scan.test.ts 7/7 passed; full vouchers suite 25 passed | 1 skipped (live); typecheck exit 0; lint exit 0; api build exit 0. D-026/D-027 applied."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: packet-mandated unused linkExtractionRunToVoucher; audit-insert error swallow + non-cancelling timeout (backlog)."
+    },
+    "P4-T01": {
+      "title": "packages/ui design tokens + components",
+      "plan": "P4",
+      "dependsOn": [
+        "P3-T03"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P4-T01.md",
+      "attempts": 1,
+      "implementedCommit": "f5642d1",
+      "reviewedCommit": "f5642d1",
+      "review": "docs/execution/reviews/P4-T01.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm run test -w @farmer/ui -> 4 passed; typecheck -w @farmer/ui exit 0; lint exit 0."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: Sheet/ImagePreview lack Escape/focus-trap; RR v6 future-flag warnings."
+    },
+    "P4-T02": {
+      "title": "Web deps, API client, PWA, module registry",
+      "plan": "P4",
+      "dependsOn": [
+        "P4-T01"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P4-T02.md",
+      "attempts": 1,
+      "implementedCommit": "994c1d4",
+      "reviewedCommit": "994c1d4",
+      "review": "docs/execution/reviews/P4-T02.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm run test -w @farmer/web -> 5 tests passed; typecheck exit 0; lint exit 0; build -w @farmer/web exit 0 (manifest/sw/icon in dist)."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Empty registry (D-030); vite aliases (D-035). Minor: nav test misses sort branch."
+    },
+    "P4-T03": {
+      "title": "Auth gate, layout, connectivity state",
+      "plan": "P4",
+      "dependsOn": [
+        "P4-T02"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P4-T03.md",
+      "attempts": 2,
+      "implementedCommit": "af050de",
+      "reviewedCommit": "43c6a55",
+      "review": "docs/execution/reviews/P4-T03.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm run test -w @farmer/web -> 6 tests passed; typecheck exit 0; lint exit 0. Fix cycle 1 (D-036) removed BodyInit casts."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Fix cycle 1 applied D-036 (apiRequest body type)."
+    },
+    "P4-T04": {
+      "title": "Dashboard",
+      "plan": "P4",
+      "dependsOn": [
+        "P4-T03"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P4-T04.md",
+      "attempts": 1,
+      "implementedCommit": "e0fd8a2",
+      "reviewedCommit": "e0fd8a2",
+      "review": "docs/execution/reviews/P4-T04.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm run test -w @farmer/web -> 7 tests passed (Dashboard 1/1); typecheck exit 0; lint exit 0."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: drafts query loading/error, Custom resync, implicit-any body (backlog)."
+    },
+    "P4-T05A": {
+      "title": "Image prep, VoucherForm, fields, warnings, typed API layer",
+      "plan": "P4",
+      "dependsOn": [
+        "P4-T04"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P4-T05A.md",
+      "attempts": 1,
+      "implementedCommit": "5bf8f46",
+      "reviewedCommit": "5bf8f46",
+      "review": "docs/execution/reviews/P4-T05A.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm run test -w @farmer/web -> 13 tests passed (VoucherForm 6/6); typecheck exit 0; lint exit 0."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: uploadImage drops error.code; duplicate banner plain text; void register workaround."
+    },
+    "P4-T05B": {
+      "title": "CapturePage (scan/manual/fallback)",
+      "plan": "P4",
+      "dependsOn": [
+        "P4-T05A"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P4-T05B.md",
+      "attempts": 1,
+      "implementedCommit": "d2b8faf",
+      "reviewedCommit": "d2b8faf",
+      "review": "docs/execution/reviews/P4-T05B.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm run test -w @farmer/web -> 16 tests passed; typecheck exit 0; lint exit 0."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: manual-fallback upload not offline-gated; synthetic ApiError; fallback test doesn't click through."
+    },
+    "P4-T06A": {
+      "title": "Voucher list + detail",
+      "plan": "P4",
+      "dependsOn": [
+        "P4-T05B"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P4-T06A.md",
+      "attempts": 1,
+      "implementedCommit": "c5a6190",
+      "reviewedCommit": "c5a6190",
+      "review": "docs/execution/reviews/P4-T06A.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm run test -w @farmer/web -> 18 tests passed (List 1/1, Detail 1/1); typecheck exit 0; lint exit 0."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: delete no cache invalidate; lookup/settings loading/error; supplier filter test; raw qty; duplicated StatusBadge."
+    },
+    "P4-T06B": {
+      "title": "Settings, edit page, module frontend manifest, AppShell/router",
+      "plan": "P4",
+      "dependsOn": [
+        "P4-T06A"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P4-T06B.md",
+      "attempts": 2,
+      "implementedCommit": "0532719",
+      "reviewedCommit": "37e0469",
+      "review": "docs/execution/reviews/P4-T06B.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm run test -w @farmer/web -> 21 tests passed; typecheck exit 0; lint exit 0; build -w @farmer/web exit 0. Fix cycle 1 (D-037) aligned alias to index.tsx."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Fix cycle 1 applied D-037. Minor: settings modules empty-state; edit settings loading/error; unused App.tsx."
+    },
+    "P4-T07": {
+      "title": "End-to-end compile verification",
+      "plan": "P4",
+      "dependsOn": [
+        "P4-T06B"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P4-T07.md",
+      "attempts": 1,
+      "implementedCommit": "ca82312",
+      "reviewedCommit": "ca82312",
+      "review": "docs/execution/reviews/P4-T07.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: lint 0; typecheck 0 (6 workspaces); root test 48 passed|1 skipped; ui test 4 passed; web test 21 passed; api build 0; web build 0 (dist + PWA files). No fixes needed."
+      },
+      "notes": "Verification-only task (no code commit; implementedCommit=reviewedCommit=BASE ca82312). Browser/device + Compose checks deferred (D-011)."
+    },
+    "P5-T01": {
+      "title": "Fixture images + expected JSON + contract tests",
+      "plan": "P5",
+      "dependsOn": [
+        "P4-T07"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P5-T01.md",
+      "attempts": 1,
+      "implementedCommit": "72bfdb9",
+      "reviewedCommit": "72bfdb9",
+      "review": "docs/execution/reviews/P5-T01.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: npm test -- modules/vouchers/test/fixture-contracts.test.ts -> 8 tests passed (7 fixtures + count); typecheck exit 0; lint exit 0."
+      },
+      "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). 7 unique receipts + expected JSON committed; deltas -0.40..+0.80 preserved. Minor: label 'Comm @ ? 4.00 %' kept per plan/fake."
+    },
+    "P5-T02": {
+      "title": "E2E stack (Playwright container profile)",
+      "plan": "P5",
+      "dependsOn": [
+        "P5-T01"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P5-T02.md",
+      "attempts": 1,
+      "implementedCommit": "63dde42",
+      "reviewedCommit": "63dde42",
+      "review": "docs/execution/reviews/P5-T02.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: real container E2E via podman-remote -> 6/6 Playwright tests passed (Postgres+fake-AI API+Vite+Chromium, private net). Playwright --list 6; compose YAML OK; web tests 23 passed; typecheck 0; lint 0; web build 0. Fixes D-040/041/042."
+      },
+      "notes": "DONE_WITH_CONCERNS: exact 'docker compose --profile e2e' not run (no compose; D-011); equivalent 4-service topology executed with repo-baked image. E2E found+fixed LAN-HTTP crypto.randomUUID and stale-confirm-cache release bugs."
+    },
+    "P5-T03": {
+      "title": "Ops docs, backup/restore, deployment matrix",
+      "plan": "P5",
+      "dependsOn": [
+        "P5-T02"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P5-T03.md",
+      "attempts": 1,
+      "implementedCommit": "48f2c71",
+      "reviewedCommit": "48f2c71",
+      "review": "docs/execution/reviews/P5-T03.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "Docs-only + .env.example. Real podman-remote verification: pg_dump -Fc (1524 bytes), pg_restore into fresh DB returns seeded row, uploads tar round-trip restores file."
+      },
+      "notes": "DONE_WITH_CONCERNS: literal docker compose wrappers not run in devbox (D-011); podman-remote equivalents tested. Re-run compose commands on Docker host."
+    },
+    "P5-T04": {
+      "title": "Final CI + README + release verification",
+      "plan": "P5",
+      "dependsOn": [
+        "P5-T03"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P5-T04.md",
+      "attempts": 1,
+      "implementedCommit": "b1698fd",
+      "reviewedCommit": "b1698fd",
+      "review": "docs/execution/reviews/P5-T04.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "Final CI + README. Adapted full-branch gate: lint 0; typecheck 0; root 56 passed|1 skipped; ui 4; web 23; api+web builds 0; prod images build 0; E2E 6/6 (P5-T02); module disable/enable + data preserved; secrets clean. Final whole-branch review APPROVED_WITH_CONCERNS."
+      },
+      "notes": "Release-ready pending human approval. Exact docker compose E2E/backup wrappers, manual 390x844 browser smoke, and ARM64 E2E remain host/CI checks (D-011). No merge to main performed."
+    },
+    "P6-T01": {
+      "title": "Backend hardening for concurrent receipts",
+      "plan": "P6",
+      "dependsOn": [],
+      "status": "done",
+      "packet": "docs/execution/tasks/P6-T01.md",
+      "attempts": 1,
+      "implementedCommit": "4c35ab1",
+      "reviewedCommit": "4c35ab1",
+      "review": "docs/execution/reviews/P6-T01.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: config+bulk tests 7 passed; typecheck 0; lint 0. Added SCAN_RATE_LIMIT_PER_MIN (120), RATE_LIMITED envelope, 23505 dedupe race, existingVoucherId on scan duplicate."
+      },
+      "notes": "DONE: no migration/endpoint. Rate limiter is per-process memory; concurrency test exercises dedupe but cannot force 23505 deterministically."
+    },
+    "P6-T02": {
+      "title": "Progress component + bulk queue primitives",
+      "plan": "P6",
+      "dependsOn": [
+        "P6-T01"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P6-T02.md",
+      "attempts": 1,
+      "implementedCommit": "126ce95",
+      "reviewedCommit": "126ce95",
+      "review": "docs/execution/reviews/P6-T02.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: ui 5 passed; web bulkQueue 7 passed; typecheck 0; lint 0. Added Progress + bulkConfig/bulkQueue."
+      },
+      "notes": "DONE: pure utilities; 25-item cap, concurrency 2. Client size constant mirrors server upload limit (UX guard only)."
+    },
+    "P6-T03": {
+      "title": "Unified single/bulk scan UI",
+      "plan": "P6",
+      "dependsOn": [
+        "P6-T02"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P6-T03.md",
+      "attempts": 1,
+      "implementedCommit": "fa5d220",
+      "reviewedCommit": "fa5d220",
+      "review": "docs/execution/reviews/P6-T03.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: web 39 passed; typecheck 0; lint 0; web build 0. Unified single/bulk queue with progress/results/retry/duplicates/offline."
+      },
+      "notes": "DONE_WITH_CONCERNS (D-052): useBlocker dropped (jsdom/undici signal mismatch); beforeunload + keep-open note remain; SPA navigation guard tracked as P6-F7."
+    },
+    "P6-T04": {
+      "title": "E2E, versioning, docs, full verification",
+      "plan": "P6",
+      "dependsOn": [
+        "P6-T03"
+      ],
+      "status": "done",
+      "packet": "docs/execution/tasks/P6-T04.md",
+      "attempts": 1,
+      "implementedCommit": "96cb0bd",
+      "reviewedCommit": "96cb0bd",
+      "review": "docs/execution/reviews/P6-T04.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: lint 0; typecheck 0; root 60 passed|1 skipped; ui 5; web 39; api/web builds 0; real Playwright podman-remote 7/7 incl. bulk. VERSION/CHANGELOG/README 1.0.1.0."
+      },
+      "notes": "DONE: deployed image v1.0.1.0-b277406 to testbox (health/ready 200; real Gemini single 214 + concurrent bulk 181/154/202, cleaned up; logs clean). Exact compose/setup wrappers remain host checks (D-011). Push pending."
+    }
   }
 }
