@@ -321,3 +321,13 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - Visual direction: refine the existing farmer-green tokens (type scale, weights, elevation, subtle surfaces, chip tones) to a clean, minimal, high-whitespace layout; no palette replacement.
 - Addendum: `docs/superpowers/specs/2026-12-26-unlabeled-deductions-ui-addendum.md`; requirements resolution R-07.
 - Impact: API `VoucherDetailDto.warnings` no longer includes `UNLABELED_DEDUCTION`; domain/scan/api tests updated; unlabeled rows remain stored/edited normally. UI-only redesign otherwise; no schema/security change. Version docs → 1.0.2.5.
+
+## D-059 — v1.0.2.6 remove cross-date duplicate warning, supplier-scoped uniqueness, ledger UI (2026-12-26, accepted)
+- Context: On existing vouchers users still saw `UNLABELED_DEDUCTION` because the testbox runs v1.0.2.4 (warnings are computed per read, so deploying v1.0.2.5 clears it). They also saw `POSSIBLE_DUPLICATE_VOUCHER` ("Voucher number found on N other date(s)"): agents legitimately reuse voucher numbers across auction days, so correlating numbers across dates is noise. The vouchers-list/detail/Items/Deductions/Totals still use stacked bordered cards that consume mobile space.
+- Decision (normative): iteration **v1.0.2.6**.
+  - Remove `POSSIBLE_DUPLICATE_VOUCHER` from the warning vocabulary and delete `findPossibleDuplicates`/`dupWarnings`; no cross-date correlation.
+  - Duplicate identity is **supplier + voucher_no + voucher_date**, not agent-based. Same supplier/number/date on an active voucher stays `409 DUPLICATE_VOUCHER`; the same number may be issued to different suppliers on the same date (e.g. ~100 vouchers for ~100 suppliers on one auction day).
+  - Detail and review/edit present Items, Deductions, Totals as a flat ledger (hairline sections, no boxes); totals become a compact grid.
+- Migration: `modules/vouchers/migrations/m_vouchers_0002_supplier_unique.sql` replaces `vouchers_active_unique_uidx` with `(supplier_id, voucher_no, voucher_date)` where not deleted.
+- Addendum: `docs/superpowers/specs/2026-12-26-supplier-uniqueness-ledger-addendum.md`.
+- Impact: `WarningCode` no longer includes `POSSIBLE_DUPLICATE_VOUCHER`; `DUPLICATE_VOUCHER` matching changes; one forward-only migration (may fail boot if existing supplier/number/date collisions exist). UI-only layout otherwise.
