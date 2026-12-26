@@ -1,0 +1,67 @@
+# Deployment Adaptation Matrix
+
+The app is a LAN-first, single-owner Docker Compose deployment. The host contract is
+**Docker Engine/Desktop + Compose v2.24+ + git** only; no host Node/npm/Postgres/browsers.
+All core commands run from the repo root via `docker compose`.
+
+## 1. Supported targets
+
+| Target | Status | Notes |
+|---|---|---|
+| Laptop / desktop, Docker Desktop (Windows WSL2, macOS) | Supported | Enable WSL2 integration; use Docker Desktop's compose v2.24+. Bind-mount backups path from a WSL path. |
+| Linux mini-PC / VPS, Docker Engine + Compose v2.24+ | Supported | Primary target. Bind `APP_PORT` to LAN/private interface; put behind an external TLS reverse proxy for off-LAN. |
+| ARM64 host (e.g. Raspberry Pi 5, ARM VPS) | Supported for app | Official base images are multi-arch. **Playwright E2E image is amd64-only** — run E2E in CI or with amd64 emulation; do not block app deployment on local E2E. |
+| Hosted managed Postgres | Supported via `DATABASE_URL` override | Override the `db` service / point `DATABASE_URL` at the managed instance. You own migrations (run at API boot), backups, and TLS. Keep schema `farmer_test`-free. |
+| Kubernetes / multi-node orchestration | Out of scope (v1) | Single-owner scale; no external queue/worker. |
+| Public internet exposure | Not supported directly | LAN/private only. For off-LAN, place behind a TLS reverse proxy with authentication **and** enable `APP_PIN` + `SESSION_SECRET`. |
+
+## 2. Ports and network
+
+- Only the web port is published: `APP_PORT` (default `8080`) → nginx:80.
+- Dev overrides publish `DEV_WEB_PORT` (5173), `DEV_API_PORT` (3000), `DEV_DB_PORT` (5432) via Compose `!override` (requires v2.24+). Do not use dev overrides in production.
+- The test stack publishes **no** host ports except the optional `E2E_WEB_PORT` (4173) for the E2E profile.
+- Never expose `8080` directly to the public internet without TLS + PIN.
+
+## 3. Configuration (`.env`)
+
+Copy `.env.example` → `.env` and edit (never commit `.env`):
+
+- `POSTGRES_USER`, `POSTGRES_PASSWORD` (strong unique), `POSTGRES_DB`.
+- `APP_PORT`, `APP_TIMEZONE` (default `Asia/Kolkata`), `ROUNDING_TOLERANCE_PAISE` (default `100`).
+- `ENABLED_MODULES=vouchers` (empty disables the module; data is preserved and it reappears when re-enabled).
+- Auth: if `APP_PIN` is set, `SESSION_SECRET` must be a random value ≥32 chars; if no PIN, leave both empty (LAN trust mode).
+- AI: `AI_PROVIDER=gemini` + `GEMINI_API_KEY` + verified `GEMINI_MODEL`; or `AI_PROVIDER=disabled` for manual-only. Verify the current model name in Google's docs before setting `GEMINI_MODEL`.
+- Uploads: `UPLOAD_MAX_BYTES` (default 10 MiB); nginx allows 12 MiB request bodies.
+
+## 4. Updates and rollback
+
+1. Back up DB + uploads (see `backup-restore.md`).
+2. `git pull` on `main` (release branch), then `docker compose up -d --build`.
+3. Verify: `docker compose ps` (db/api healthy, web running) and
+   `curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/readyz"` → `{"status":"ready"}`.
+4. Rollback: check out the prior commit/tag and `docker compose up -d --build`. Migrations
+   are forward-only; restore the matching DB backup if a schema change must be undone.
+
+## 5. Persistence
+
+- `pgdata` volume holds Postgres data; `uploads` volume holds receipt images.
+- Both survive `docker compose up -d --build` and container recreation.
+- `docker compose down` keeps volumes; `down -v` deletes them — **destructive, requires
+  explicit human approval**.
+
+## 6. Security posture
+
+- Secrets are env-only; `.env` is gitignored; logs redact auth/cookies/keys.
+- Helmet, JSON body limit, upload sniff/dimension validation, parameterized SQL, path-safe
+  storage keys, login/scan rate limits, `trust proxy=1` behind nginx.
+- Optional single-owner PIN (scrypt, constant-time compare, HMAC HttpOnly SameSite=Lax
+  cookie, 30-day expiry). No multi-user/RBAC in v1.
+- The app is served to phones over LAN HTTP; client idempotency keys fall back to
+  `crypto.getRandomValues` when `crypto.randomUUID` is unavailable (insecure context).
+
+## 7. Future storage / module swap
+
+- File storage is a kernel `Storage` interface (local volume `UPLOAD_DIR`). Swapping to
+  S3-compatible storage is an implementation of that interface; no app/module changes.
+- Future ERP modules (ledger, expenses, templates, exports, payments) plug in via the
+  kernel/module contract; see `module-authoring.md`. These are deferred (ER-03), not v1.
