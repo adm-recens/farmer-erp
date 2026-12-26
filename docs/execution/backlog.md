@@ -40,3 +40,4 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 
 ## Closed / Duplicate / Won't do
 - (none yet)
+- [ ] P5-T01-M1 — fixture deduction label `Comm @ ? 4.00 %` differs from spec prose `Comm @ 4.00 %` (kept verbatim from plan/fake; labels unasserted). (added 2026-12-26, task P5-T01)
