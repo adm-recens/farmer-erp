@@ -70,3 +70,8 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - Do not claim `docker compose` was executed when it was not. Record unexecuted Compose checks exactly as concerns in reports/journals/final gate.
 - Decision (secrets): Secrets stay env-only; never in prompts, reports, logs, state, or commits.
 - Impact: Plan 1 verification evidence uses the adapter above; portable Docker deliverables are still authored/validated by build/config where possible. Compose-only checks that cannot run in devbox are reported as explicit concerns, not silently skipped.
+
+## D-012 — P1-T04 erratum: trim unused test imports + declare `zod` in @farmer/core (2026-12-26, accepted)
+- Context: P1-T04 review (CHANGES_REQUIRED) found two Important issues originating in the packet/plan text, not implementer error: (1) `packages/core/test/migrations.test.ts` imports `beforeEach`, `afterAll`, and `path` but never uses them, failing `@typescript-eslint/no-unused-vars` and the repo lint gate; (2) `packages/core/src/config.ts` imports `zod` directly while `@farmer/core/package.json` does not declare it, resolving only via npm workspace hoisting (portability risk).
+- Decision: Erratum to P1-T04 (non-normative, no behavior/contract change): (a) remove the unused imports from `packages/core/test/migrations.test.ts` (keep all test assertions intact); (b) add `"zod": "^3.24.2"` to `@farmer/core` dependencies and regenerate `package-lock.json`. Authorize the fixer to edit `packages/core/package.json` and the root lockfile for this task only.
+- Impact: lint gate passes; core declares its direct dependency; tests/behavior unchanged. No spec addendum required (dependency/lint hygiene only).
