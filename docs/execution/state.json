@@ -693,7 +693,7 @@
         "exitCode": 0,
         "summary": "D-011 adapter: lint 0; typecheck 0; root 60 passed|1 skipped; ui 5; web 39; api/web builds 0; real Playwright podman-remote 7/7 incl. bulk. VERSION/CHANGELOG/README 1.0.1.0."
       },
-      "notes": "DONE: deployed image v1.0.1.0-b277406 to testbox (health/ready 200; real Gemini single 214 + concurrent bulk 181/154/202, cleaned up; logs clean). Exact compose/setup wrappers remain host checks (D-011). Push pending."
+      "notes": "DONE: deployed image v1.0.1.0-b277406 to testbox (health/ready 200; real Gemini single 214 + concurrent bulk 181/154/202, cleaned up; logs clean). Push attempted but blocked: no SSH key in devbox (TB-04); no merge/tag pushed."
     }
   }
 }
