@@ -65,13 +65,6 @@ function RangeControls({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
       <div role="group" aria-label="Summary range" style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
         <Button
-          variant={range === 'all' ? 'primary' : 'secondary'}
-          aria-pressed={range === 'all'}
-          onClick={onAll}
-        >
-          All time
-        </Button>
-        <Button
           variant={range === 'today' ? 'primary' : 'secondary'}
           aria-pressed={range === 'today'}
           onClick={onToday}
@@ -91,6 +84,13 @@ function RangeControls({
           onClick={onCustom}
         >
           Custom
+        </Button>
+        <Button
+          variant={range === 'all' ? 'primary' : 'secondary'}
+          aria-pressed={range === 'all'}
+          onClick={onAll}
+        >
+          All time
         </Button>
       </div>
       {range === 'custom' ? (
@@ -121,9 +121,10 @@ function RangeControls({
 export function DashboardPage() {
   const navigate = useNavigate();
   const initial = monthRangeIso();
-  const [range, setRange] = useState<RangeMode>('all');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const today = todayIso();
+  const [range, setRange] = useState<RangeMode>('today');
+  const [from, setFrom] = useState(today);
+  const [to, setTo] = useState(today);
   const [customFrom, setCustomFrom] = useState(initial.from);
   const [customTo, setCustomTo] = useState(initial.to);
 
@@ -215,7 +216,15 @@ export function DashboardPage() {
 
         {data.voucherCount === 0 ? (
           <EmptyState
-            title={range === 'all' ? 'No vouchers yet' : 'No vouchers in this range'}
+            title={
+              range === 'today'
+                ? 'No vouchers today'
+                : range === 'month'
+                  ? 'No vouchers this month'
+                  : range === 'all'
+                    ? 'No vouchers yet'
+                    : 'No vouchers in this range'
+            }
             action={<Link to="/capture">Scan voucher</Link>}
           />
         ) : (

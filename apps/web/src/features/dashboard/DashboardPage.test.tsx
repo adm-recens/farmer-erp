@@ -101,29 +101,26 @@ describe('DashboardPage', () => {
       </QueryClientProvider>,
     );
 
-    // default is All time (no date filters)
-    await waitFor(() =>
-      expect(urls.some((u) => u.endsWith('/v1/vouchers/summary'))).toBe(true),
-    );
-    expect(screen.getByRole('button', { name: 'Scan voucher' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'All time' })).toBeInTheDocument();
-    expect(screen.getByText('All time', { selector: 'strong' })).toBeInTheDocument();
-
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Today' }));
     const today = new Date().toISOString().slice(0, 10);
+    // default is Today
     await waitFor(() =>
       expect(urls.some((u) => u.includes(`summary?from=${today}&to=${today}`))).toBe(true),
     );
-    expect(await screen.findByText(/No vouchers in this range/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Scan voucher' })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('button', { name: /^(Today|This month|Custom|All time)$/ }),
+    ).toHaveLength(4);
     expect(screen.getByText(/Today ·/)).toBeInTheDocument();
+    expect(await screen.findByText(/No vouchers today/i)).toBeInTheDocument();
 
+    const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'This month' }));
     const month = monthRangeIso();
     await waitFor(() =>
       expect(urls.some((u) => u.includes(`summary?from=${month.from}&to=${month.to}`))).toBe(true),
     );
     expect(screen.getByText(/This month ·/)).toBeInTheDocument();
+    expect(await screen.findByText(/No vouchers this month/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Custom' }));
     fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2024-04-01' } });
@@ -134,8 +131,10 @@ describe('DashboardPage', () => {
       ).toBe(true),
     );
     expect(screen.getByText(/Custom · 01\/04\/2024 – 30\/04\/2024/)).toBeInTheDocument();
+    expect(await screen.findByText(/No vouchers in this range/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'All time' }));
     expect(screen.getByText('All time', { selector: 'strong' })).toBeInTheDocument();
+    expect(await screen.findByText(/No vouchers yet/i)).toBeInTheDocument();
   });
 });
