@@ -3,6 +3,20 @@
 All notable changes to this project are recorded here. Product versions use
 `MAJOR.MINOR.PATCH.BUILD` (see `VERSION`).
 
+## [1.0.2.7] — 2026-12-26
+
+### Fixed
+- Review/Edit fields no longer overlap: grid cells and `Field` use `min-width: 0` with box-sizing,
+  so long agent names/addresses/phones stay inside their columns.
+
+### Changed
+- Reviewer workspace: the original receipt is always available — a persistent side panel on wide
+  screens and a prominent, larger top card on phones (tap/hover to zoom).
+- Compact reviewer editors: supplier-first grouping, label-full-width deductions with Rate/Amount
+  side by side, elevated sticky Save/Confirm with an unsaved-changes hint.
+- Consistency pass: Dashboard uses a segmented range control, flat summary grid, flat draft notice
+  and list-style mobile rows; Settings and Capture use flat sections and segmented controls.
+
 ## [1.0.2.6] — 2026-12-26
 
 ### Changed
