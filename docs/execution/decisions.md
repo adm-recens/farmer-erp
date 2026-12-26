@@ -231,3 +231,12 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: E2E showed the detail page displaying `draft` right after Confirm because `VoucherEditPage` navigated using the stale cached `['voucher', id]` query (staleTime 15s) and never invalidated it (or `['vouchers']`/summary).
 - Decision: Harden `VoucherEditPage.handleSubmit` to await `invalidateQueries(['voucher', id])` and invalidate `['vouchers']` before navigating (also keeps list/summary fresh). Minimal app fix authorized within Plan 5 hardening.
 - Impact: confirmed status/details appear immediately; no API change.
+
+## D-043 — Testbox single-port packaging (post-release) (2026-12-26, accepted)
+- Context: The labpc testbox (`setup-testbox.sh` + `testbox/compose.yaml`) runs one image/container exposing one port, injects `DATABASE_URL`, and polls `TESTBOX_HEALTH_PATH=/healthz`. v1 prod separates nginx (web) and api; the devbox has no host `podman`/`podman-compose`, so `setup-testbox.sh` cannot run here directly (podman-remote only).
+- Decision: Add an additive testbox artifact, leaving the v1 prod contract untouched (`docker-compose.yml`, `Dockerfile.api`, `Dockerfile.web`, `apps/api/src/server.ts` unchanged):
+  - `apps/api/src/server-single-port.ts`: builds the same kernel context (migrations at boot), serves the built web SPA from `WEB_DIST_DIR` and delegates `/api/*` + `/readyz` to the existing app; outer `/healthz` returns 2xx only when DB + storage are ready; listens on `0.0.0.0:${PORT:-3000}`; non-root runtime.
+  - `Dockerfile.testbox`: multi-stage build of api + web; runtime copies bundled server, migrations, modules, and web dist; runs `node dist/server-single-port.js` as `node`.
+  - `apps/api/build.mjs`: optional `BUILD_ENTRY`/`BUILD_OUTFILE` env (defaults unchanged) to emit `dist/server-single-port.js`.
+  - Deploy via podman-remote equivalents (build, push to loopback `localhost:5000`, pull, run on `labpc-net` with `0.0.0.0:8080->3000`); non-secret env in gitignored `testbox/app.env`, test DB creds stay in gitignored `testbox/.env`.
+- Impact: testbox can run the app same-origin on one port; v1 prod images/compose behavior unchanged. Registry remains loopback-only.
