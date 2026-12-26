@@ -810,28 +810,41 @@ export function Section({
   action,
   ariaLabel,
   testId,
+  flat = false,
   children,
 }: {
   title?: string;
   action?: ReactNode;
   ariaLabel?: string;
   testId?: string;
+  flat?: boolean;
   children: ReactNode;
 }) {
   return (
     <section
       aria-label={ariaLabel ?? title}
       data-testid={testId}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--space-3)',
-        padding: 'var(--space-4)',
-        border: '1px solid var(--color-border)',
-        borderRadius: 'var(--radius-lg)',
-        background: 'var(--color-surface)',
-        boxShadow: 'var(--shadow-sm)',
-      }}
+      data-flat={flat ? 'true' : undefined}
+      style={
+        flat
+          ? {
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-3)',
+              paddingTop: 'var(--space-3)',
+              borderTop: '1px solid var(--color-border)',
+            }
+          : {
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-3)',
+              padding: 'var(--space-4)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 'var(--radius-lg)',
+              background: 'var(--color-surface)',
+              boxShadow: 'var(--shadow-sm)',
+            }
+      }
     >
       {title || action ? (
         <div

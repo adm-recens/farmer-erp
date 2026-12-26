@@ -105,6 +105,13 @@ describe('@farmer/ui components', () => {
     expect(screen.getByText('1,000.00')).toBeInTheDocument();
   });
 
+  it('Section flat renders a hairline ledger section', () => {
+    render(<Section title="Items" flat><span>3 rows</span></Section>);
+    const region = screen.getByRole('region', { name: 'Items' });
+    expect(region).toHaveAttribute('data-flat', 'true');
+    expect(region).toHaveTextContent('3 rows');
+  });
+
   it('SegmentedControl marks the active option and calls onChange', () => {
     const changes: string[] = [];
     render(

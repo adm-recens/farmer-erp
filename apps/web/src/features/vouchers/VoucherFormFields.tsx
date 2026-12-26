@@ -63,7 +63,7 @@ export function HeaderFields({
   errors: FieldErrors<VoucherFormValues>;
 }) {
   return (
-    <Section ariaLabel="Voucher header">
+    <Section ariaLabel="Voucher header" flat>
       <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }} aria-label="Supplier (primary)">
         <h2 style={sectionLabelStyle}>Supplier</h2>
         <Field label="Supplier Name" htmlFor="supplierName" error={errors.supplierName?.message}>
@@ -128,7 +128,7 @@ export function ItemsEditor({
   const items = watch('items');
 
   return (
-    <Section title="Items" ariaLabel="Items">
+    <Section title="Items" ariaLabel="Items" flat>
       {fields.map((field, index) => {
         const row = items[index] ?? { qty: '', price: '' };
         return (
@@ -206,7 +206,7 @@ export function DeductionsEditor({
   remove: (index: number) => void;
 }) {
   return (
-    <Section title="Deductions" ariaLabel="Deductions">
+    <Section title="Deductions" ariaLabel="Deductions" flat>
       {fields.length === 0 ? (
         <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' }}>
           No deductions on this receipt.
@@ -288,7 +288,7 @@ export function TotalsPanel({
 }) {
   return (
     <div data-mismatch={mismatch}>
-      <Section title="Totals" ariaLabel="Totals">
+      <Section title="Totals" ariaLabel="Totals" flat>
         <StatRow label="Gross total" value={gross} testId="gross-total" />
         <StatRow label="Deductions" value={deductionsTotal} testId="deductions-total" />
         <StatRow label="Computed net" value={computed} testId="net-total" />

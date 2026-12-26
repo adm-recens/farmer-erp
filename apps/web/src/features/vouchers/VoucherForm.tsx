@@ -181,7 +181,7 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
       ) : null}
 
       {imageUrl ? (
-        <Section title="Original receipt" ariaLabel="Original receipt">
+        <Section title="Original receipt" ariaLabel="Original receipt" flat>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
             <ImagePreview src={imageUrl} alt="Voucher receipt" />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>

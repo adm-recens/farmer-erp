@@ -11,7 +11,6 @@ import {
   Money,
   Section,
   Skeleton,
-  StatRow,
   StatusChip,
   useToast,
 } from '@farmer/ui';
@@ -122,8 +121,6 @@ export function VoucherDetailPage(): JSX.Element {
           display: 'flex',
           flexDirection: 'column',
           gap: 'var(--space-3)',
-          paddingBottom: 'var(--space-3)',
-          borderBottom: '1px solid var(--color-border)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-4)' }}>
@@ -202,7 +199,7 @@ export function VoucherDetailPage(): JSX.Element {
 
       <VoucherWarnings warnings={voucher.warnings} />
 
-      <Section title="Items" ariaLabel="Items">
+      <Section title="Items" ariaLabel="Items" flat>
         <table style={tableStyle}>
           <thead>
             <tr style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)', textTransform: 'uppercase' }}>
@@ -225,7 +222,7 @@ export function VoucherDetailPage(): JSX.Element {
         </table>
       </Section>
 
-      <Section title="Deductions" ariaLabel="Deductions">
+      <Section title="Deductions" ariaLabel="Deductions" flat>
         {voucher.deductions.length === 0 ? (
           <p style={{ margin: 0, color: 'var(--color-muted)' }}>No deductions</p>
         ) : (
@@ -254,18 +251,41 @@ export function VoucherDetailPage(): JSX.Element {
         )}
       </Section>
 
-      <Section title="Totals" ariaLabel="Totals">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-          <StatRow label="Gross" value={formatInr(voucher.grossTotal)} />
-          <StatRow label="Deductions" value={formatInr(voucher.deductionsTotal)} />
-          <StatRow label="Computed" value={formatInr(voucher.computedGrandTotal)} />
-          <StatRow label="Grand total" value={formatInr(voucher.grandTotal)} />
-          <StatRow label="Delta" value={formatInr(voucher.roundingDelta)} highlight={deltaBeyondTolerance} />
+      <Section title="Totals" ariaLabel="Totals" flat>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+            gap: 'var(--space-3)',
+          }}
+        >
+          {[
+            { label: 'Gross', value: formatInr(voucher.grossTotal) },
+            { label: 'Deductions', value: formatInr(voucher.deductionsTotal) },
+            { label: 'Computed', value: formatInr(voucher.computedGrandTotal) },
+            { label: 'Grand total', value: formatInr(voucher.grandTotal) },
+            { label: 'Delta', value: formatInr(voucher.roundingDelta), highlight: deltaBeyondTolerance },
+          ].map((cell) => (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+              <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}>{cell.label}</span>
+              <span
+                className="tnum"
+                style={{
+                  fontSize: 'var(--font-size-md)',
+                  fontWeight: 'var(--font-weight-semibold)',
+                  overflowWrap: 'anywhere',
+                  color: cell.highlight ? 'var(--color-danger)' : 'var(--color-text)',
+                }}
+              >
+                {cell.value}
+              </span>
+            </div>
+          ))}
         </div>
       </Section>
 
       {voucher.image ? (
-        <Section title="Original receipt" ariaLabel="Original receipt" action={<span style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}>Hover or tap to enlarge</span>}>
+        <Section title="Original receipt" ariaLabel="Original receipt" flat action={<span style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}>Hover or tap to enlarge</span>}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
             <ImagePreview src={voucher.image.url} alt={`Voucher ${voucher.voucherNo}`} />
             <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' }}>
@@ -276,7 +296,7 @@ export function VoucherDetailPage(): JSX.Element {
       ) : null}
 
       {voucher.notes ? (
-        <Section title="Notes" ariaLabel="Notes">
+        <Section title="Notes" ariaLabel="Notes" flat>
           <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{voucher.notes}</p>
         </Section>
       ) : null}
