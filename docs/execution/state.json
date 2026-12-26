@@ -16,7 +16,7 @@
     "P10": "docs/superpowers/plans/2026-12-26-10-vouchers-ux-refresh.md",
     "P11": "docs/superpowers/plans/2026-12-26-11-supplier-uniqueness-ledger.md"
   },
-  "currentTask": "P11-T02",
+  "currentTask": "P11-T03",
   "taskOrder": [
     "P1-T01",
     "P1-T02",
@@ -879,9 +879,17 @@
       "dependsOn": [
         "P11-T01"
       ],
-      "status": "in_progress",
+      "status": "done",
       "packet": "docs/execution/tasks/P11-T02.md",
-      "attempts": 1
+      "attempts": 1,
+      "implementedCommit": "59c7243",
+      "reviewedCommit": "59c7243",
+      "review": "docs/execution/reviews/P11-T02.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: ui 16; web 43; typecheck 0; lint 0; web build 0; ledger screenshot verified."
+      },
+      "notes": "DONE: flat ledger sections + totals grid (D-059)."
     },
     "P11-T03": {
       "title": "Full verification, version 1.0.2.6, release docs",
@@ -889,9 +897,9 @@
       "dependsOn": [
         "P11-T02"
       ],
-      "status": "pending",
+      "status": "in_progress",
       "packet": "docs/execution/tasks/P11-T03.md",
-      "attempts": 0
+      "attempts": 1
     }
   }
 }
