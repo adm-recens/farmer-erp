@@ -234,17 +234,19 @@ export function VoucherDetailPage(): JSX.Element {
                   display: 'flex',
                   justifyContent: 'space-between',
                   gap: 'var(--space-2)',
-                  paddingTop: 'var(--space-1)',
+                  paddingTop: 'var(--space-2)',
                   borderTop: '1px solid var(--color-border)',
                 }}
               >
                 <span>
                   {deduction.label || 'Unlabeled'}
-                  {deduction.ratePercent ? (
+                  {deduction.ratePercent && !deduction.label.includes('%') ? (
                     <span style={{ color: 'var(--color-muted)' }}> ({deduction.ratePercent}%)</span>
                   ) : null}
                 </span>
-                <Money value={formatInr(deduction.amount)} strong />
+                <span className="tnum" style={{ fontWeight: 'var(--font-weight-semibold)' }}>
+                  −{formatInr(deduction.amount)}
+                </span>
               </li>
             ))}
           </ul>
