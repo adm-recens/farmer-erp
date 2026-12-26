@@ -33,6 +33,7 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] P4-T01-M2 — React Router v6 future-flag warnings in tests (non-failing); silence via future flags when convenient. (added 2026-12-26, task P4-T01)
 - [ ] P4-T02-M1 — `enabledNavItems` test uses a single item (does not exercise the sort branch); add a multi-item sort assertion. (added 2026-12-26, task P4-T02)
 - [ ] P4-T04-M1 — Dashboard drafts query lacks loading/error rendering; P4-T04-M2 Custom range doesn't resync from/to; P4-T04-M3 implicit-any `let body`. (added 2026-12-26, task P4-T04)
+- [ ] P4-T05A-M1 — `uploadImage` drops `error.code` (throws plain Error); P4-T05A-M2 duplicate banner uses plain text (no existingVoucherId link); P4-T05A-M3 `void register/errors` lint workaround. (added 2026-12-26, task P4-T05A)
 
 ## Closed / Duplicate / Won't do
 - (none yet)
