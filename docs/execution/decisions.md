@@ -128,3 +128,8 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: The P2-T04 `service.ts` `VouchersService` interface references `VoucherAgentOption` and `VoucherSupplierOption` (return types of `listAgents`/`listSuppliers`), but the packet import omits them (same class as D-020). Without them, typecheck fails (undefined names).
 - Decision: Extend D-020 (non-normative, no behavior change): the `service.ts` type import from `../contracts.js` must be `VoucherCreateInput, VoucherUpdateInput, VoucherDetailDto, VoucherSummaryResponse, VoucherListItemDto, VoucherAgentOption, VoucherSupplierOption, VoucherWarning, VoucherImageDto` (drop nonexistent `VoucherListResponse`). All other code unchanged.
 - Impact: typecheck passes; contracts already define these types (P2-T04A Step 2b).
+
+## D-023 — P2-T04A erratum: remove unused `logger`; underscore `opts` param (2026-12-26, accepted)
+- Context: P2-T04 `service.ts` destructures `logger` from `ctx` but never uses it, and the `opts` parameter is unused until Plan 3 (extractor wiring). Both trigger `@typescript-eslint/no-unused-vars`.
+- Decision: Erratum (non-normative, no behavior/interface change): (a) remove `logger` from the `const { ... } = ctx` destructure; (b) rename the `opts` parameter to `_opts` (kept for Plan 3 extractor wiring; ignored by the D-016 `^_` rule). Positional signature unchanged.
+- Impact: lint passes; Plan 3 may use `_opts.extractor` when scan is added.
