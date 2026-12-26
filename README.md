@@ -124,6 +124,12 @@ manual automatically.
 - Backup & restore: [`docs/operations/backup-restore.md`](docs/operations/backup-restore.md)
 - Deployment adaptation matrix: [`docs/operations/deployment-adaptation.md`](docs/operations/deployment-adaptation.md)
 - Module authoring: [`docs/operations/module-authoring.md`](docs/operations/module-authoring.md)
+- Testbox (single-port LAN test image): [`docs/operations/testbox-deploy.md`](docs/operations/testbox-deploy.md)
+
+**Testbox (post-release):** one image serves the PWA + `/api` on `:8080` against the shared
+`app-postgres` test DB. Build with `Dockerfile.testbox`, push to the loopback registry, and
+deploy via `testbox/.env` + `setup-testbox.sh`. Tags are git short SHAs; the registry stays
+loopback-only. See the testbox doc for AI model selection and troubleshooting.
 
 ## Project structure
 

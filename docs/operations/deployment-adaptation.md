@@ -65,3 +65,21 @@ Copy `.env.example` → `.env` and edit (never commit `.env`):
   S3-compatible storage is an implementation of that interface; no app/module changes.
 - Future ERP modules (ledger, expenses, templates, exports, payments) plug in via the
   kernel/module contract; see `module-authoring.md`. These are deferred (ER-03), not v1.
+
+## 8. Testbox (single-port LAN test image)
+
+Besides the prod compose stack, there is a post-release **testbox** packaging: one image
+serving the PWA and `/api` on a single port, against the shared `app-postgres` test database.
+
+- Artifact: `Dockerfile.testbox` + `apps/api/src/server-single-port.ts` (additive; v1 prod
+  compose/Dockerfiles unchanged). Tag by git short SHA and push to the loopback registry
+  (`localhost:5000/farmerapp:<sha>`).
+- Deploy: host `testbox/.env` + gitignored `testbox/app.env`; `bash setup-testbox.sh`
+  (from devbox, use the podman-remote equivalent — see the testbox doc).
+- URL: `http://<laptop-lan-ip>:8080`; health `…/healthz` (DB+storage readiness).
+- AI: testbox may use real Gemini (`GEMINI_MODEL=gemini-3.5-flash-lite` at time of writing);
+  `AI_PROVIDER=fake` is deterministic for tests only. Verify the current model; test keys
+  never promote to prod.
+- Registry stays loopback-only; the app is LAN-exposed on `:8080` by design.
+
+Full runbook: [`testbox-deploy.md`](testbox-deploy.md).

@@ -240,3 +240,28 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - `apps/api/build.mjs`: optional `BUILD_ENTRY`/`BUILD_OUTFILE` env (defaults unchanged) to emit `dist/server-single-port.js`.
   - Deploy via podman-remote equivalents (build, push to loopback `localhost:5000`, pull, run on `labpc-net` with `0.0.0.0:8080->3000`); non-secret env in gitignored `testbox/app.env`, test DB creds stay in gitignored `testbox/.env`.
 - Impact: testbox can run the app same-origin on one port; v1 prod images/compose behavior unchanged. Registry remains loopback-only.
+
+## D-044 — Testbox AI provider & model selection (post-release) (2026-12-26, accepted)
+- Context: testbox initially ran `AI_PROVIDER=disabled`, then `fake` to guarantee scans. With `fake`, every upload returned fixture 214 → extracted text did not match images and repeat uploads hit `DUPLICATE_VOUCHER`. Real Gemini `gemini-helium` was returning 503/timeout; `gemini-4-carbon`/`neon` hit 429 quota. `gemini-3.5-flash-lite` works for text and image extraction.
+- Decision: Testbox runs real Gemini with `GEMINI_MODEL=gemini-3.5-flash-lite` (config in gitignored `/workspace/testbox/app.env`; key test-only, never committed/baked). Keep `AI_PROVIDER=fake` available for deterministic E2E only. Production must verify its own current model in Google docs. `AI_CONCURRENCY=1`, 60s timeout.
+- Impact: Real extraction on testbox; no source or prod contract change.
+
+## D-045 — Dashboard range UX (post-release) (2026-12-26, accepted)
+- Context: range buttons existed but the dashboard default (current month) hid data whose printed dates were older; empty ranges replaced the summary, so clicks looked inert.
+- Decision: Ranges ordered **Today · This month · Custom · All time**, default **Today**. Always render the KPI summary (including zeros); show range-specific empty text (“No vouchers today/this month/in this range/yet”). Dedicated **Scan voucher** button in the header. “All time” omits `from`/`to`.
+- Impact: Clear feedback per range; no API contract change.
+
+## D-046 — Summary/list date semantics = voucher date (post-release) (2026-12-26, accepted)
+- Context: A temporary `dateField=entry|voucher` summary toggle (recorded date vs printed voucher date) was added, then reverted per product decision.
+- Decision: Both the summary and the dashboard high-level list filter by **voucher_date** (the printed receipt date). The `dateField` API parameter was removed. “Today” means receipts *dated* today.
+- Impact: Accounting semantics preserved; dashboard reflects printed dates.
+
+## D-047 — Dashboard high-level vouchers table (post-release) (2026-12-26, accepted)
+- Context: The dashboard showed a deductions-by-label breakdown plus daily/monthly tables; product wants a high-level, actionable list.
+- Decision: Remove the deductions breakdown and daily/monthly sections. Add a **sortable + searchable** table below the summary with columns: Voucher date · Voucher number · Supplier name · Total quantity · Gross · Deduction · Grand total (confirmed vouchers for the selected voucher-date range, up to 100). Sorting/search are client-side. The vouchers list DTO now includes `deductionsTotal`.
+- Impact: One glanceable table; `VoucherListItemDto`/frontend `VoucherListItem` gained `deductionsTotal`; summary `daily/monthly/deductionsByLabel` remain in the API for compatibility.
+
+## D-048 — Remove Voucher ID column (post-release) (2026-12-26, accepted)
+- Context: Full UUIDs dominated the mobile table.
+- Decision: Drop the Voucher ID column; search still covers voucher number, supplier name, and voucher date.
+- Impact: Cleaner mobile table; no API change.
