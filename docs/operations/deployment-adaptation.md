@@ -9,7 +9,7 @@ All core commands run from the repo root via `docker compose`.
 | Target | Status | Notes |
 |---|---|---|
 | Laptop / desktop, Docker Desktop (Windows WSL2, macOS) | Supported | Enable WSL2 integration; use Docker Desktop's compose v2.24+. Bind-mount backups path from a WSL path. |
-| Linux mini-PC / VPS, Docker Engine + Compose v2.24+ | Supported | Primary target. Bind `APP_PORT` to LAN/private interface; put behind an external TLS reverse proxy for off-LAN. |
+| HP ProDesk server (Linux), Docker Engine + Compose v2.24+ | Supported | **Production target.** Bind `APP_PORT` to LAN/private interface; put behind an external TLS reverse proxy for off-LAN. |
 | ARM64 host (e.g. Raspberry Pi 5, ARM VPS) | Supported for app | Official base images are multi-arch. **Playwright E2E image is amd64-only** — run E2E in CI or with amd64 emulation; do not block app deployment on local E2E. |
 | Hosted managed Postgres | Supported via `DATABASE_URL` override | Override the `db` service / point `DATABASE_URL` at the managed instance. You own migrations (run at API boot), backups, and TLS. Keep schema `farmer_test`-free. |
 | Kubernetes / multi-node orchestration | Out of scope (v1) | Single-owner scale; no external queue/worker. |
@@ -86,7 +86,7 @@ Full runbook: [`testbox-deploy.md`](testbox-deploy.md).
 
 ## 9. Runtime compatibility (Docker vs Podman)
 
-- **Production runtime:** Docker Engine/Desktop + **Compose v2.24+**. The Dockerfiles use
+- **Production runtime:** the **HP ProDesk server** with Docker Engine + **Compose v2.24+**. The Dockerfiles use
   standard multi-stage syntax; the compose files use standard Compose features; images are
   OCI-compatible. Nothing in the prod stack is Podman-specific.
 - **Podman is dev/test only:** `podman-remote` in the devbox builds/pushes to the loopback

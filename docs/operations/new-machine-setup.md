@@ -151,9 +151,9 @@ no key. Configure one of:
 
 Publish: fast-forward `main` to `build/v1` (or merge via PR) and `git push origin main build/v1`.
 
-## 8. Production (separate Docker host)
+## 8. Production — HP ProDesk server (Docker)
 
-Not this lab. On the Docker host with Compose v2.24+:
+Not this lab. On the **HP ProDesk server** with Docker + Compose v2.24+:
 
 ```sh
 git clone git@github.com:adm-recens/farmer-erp.git farmerApp

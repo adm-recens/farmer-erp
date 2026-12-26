@@ -6,7 +6,7 @@ for **continuous development on a Fedora laptop**, plus test and production depl
 
 **Topology in one line:** all code and development happen on the **Fedora laptop**; the
 laptop hosts a rootless‑Podman dev/test lab (devbox agent, Postgres, local registry,
-testbox); **production is Docker + Compose on a Linux host** (no Proxmox).
+testbox); **production is the HP ProDesk server running Docker + Compose** (no Proxmox).
 
 ---
 
@@ -60,10 +60,10 @@ Fedora laptop
   dedicated `app_test` database.
 - The local registry is **loopback only** (`127.0.0.1:5000`); never expose it to the LAN.
 
-### Production — Docker (no Proxmox)
+### Production — HP ProDesk server (Docker, no Proxmox)
 
 ```text
-Linux host with Docker + Compose v2.24+
+HP ProDesk server (Linux) with Docker + Compose v2.24+
   docker compose up -d --build  →  db + api + web (nginx)  →  APP_PORT (default 8080)
 ```
 
@@ -82,7 +82,7 @@ Fedora laptop (dev/test):
 - Outbound access to Docker Hub + npm; optionally Google Gemini for AI.
 - LAN port `8080` available for the testbox.
 
-Production host (Docker): Docker Engine/Desktop + **Compose v2.24+**, `git`. No host
+Production host (**HP ProDesk server**): Docker Engine + **Compose v2.24+**, `git`. No host
 Node/npm/Postgres/browsers. Outbound access for image pulls/npm.
 
 Ports:
@@ -246,7 +246,7 @@ Playwright E2E profile, and builds the production images on GitHub.
 6. **Deploy to testbox** (section 8) and manually exercise the changed flow at 390×844.
 7. **Merge/push:** fast‑forward `main` to `build/v1` (or PR) after review; `git push origin
    main build/v1`. Human approval before deploying production.
-8. **Release:** production Docker host pulls the merged `main` (section 9).
+8. **Release:** the HP ProDesk server pulls the merged `main` and deploys (section 9).
 
 ---
 
@@ -286,10 +286,10 @@ Notes:
 
 ---
 
-## 9. Production (Docker, no Proxmox)
+## 9. Production — HP ProDesk server (Docker, no Proxmox)
 
-Production runs anywhere with Docker + Compose v2.24+ (the Fedora laptop itself or another
-Linux host). It uses the nginx+api compose stack, **not** the testbox single‑port image.
+Production runs on the **HP ProDesk server** with Docker + Compose v2.24+. It uses the
+nginx+api compose stack, **not** the testbox single‑port image.
 
 ```sh
 git clone git@github.com:adm-recens/farmer-erp.git farmerApp
@@ -402,9 +402,8 @@ Live Gemini smoke is environment‑gated (`LIVE_AI_TEST=1`, real key/image) and 
 
 ### Notes on scope
 
-- No Proxmox (or any hypervisor) is required or used for hosting production apps. The
-  Fedora‑laptop lab is the development/test environment; production is Docker on a Linux
-  host (which may be the same laptop).
+- No Proxmox (or any hypervisor) is required or used. The Fedora laptop is the
+dev/test environment; **production is the HP ProDesk server running Docker**.
 - The `labpc` repo provides the host harness; this repo (`farmer-erp`) is the application.
 - Podman is dev/test; Docker is production. Images are OCI‑compatible; Dockerfiles use
   standard Docker syntax.
