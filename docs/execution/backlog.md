@@ -24,6 +24,7 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] P2-T04A-M1 — create-time `calc.warnings` (ITEM_AMOUNT_ADJUSTED/TOTAL_QTY_MISMATCH/GROSS_TOTAL_MISMATCH) are discarded because `buildDetail` recomputes without `printed`; merge `res.calc.warnings` into create responses (mostly scan-flow, decide in P3-T01). (added 2026-12-26, task P2-T04A)
 - [ ] P2-T04A-M2 — scan-path `DUPLICATE_IMAGE` omits `existingVoucherId` details (unlike storeImage/createManual); add details per spec §5.5/§7 in P3-T01. (added 2026-12-26, task P2-T04A)
 - [ ] P2-T04B-M1 — `api.test.ts` omits the explicit `not GRAND_TOTAL_MISMATCH` negative assertion for fixture 214; add it. (added 2026-12-26, task P2-T04B)
+- [ ] P3-T01-M1 — `normalizeExtraction` may produce duplicate `uncertainFields` entries when the raw response already lists a field that normalization also flags; dedupe. (added 2026-12-26, task P3-T01)
 
 ## Closed / Duplicate / Won't do
 - (none yet)
