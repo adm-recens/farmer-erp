@@ -14,7 +14,7 @@ import type {
   InputHTMLAttributes,
   ReactNode,
 } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import type { NavItem } from './types.js';
 
 const overlayStyle: CSSProperties = {
@@ -759,5 +759,294 @@ export function ImagePreview({ src, alt }: { src: string; alt: string }) {
         </div>
       ) : null}
     </>
+  );
+}
+
+export function PageHeader({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div
+      data-page-header
+      style={{
+        display: 'flex',
+        alignItems: 'flex-start',
+        justifyContent: 'space-between',
+        gap: 'var(--space-3)',
+      }}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span
+          style={{
+            fontSize: 'var(--font-size-xl)',
+            fontWeight: 'var(--font-weight-bold)',
+            lineHeight: 'var(--line-height-tight)',
+            letterSpacing: '-0.01em',
+          }}
+        >
+          {title}
+        </span>
+        {subtitle ? (
+          <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-muted)' }}>
+            {subtitle}
+          </span>
+        ) : null}
+      </div>
+      {action ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>{action}</div>
+      ) : null}
+    </div>
+  );
+}
+
+export function Section({
+  title,
+  action,
+  ariaLabel,
+  testId,
+  children,
+}: {
+  title?: string;
+  action?: ReactNode;
+  ariaLabel?: string;
+  testId?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={ariaLabel ?? title}
+      data-testid={testId}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-3)',
+        padding: 'var(--space-4)',
+        border: '1px solid var(--color-border)',
+        borderRadius: 'var(--radius-lg)',
+        background: 'var(--color-surface)',
+        boxShadow: 'var(--shadow-sm)',
+      }}
+    >
+      {title || action ? (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 'var(--space-2)',
+          }}
+        >
+          {title ? (
+            <h2 style={{ margin: 0, fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-semibold)' }}>
+              {title}
+            </h2>
+          ) : null}
+          {action ? <div style={{ display: 'flex', gap: 'var(--space-2)' }}>{action}</div> : null}
+        </div>
+      ) : null}
+      {children}
+    </section>
+  );
+}
+
+export function SegmentedControl({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+  ariaLabel: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      style={{
+        display: 'inline-flex',
+        gap: 2,
+        padding: 2,
+        borderRadius: 'var(--radius-pill)',
+        border: '1px solid var(--color-border)',
+        background: 'var(--color-surface-subtle)',
+      }}
+    >
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(option.value)}
+            style={{
+              minHeight: '36px',
+              padding: '0 var(--space-3)',
+              borderRadius: 'var(--radius-pill)',
+              border: '1px solid transparent',
+              background: active ? 'var(--color-primary)' : 'transparent',
+              color: active ? 'var(--color-primary-contrast)' : 'var(--color-muted)',
+              fontSize: 'var(--font-size-sm)',
+              fontWeight: 'var(--font-weight-semibold)',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function StatusChip({ status, label }: { status: string; label?: string }) {
+  const confirmed = status === 'confirmed';
+  return (
+    <span
+      data-status={status}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        padding: '2px 10px',
+        borderRadius: 'var(--radius-pill)',
+        fontSize: 'var(--font-size-xs)',
+        fontWeight: 'var(--font-weight-semibold)',
+        letterSpacing: '0.02em',
+        textTransform: 'capitalize',
+        background: confirmed ? 'var(--color-chip-bg)' : 'var(--color-surface-subtle)',
+        color: confirmed ? 'var(--color-chip-text)' : 'var(--color-muted)',
+        border: confirmed ? '1px solid transparent' : '1px solid var(--color-border)',
+      }}
+    >
+      {label ?? status}
+    </span>
+  );
+}
+
+export function Money({
+  value,
+  strong = false,
+  className,
+}: {
+  value: string;
+  strong?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={['tnum', className].filter(Boolean).join(' ')}
+      style={{ fontWeight: strong ? 'var(--font-weight-bold)' : 'var(--font-weight-medium)' }}
+    >
+      {value}
+    </span>
+  );
+}
+
+export function StatRow({
+  label,
+  value,
+  highlight = false,
+  testId,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+  testId?: string;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      style={{
+        display: 'flex',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+        gap: 'var(--space-2)',
+        fontSize: 'var(--font-size-md)',
+      }}
+    >
+      <span style={{ color: 'var(--color-muted)' }}>{label}</span>
+      <span
+        className="tnum"
+        style={{
+          fontWeight: 'var(--font-weight-semibold)',
+          textAlign: 'right',
+          overflowWrap: 'anywhere',
+          color: highlight ? 'var(--color-danger)' : 'var(--color-text)',
+        }}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+export function ListRow({
+  children,
+  to,
+  onClick,
+  ariaLabel,
+}: {
+  children: ReactNode;
+  to?: string;
+  onClick?: () => void;
+  ariaLabel?: string;
+}) {
+  const style: CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'var(--space-1)',
+    padding: 'var(--space-3) var(--space-4)',
+    border: '1px solid var(--color-border)',
+    borderRadius: 'var(--radius)',
+    background: 'var(--color-surface)',
+    color: 'inherit',
+    textDecoration: 'none',
+    boxShadow: 'var(--shadow-sm)',
+  };
+  if (to) {
+    return (
+      <Link to={to} aria-label={ariaLabel} style={style}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <div onClick={onClick} aria-label={ariaLabel} style={style}>
+      {children}
+    </div>
+  );
+}
+
+export function ActionBar({
+  children,
+  sticky = false,
+}: {
+  children: ReactNode;
+  sticky?: boolean;
+}) {
+  return (
+    <div
+      style={{
+        position: sticky ? 'sticky' : 'static',
+        bottom: sticky ? 'calc(84px + env(safe-area-inset-bottom))' : undefined,
+        zIndex: sticky ? 20 : undefined,
+        display: 'flex',
+        gap: 'var(--space-2)',
+        padding: 'var(--space-2)',
+        borderTop: sticky ? '1px solid var(--color-border)' : undefined,
+        background: sticky ? 'var(--color-surface)' : undefined,
+      }}
+    >
+      {children}
+    </div>
   );
 }
