@@ -743,10 +743,17 @@
       "dependsOn": [
         "P8-T01"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P9-T01.md",
-      "attempts": 0,
-      "review": "docs/execution/reviews/P9-T01.md"
+      "attempts": 1,
+      "review": "docs/execution/reviews/P9-T01.md",
+      "implementedCommit": "9586751",
+      "reviewedCommit": "9586751",
+      "verification": {
+        "exitCode": 0,
+        "summary": "D-011 adapter: lint 0; typecheck 0; root 62|1 skipped; ui 7; web 43; api/web builds 0; Playwright 8/8."
+      },
+      "notes": "DONE: v1.0.2.3 app-wide mobile polish (nav, titles, dashboard, capture, review, settings, auth, detail). No API/DB change."
     }
   }
 }
