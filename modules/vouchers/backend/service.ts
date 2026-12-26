@@ -88,7 +88,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
     return { image: imageDto(row), created: true };
   }
 
-  async function persistEditable(client: repo.DbClient, voucherId: string | null, input: VoucherCreateInput | VoucherUpdateInput, opts: { source: 'ai' | 'manual'; imageId: string | null; printed?: { totalQty?: string; grossTotal?: string } }): Promise<{ id: string; calc: CalculatedVoucher; possibleDuplicates: string[] }> {
+  async function persistEditable(client: repo.DbClient, voucherId: string | null, input: VoucherCreateInput | VoucherUpdateInput, opts: { source: 'ai' | 'manual'; imageId: string | null; printed?: { totalQty?: string; grossTotal?: string } }): Promise<{ id: string; calc: CalculatedVoucher }> {
     const tol = await tolerance();
     const calc = calculateVoucher({
       items: input.items.map((i) => ({ ...i })), deductions: input.deductions.map((d) => ({ ...d })),
@@ -96,9 +96,8 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
     });
     const agent = await repo.upsertAgent(client, input.agentName, input.agentAddress, input.agentPhone);
     const supplier = await repo.upsertSupplier(client, input.supplierName, '');
-    const duplicate = await repo.findDuplicateVoucher(client, agent.id, input.voucherNo, input.voucherDate, voucherId ?? undefined);
-    if (duplicate) throw new AppError('DUPLICATE_VOUCHER', 'Voucher already exists for this agent, number, and date', { existingVoucherId: duplicate.id });
-    const possibleDuplicates = await repo.findPossibleDuplicates(client, agent.id, input.voucherNo, input.voucherDate, voucherId ?? undefined);
+    const duplicate = await repo.findDuplicateVoucher(client, supplier.id, input.voucherNo, input.voucherDate, voucherId ?? undefined);
+    if (duplicate) throw new AppError('DUPLICATE_VOUCHER', 'Voucher already exists for this supplier, number, and date', { existingVoucherId: duplicate.id });
     if (voucherId) {
       await client.query(
         `UPDATE mod_vouchers.vouchers SET voucher_no=$2, voucher_date=$3, agent_id=$4, supplier_id=$5, notes=$6,
@@ -108,22 +107,19 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
          calc.derived.totalQty, calc.derived.grossTotal, calc.derived.deductionsTotal, calc.grandTotal,
          calc.derived.computedGrandTotal, calc.derived.roundingDelta]);
       await repo.replaceChildren(client, voucherId, calc.items, calc.deductions);
-      return { id: voucherId, calc, possibleDuplicates };
+      return { id: voucherId, calc };
     }
     const inserted = await repo.insertVoucher(client, {
       voucherNo: input.voucherNo, voucherDate: input.voucherDate, agentId: agent.id, supplierId: supplier.id,
       status: 'draft', source: opts.source, imageId: opts.imageId, notes: input.notes,
       totals: { ...calc.derived, grandTotal: calc.grandTotal }, items: calc.items, deductions: calc.deductions,
     });
-    return { id: inserted.id, calc, possibleDuplicates };
+    return { id: inserted.id, calc };
   }
 
-  function dupWarnings(ids: string[]): VoucherWarning[] {
-    return ids.length === 0 ? [] : [{ code: 'POSSIBLE_DUPLICATE_VOUCHER', message: `Voucher number found on ${ids.length} other date(s)`, field: 'voucherNo' }];
-  }
   function mapUniqueError(err: unknown): never {
     if (typeof err === 'object' && err !== null && (err as { code?: string }).code === '23505') {
-      throw new AppError('DUPLICATE_VOUCHER', 'Voucher already exists for this agent, number, and date');
+      throw new AppError('DUPLICATE_VOUCHER', 'Voucher already exists for this supplier, number, and date');
     }
     throw err;
   }
@@ -155,7 +151,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
           }
           const res = await persistEditable(client, null, input, { source: 'manual', imageId });
           await audit.record({ actor: 'owner', action: 'voucher.create', entityType: 'voucher', entityId: res.id, after: { source: 'manual' }, requestId }, client);
-          return buildDetail(res.id, dupWarnings(res.possibleDuplicates), client);
+          return buildDetail(res.id, [], client);
         });
       } catch (err) { mapUniqueError(err); }
     },
@@ -179,15 +175,14 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
           });
           const uncertainWarnings: VoucherWarning[] = (extraction.uncertainFields ?? []).map((field) => ({ code: 'UNCERTAIN_FIELD', message: `AI was uncertain about ${field}`, field }));
           await audit.record({ actor: 'ai', action: 'voucher.create', entityType: 'voucher', entityId: res.id, after: { source: 'ai', imageId }, requestId }, client);
-          return buildDetail(res.id, [...dupWarnings(res.possibleDuplicates), ...uncertainWarnings], client);
+          return buildDetail(res.id, uncertainWarnings, client);
         });
       } catch (err) { mapUniqueError(err); }
     },
     async getDetail(id) {
       const v = await repo.getVoucherRow(db, id);
       if (!v) throw new AppError('NOT_FOUND', 'Voucher not found');
-      const dups = await repo.findPossibleDuplicates(db, v.agent_id, v.voucher_no, v.voucher_date, v.id);
-      return buildDetail(id, dupWarnings(dups));
+      return buildDetail(id, []);
     },
     async list(query) {
       const q = query as import('../contracts.js').VoucherListQuery;
@@ -230,12 +225,12 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
         return await db.tx(async (client) => {
           const before = await repo.getVoucherRow(client, id, { forUpdate: true });
           if (!before) throw new AppError('NOT_FOUND', 'Voucher not found');
-          const res = await persistEditable(client, id, input, { source: before.source, imageId: before.image_id });
+          await persistEditable(client, id, input, { source: before.source, imageId: before.image_id });
           await audit.record({ actor: 'owner', action: 'voucher.update', entityType: 'voucher', entityId: id, before: { voucherNo: before.voucher_no, grandTotal: before.grand_total }, after: { voucherNo: input.voucherNo, grandTotal: input.grandTotal }, requestId }, client);
           if (before.status === 'confirmed') {
             await events.emit(client, { aggregateType: 'voucher', aggregateId: id, eventType: 'vouchers.voucher.updated', payload: { voucherId: id } });
           }
-          return buildDetail(id, dupWarnings(res.possibleDuplicates), client);
+          return buildDetail(id, [], client);
         });
       } catch (err) { mapUniqueError(err); }
     },
