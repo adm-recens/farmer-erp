@@ -152,9 +152,6 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
   const delta = moneyDelta(grand, computed);
 
   const warnings: { code: string; message: string; field?: string }[] = [];
-  if (deductions.some((deduction) => !deduction.label?.trim())) {
-    warnings.push({ code: 'UNLABELED_DEDUCTION', message: 'Unlabeled deduction — add a label.' });
-  }
   if (items.some((item, index) => item.amount?.trim() && amountsDiffer(item.amount, itemAmounts[index] ?? '0.00'))) {
     warnings.push({
       code: 'ITEM_AMOUNT_ADJUSTED',

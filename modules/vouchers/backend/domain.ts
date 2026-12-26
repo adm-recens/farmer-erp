@@ -27,7 +27,6 @@ export function calculateVoucher(input: CalculateVoucherInput): CalculatedVouche
     return { position: i, qty: item.qty, price: item.price, amount: computed };
   });
   const deductions = input.deductions.map((d, i) => {
-    if (d.label.trim() === '') warnings.push({ code: 'UNLABELED_DEDUCTION', message: 'Deduction has no label', field: `deductions.${i}.label` });
     return { position: i, label: d.label.trim(), ratePercent: d.ratePercent ?? null, amount: d.amount };
   });
   const totalQty = sumMoney(items.map((i) => i.qty));

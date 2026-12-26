@@ -52,13 +52,14 @@ describe('VoucherForm', () => {
     expect(screen.getByTestId('net-total')).toHaveTextContent('20.00');
   });
 
-  it('warns about an unlabeled deduction', async () => {
+  it('treats an unlabeled deduction as normal without a warning', async () => {
     const user = userEvent.setup();
     renderForm();
 
     await user.click(screen.getByRole('button', { name: /add deduction/i }));
 
-    expect(await screen.findByText(/unlabeled/i)).toBeInTheDocument();
+    expect(await screen.findByPlaceholderText('Unlabeled deduction')).toBeInTheDocument();
+    expect(screen.queryByText(/add a label/i)).not.toBeInTheDocument();
   });
 
   it('disables both submit buttons when offline', () => {

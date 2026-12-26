@@ -22,7 +22,7 @@ describe('vouchers API', () => {
     try {
       const res = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
       expect(res.body.data).toMatchObject({ status: 'draft', totalQty: '8.00', grossTotal: '14580.00', deductionsTotal: '1956.60', grandTotal: '12624.00', computedGrandTotal: '12623.40', roundingDelta: '0.60' });
-      expect(res.body.data.warnings.map((w: { code: string }) => w.code)).toContain('UNLABELED_DEDUCTION');
+      expect(res.body.data.warnings.map((w: { code: string }) => w.code)).not.toContain('UNLABELED_DEDUCTION');
     } finally { await t.close(); }
   });
 

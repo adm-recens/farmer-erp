@@ -24,7 +24,8 @@ describe('voucher domain', () => {
     expect(r.derived.computedGrandTotal).toBe('12623.40');
     expect(r.derived.roundingDelta).toBe('0.60');
     expect(r.grandTotal).toBe('12624.00');
-    expect(r.warnings.map((w) => w.code)).toContain('UNLABELED_DEDUCTION');
+    expect(r.warnings.map((w) => w.code)).not.toContain('UNLABELED_DEDUCTION');
+    expect(r.deductions[3]?.label).toBe('');
     expect(r.warnings.map((w) => w.code)).not.toContain('GRAND_TOTAL_MISMATCH');
   });
 
