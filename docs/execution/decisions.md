@@ -123,3 +123,8 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: P2-T03 packet test asserts `sniffImage(Buffer.from('hello world'))` throws `/Unsupported/`, but `'hello world'` is 11 bytes; the packet-verbatim source's `bytes.length < 12` guard throws `'Image too small'` before the `'Unsupported image format'` throw. Test and source are internally inconsistent (D-015 class).
 - Decision: Erratum (non-normative, no behavior change): change the test's non-image input to a ≥12-byte buffer (e.g. `Buffer.from('hello world!!')`, 13 bytes) so the "Unsupported image format" path is exercised; keep the `/Unsupported/` assertion and all other assertions unchanged. Source (`images.ts`) unchanged.
 - Impact: test passes; both the short-buffer and unsupported-format guards remain in the source; no contract change.
+
+## D-022 — P2-T04A erratum: service import also needs agent/supplier option types (2026-12-26, accepted)
+- Context: The P2-T04 `service.ts` `VouchersService` interface references `VoucherAgentOption` and `VoucherSupplierOption` (return types of `listAgents`/`listSuppliers`), but the packet import omits them (same class as D-020). Without them, typecheck fails (undefined names).
+- Decision: Extend D-020 (non-normative, no behavior change): the `service.ts` type import from `../contracts.js` must be `VoucherCreateInput, VoucherUpdateInput, VoucherDetailDto, VoucherSummaryResponse, VoucherListItemDto, VoucherAgentOption, VoucherSupplierOption, VoucherWarning, VoucherImageDto` (drop nonexistent `VoucherListResponse`). All other code unchanged.
+- Impact: typecheck passes; contracts already define these types (P2-T04A Step 2b).
