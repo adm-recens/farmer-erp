@@ -290,7 +290,7 @@ export function DashboardPage() {
                     ? 'No vouchers yet'
                     : 'No vouchers in this range'
             }
-            action={<Link to="/capture">Scan voucher</Link>}
+            action={<Link to="/capture">Scan receipts</Link>}
           />
         ) : (
           <section>
@@ -413,7 +413,7 @@ export function DashboardPage() {
           <span style={{ fontSize: '0.75rem', color: 'var(--color-muted)' }}>Showing</span>
           <strong style={{ fontSize: '0.9375rem' }}>{rangeLabel(range, from, to)}</strong>
         </div>
-        <Button onClick={() => navigate('/capture')}>Scan voucher</Button>
+        <Button onClick={() => navigate('/capture')}>Scan receipts</Button>
       </div>
 
       <RangeControls

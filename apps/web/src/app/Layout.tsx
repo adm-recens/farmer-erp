@@ -5,7 +5,7 @@ import { apiRequest } from '../api/client.js';
 import { enabledNavItems, frontendModules } from './moduleRegistry.js';
 import { useOnline } from '../hooks/useOnline.js';
 
-const STATIC_TITLES: Record<string, string> = { '/': 'Dashboard', '/capture': 'Capture', '/settings': 'Settings' };
+const STATIC_TITLES: Record<string, string> = { '/': 'Dashboard', '/capture': 'Scan receipts', '/settings': 'Settings' };
 export function Layout() {
   const online = useOnline();
   const location = useLocation();

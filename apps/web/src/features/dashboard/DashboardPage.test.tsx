@@ -120,7 +120,7 @@ describe('DashboardPage', () => {
     await waitFor(() =>
       expect(urls.some((u) => u.includes(`summary?from=${today}&to=${today}`))).toBe(true),
     );
-    expect(screen.getByRole('button', { name: 'Scan voucher' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Scan receipts' })).toBeInTheDocument();
     expect(
       screen.getAllByRole('button', { name: /^(Today|This month|Custom|All time)$/ }),
     ).toHaveLength(4);
