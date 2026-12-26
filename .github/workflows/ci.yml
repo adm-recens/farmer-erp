@@ -1,0 +1,11 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checks in container
+        run: docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm api-test sh -c "npm ci --no-audit --no-fund && npm run lint && npm run typecheck && npm test && npm run build -w @farmer/api && npm run build -w @farmer/web"
+      - name: Build runtime images
+        run: docker compose build api web
