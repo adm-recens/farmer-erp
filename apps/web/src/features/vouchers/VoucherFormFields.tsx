@@ -13,6 +13,7 @@ import type { VoucherFormValues } from './VoucherForm.js';
 
 const inputStyle: CSSProperties = {
   width: '100%',
+  boxSizing: 'border-box',
   minHeight: '44px',
   padding: 'var(--space-2) var(--space-3)',
   border: '1px solid var(--color-border)',
@@ -37,12 +38,14 @@ const rowStyle: CSSProperties = {
   gap: 'var(--space-2)',
   paddingTop: 'var(--space-3)',
   borderTop: '1px solid var(--color-border)',
+  minWidth: 0,
 };
 
 const fieldGridStyle: CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
   gap: 'var(--space-2)',
+  minWidth: 0,
 };
 
 export function itemAmount(qty: string, price: string): string {
@@ -227,15 +230,15 @@ export function DeductionsEditor({
               Remove
             </Button>
           </div>
+          <Field label="Label">
+            <input
+              style={inputStyle}
+              placeholder="Unlabeled deduction"
+              aria-label="Deduction label"
+              {...register(`deductions.${index}.label`)}
+            />
+          </Field>
           <div style={fieldGridStyle}>
-            <Field label="Label">
-              <input
-                style={inputStyle}
-                placeholder="Unlabeled deduction"
-                aria-label="Deduction label"
-                {...register(`deductions.${index}.label`)}
-              />
-            </Field>
             <Field label="Rate %">
               <input
                 style={inputStyle}

@@ -252,10 +252,10 @@ export function Field({
   htmlFor?: string;
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', minWidth: 0 }}>
       <label
         htmlFor={htmlFor}
-        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', fontWeight: 600 }}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', fontWeight: 600, minWidth: 0 }}
       >
         <span>{label}</span>
         {children}
@@ -286,6 +286,8 @@ export const NumericInput = forwardRef<
       value={value}
       onChange={(e) => onChange(e.target.value)}
       style={{
+        width: '100%',
+        boxSizing: 'border-box',
         minHeight: '44px',
         padding: 'var(--space-2) var(--space-3)',
         border: '1px solid var(--color-border)',
@@ -575,7 +577,17 @@ export function ConfirmDialog({
   );
 }
 
-export function ImagePreview({ src, alt }: { src: string; alt: string }) {
+export function ImagePreview({
+  src,
+  alt,
+  width = 88,
+  height = 112,
+}: {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+}) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState(false);
@@ -596,8 +608,8 @@ export function ImagePreview({ src, alt }: { src: string; alt: string }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          width: '88px',
-          height: '112px',
+          width: width,
+          height: height,
           padding: 'var(--space-1)',
           boxSizing: 'border-box',
           border: '1px dashed var(--color-border)',
@@ -659,7 +671,7 @@ export function ImagePreview({ src, alt }: { src: string; alt: string }) {
           src={src}
           alt={alt}
           onError={() => setFailed(true)}
-          style={{ display: 'block', width: '88px', height: '112px', objectFit: 'cover' }}
+          style={{ display: 'block', width: width, height: height, objectFit: 'cover' }}
         />
       </button>
 
@@ -873,11 +885,13 @@ export function SegmentedControl({
   value,
   onChange,
   ariaLabel,
+  disabled = false,
 }: {
   options: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
   ariaLabel: string;
+  disabled?: boolean;
 }) {
   return (
     <div
@@ -899,6 +913,7 @@ export function SegmentedControl({
             key={option.value}
             type="button"
             aria-pressed={active}
+            disabled={disabled}
             onClick={() => onChange(option.value)}
             style={{
               minHeight: '44px',
@@ -909,7 +924,8 @@ export function SegmentedControl({
               color: active ? 'var(--color-primary-contrast)' : 'var(--color-muted)',
               fontSize: 'var(--font-size-sm)',
               fontWeight: 'var(--font-weight-semibold)',
-              cursor: 'pointer',
+              cursor: disabled ? 'not-allowed' : 'pointer',
+              opacity: disabled ? 0.6 : 1,
               fontFamily: 'inherit',
             }}
           >
@@ -1057,6 +1073,7 @@ export function ActionBar({
         padding: 'var(--space-2)',
         borderTop: sticky ? '1px solid var(--color-border)' : undefined,
         background: sticky ? 'var(--color-surface)' : undefined,
+        boxShadow: sticky ? '0 -6px 16px rgba(16, 24, 20, 0.08)' : undefined,
       }}
     >
       {children}
