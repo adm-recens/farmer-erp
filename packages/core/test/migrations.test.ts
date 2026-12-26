@@ -1,5 +1,4 @@
-import { describe, expect, it, beforeEach, afterAll } from 'vitest';
-import path from 'node:path';
+import { describe, expect, it } from 'vitest';
 import { createLogger } from '../src/logger';
 import { runMigrations } from '../src/migrations';
 import { createTestDb } from './helpers/testDb';
