@@ -713,7 +713,7 @@
         "exitCode": 0,
         "summary": "D-011 adapter: lint 0; typecheck 0; root 60|1 skipped; ui 5; web 41; api/web builds 0; Playwright 8/8 (approve + reject)."
       },
-      "notes": "DONE: deployed image v1.0.2.0-cd9787e to testbox; targeted approve/reject UI smoke 2/2 passed against the deployed app; test data cleaned. Push blocked: no SSH key (TB-04)."
+      "notes": "DONE: v1.0.2.0 draft actions shipped. v1.0.2.1 hotfix: testbox uploads now persist via volume testbox-uploads; missing images return 404 + UI placeholder; app shell network-first (farmer-shell-v2). Deployed v1.0.2.1-8c5b6ad; bulk + image persistence verified. Push blocked: no SSH key (TB-04)."
     }
   }
 }
