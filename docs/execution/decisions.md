@@ -331,3 +331,13 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Migration: `modules/vouchers/migrations/m_vouchers_0002_supplier_unique.sql` replaces `vouchers_active_unique_uidx` with `(supplier_id, voucher_no, voucher_date)` where not deleted.
 - Addendum: `docs/superpowers/specs/2026-12-26-supplier-uniqueness-ledger-addendum.md`.
 - Impact: `WarningCode` no longer includes `POSSIBLE_DUPLICATE_VOUCHER`; `DUPLICATE_VOUCHER` matching changes; one forward-only migration (may fail boot if existing supplier/number/date collisions exist). UI-only layout otherwise.
+
+## D-060 — v1.0.2.7 reviewer workspace + cross-screen design audit (2026-12-26, accepted)
+- Context: On Edit voucher, grid fields overflow their columns (inputs lack `min-width:0`, so long agent/address values overlap neighbours); the original receipt is only an 88×112 thumbnail; the sticky Save/Confirm bar competes with the fixed nav; Items/Deductions are tall per-row blocks. A visual audit of Dashboard, Settings and Capture also shows box-heavy layouts (2×2 range buttons, KPI cards, carded settings/capture).
+- Decision: iteration **v1.0.2.7**.
+  - Fix the layout system: `Field` gets `min-width:0`; grids use `minmax(0,1fr)` so values never overflow.
+  - Edit/Review becomes a reviewer workspace: on wide screens the original receipt is a persistent side panel; on phones it is a prominent, larger top card (tap to zoom), never hidden. Header fields group supplier/voucher/agent cleanly; items and deductions are compact; sticky actions sit above the nav with elevation.
+  - Consistency pass: Dashboard uses a segmented range control + flat summary grid + flat draft notice + list-style mobile rows; Settings and Capture use flat sections and tokens; remove decorative boxes that consume mobile space.
+  - No API/DB/schema/security change.
+- Addendum: `docs/superpowers/specs/2026-12-26-reviewer-workspace-addendum.md`.
+- Impact: UI-only; version docs → 1.0.2.7.

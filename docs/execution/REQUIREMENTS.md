@@ -29,6 +29,7 @@ Verification artifacts are recorded in `docs/execution/journal/<ID>.md`, `review
 | R-06 | Requirement traceability is mandatory: packet/review reference requirement IDs; no untraceable behavior change. |
 | R-07 | Unlabeled deduction rows are normal receipt data (D-058): stored as `label: ""`, displayed as `Unlabeled`; `UNLABELED_DEDUCTION` removed from the warning vocabulary and from `calculateVoucher`/review form. Voucher-only UX refresh (FR-15/FR-16) keeps the green palette; no schema/security change. Addendum `2026-12-26-unlabeled-deductions-ui-addendum.md`. |
 | R-08 | Duplicate identity is supplier-scoped (D-059): active voucher unique `(supplier_id,voucher_no,voucher_date)`; agent-scoped key removed; `POSSIBLE_DUPLICATE_VOUCHER` removed (no cross-date correlation). Ledger layout for Items/Deductions/Totals. Addendum `2026-12-26-supplier-uniqueness-ledger-addendum.md`. |
+| R-09 | Reviewer workspace + layout correctness (D-060): `Field`/grids never overflow (`min-width:0`, `minmax(0,1fr)`); original receipt always visible in Review/Edit (persistent aside on wide, prominent top card on phones); Dashboard/Settings/Capture use flat sections/segmented controls. UI-only. Addendum `2026-12-26-reviewer-workspace-addendum.md`. |
 
 ## 3. Requirements Registry
 
