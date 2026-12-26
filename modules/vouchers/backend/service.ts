@@ -6,8 +6,9 @@ import {
 import type { VoucherCreateInput, VoucherUpdateInput, VoucherDetailDto, VoucherSummaryResponse, VoucherListItemDto, VoucherAgentOption, VoucherSupplierOption, VoucherWarning, VoucherImageDto } from '../contracts.js';
 import * as repo from './repository.js';
 import { sniffImage, sha256Hex } from './images.js';
+import type { ReceiptExtractor } from './extraction/types.js';
 
-export interface ReceiptExtractor { readonly provider: string; readonly model: string; extract(input: { bytes: Buffer; mime: string }): Promise<unknown>; }
+export type { ReceiptExtractor };
 export interface VouchersService {
   storeImage(bytes: Buffer, filename?: string): Promise<{ image: VoucherImageDto; created: boolean }>;
   getImageContent(imageId: string): Promise<{ bytes: Buffer; mime: string }>;
