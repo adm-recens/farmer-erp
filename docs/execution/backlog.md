@@ -38,7 +38,7 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] P4-T06A-M1 — delete mutation doesn't invalidate `['vouchers']`; P4-T06A-M2 lookup/settings queries lack loading/error UI; P4-T06A-M3 supplier filter unwired in tests; P4-T06A-M4 raw qty display; P4-T06A-M5 duplicated StatusBadge. (added 2026-12-26, task P4-T06A)
 - [ ] P4-T06B-M1 — Settings modules query lacks empty-state; P4-T06B-M2 VoucherEditPage settings query lacks loading/error; P4-T06B-M3 unused `apps/web/src/App.tsx`. (added 2026-12-26, task P4-T06B)
 - [ ] P5-T01-M1 — fixture deduction label `Comm @ ? 4.00 %` differs from spec prose `Comm @ 4.00 %` (kept verbatim from plan/fake; labels unasserted). (added 2026-12-26, task P5-T01)
-- [ ] P5-T02-M1 — duplicate-scan UI lacks an "existing voucher" link and `DUPLICATE_IMAGE` details carry no existing id (E2E asserts message text only; P4 gap). (added 2026-12-26, task P5-T02)
+- [ ] P5-T02-M1 — duplicate-scan UI lacks an "existing voucher" link and `DUPLICATE_IMAGE` details carry no existing id (E2E asserts message text only; P4 gap). **Partially addressed v1.0.1.0**: scan-path `DUPLICATE_IMAGE` now carries `existingVoucherId` and the bulk UI links it; the single-scan Capture error card still lacks the link. (added 2026-12-26, task P5-T02)
 - [ ] P5-T02-M2 — `apps/web/vite.config.ts` allowedHosts hardcodes `e2e-web`; consider an env-driven allow-list. (added 2026-12-26, task P5-T02)
 - [ ] P5-T04-M1 — release signoff: re-run literal `docker compose` E2E/backup commands, manual 390×844 browser/SW smoke, and ARM64 E2E policy on a Docker host (D-011 devbox limitations). (added 2026-12-26, task P5-T04)
 - [ ] TB-01 — Dashboard high-level table fetches up to 100 confirmed vouchers per range and sorts/searches client-side; add server pagination/load-more and use server-side `q` for large datasets. (added 2026-12-26, post-release)
@@ -47,6 +47,12 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] TB-04 — Agent `git push` blocked: remote is SSH and devbox has no key/credential helper; document/provision an SSH deploy key or HTTPS PAT workflow for automated pushes. (added 2026-12-26, post-release)
 - [ ] TB-05 — Testbox uploads are ephemeral (`/data/uploads` inside the container); add a volume if test uploads must survive redeploys. (added 2026-12-26, post-release)
 - [ ] TB-06 — AI models vary in availability (503/429); consider a configurable fallback model list and surface provider errors distinctly in the scan UI. (added 2026-12-26, post-release)
+- [ ] P6-F1 — Server-persisted batch jobs/durable queue with resume across devices (rejected for v1.0.1.0 in D-050; revisit if multi-device or >25 batches become common). (added 2026-12-26, v1.0.1.0)
+- [ ] P6-F2 — WhatsApp/PWA Web Share Target for one-tap receipt sharing; requires HTTPS + installed PWA (current testbox is LAN HTTP). (added 2026-12-26, v1.0.1.0)
+- [ ] P6-F3 — Accept `.zip` archives of receipt images with zip-bomb safeguards. (added 2026-12-26, v1.0.1.0)
+- [ ] P6-F4 — Batch cancellation/abort of queued and in-flight scans (careful: a late server-side draft may still be created). (added 2026-12-26, v1.0.1.0)
+- [ ] P6-F5 — Dedicated batch results/history page and quick-confirm actions (v1.0.1.0 uses the existing Drafts list). (added 2026-12-26, v1.0.1.0)
+- [ ] P6-F6 — Raise `BULK_MAX_ITEMS` beyond 25: bump the constant and `SCAN_RATE_LIMIT_PER_MIN`, and consider larger upload concurrency/server memory. (added 2026-12-26, v1.0.1.0)
 
 ## Closed / Duplicate / Won't do
 - [x] P4-T04-M2 — Custom range did not resync `from`/`to`; fixed during dashboard range rework (D-045).

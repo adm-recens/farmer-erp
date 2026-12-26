@@ -265,3 +265,19 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: Full UUIDs dominated the mobile table.
 - Decision: Drop the Voucher ID column; search still covers voucher number, supplier name, and voucher date.
 - Impact: Cleaner mobile table; no API change.
+
+## D-049 — v1.0.1.0 iteration and product versioning model (2026-12-26, accepted)
+- Context: v1.0.0.0 (Plans 1–5) is released to testbox. The next feature iteration is the unified single/bulk receipt scan. The user requested four-part product versioning per iteration.
+- Decision: Use `MAJOR.MINOR.PATCH.BUILD` product versions. v1.0.0.0 = initial release; **this iteration = v1.0.1.0**. Represent it in root `VERSION`, `CHANGELOG.md`, README, and execution docs. Task commits continue to end with `[P6-Txx]` per AGENTS.md; no merge/tag/push until the human-approved final gate.
+- Impact: One documented version marker per iteration; no npm semver conflict (four-part version is not stored in package.json).
+
+## D-050 — Unified single/bulk scan, client-driven concurrency (2026-12-26, accepted)
+- Context: Receipts arrive as multiple WhatsApp images; scanning one at a time is high-friction. A server-side batch/worker was considered and rejected to avoid new tables, a durable queue, and restart semantics for a single-owner LAN app.
+- Decision: The existing Scan entry accepts 1–25 receipts. The browser reuses `POST /api/v1/vouchers/scan` with `BULK_CONCURRENCY=2` (server `Semaphore`/`AI_CONCURRENCY` unchanged), creating one draft per success. `BULK_MAX_ITEMS=25` is a client constant to raise later (with `SCAN_RATE_LIMIT_PER_MIN`). Adaptive UX: 1 receipt success auto-opens edit (preserves v1.0.0.0); 2+ stays on `/capture` with per-item progress and a results summary. Explicit Extract CTA, drafts-only, offline pause+manual Resume, per-item stable idempotency key, inline manual fallback, first-25-on-overflow, page copy “Scan receipts”.
+- Out of scope (backlog): WhatsApp share-target (needs HTTPS/PWA), zip ingestion, server-persisted batch jobs, cancellation, auto-confirm, dedicated batch history.
+- Impact: No API/schema change; one new UI component and pure queue utilities; existing single-scan E2E preserved.
+
+## D-051 — Scan hardening: configurable rate limit + duplicate-image race (2026-12-26, accepted)
+- Context: Bulk scanning issues several rapid scan calls (FR-10 expects a scan rate limit), and concurrent identical images can race the `images.sha256` unique index and surface a 500.
+- Decision: Add `SCAN_RATE_LIMIT_PER_MIN` (default **120**, env-only) applied to `POST /api/v1/vouchers/scan` with a `RATE_LIMITED` envelope. On `23505` in `storeImage`, re-query by sha, adopt the existing image, and return `DUPLICATE_IMAGE` with `existingVoucherId` only when it is already linked. Include `existingVoucherId` in the scan-path duplicate details.
+- Impact: Bulk stays under the limiter; concurrent duplicates are deterministic 200/409, never 500; no migration.
