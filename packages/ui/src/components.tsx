@@ -1,0 +1,548 @@
+import {
+  createContext,
+  forwardRef,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import type {
+  ButtonHTMLAttributes,
+  CSSProperties,
+  InputHTMLAttributes,
+  ReactNode,
+} from 'react';
+import { NavLink } from 'react-router-dom';
+import type { NavItem } from './types.js';
+
+const overlayStyle: CSSProperties = {
+  position: 'fixed',
+  inset: 0,
+  zIndex: 1000,
+  display: 'flex',
+  alignItems: 'flex-end',
+  justifyContent: 'center',
+  padding: 'var(--space-4)',
+  background: 'rgba(0, 0, 0, 0.45)',
+};
+
+const dialogSurfaceStyle: CSSProperties = {
+  width: '100%',
+  maxWidth: '480px',
+  boxSizing: 'border-box',
+  padding: 'var(--space-4)',
+  borderRadius: 'var(--radius)',
+  background: 'var(--color-surface)',
+  color: 'var(--color-text)',
+  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.2)',
+};
+
+const buttonBaseStyle: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 'var(--space-2)',
+  minHeight: '44px',
+  padding: 'var(--space-2) var(--space-4)',
+  borderRadius: 'var(--radius)',
+  border: '1px solid transparent',
+  fontSize: '1rem',
+  fontWeight: 600,
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+};
+
+const buttonVariantStyles: Record<'primary' | 'secondary' | 'danger', CSSProperties> = {
+  primary: {
+    background: 'var(--color-primary)',
+    color: 'var(--color-primary-contrast)',
+  },
+  secondary: {
+    background: 'var(--color-surface)',
+    color: 'var(--color-text)',
+    borderColor: 'var(--color-border)',
+  },
+  danger: {
+    background: 'var(--color-danger)',
+    color: 'var(--color-primary-contrast)',
+  },
+};
+
+export function AppBar({ title, action }: { title: string; action?: ReactNode }) {
+  return (
+    <header
+      style={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 10,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 'var(--space-3)',
+        padding: 'var(--space-3) var(--space-4)',
+        background: 'var(--color-surface)',
+        color: 'var(--color-text)',
+        borderBottom: '1px solid var(--color-border)',
+      }}
+    >
+      <h1 style={{ margin: 0, fontSize: '1.125rem', lineHeight: 1.3 }}>{title}</h1>
+      {action ? <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>{action}</div> : null}
+    </header>
+  );
+}
+
+export function BottomNav({ items }: { items: NavItem[] }) {
+  const sorted = [...items].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+  return (
+    <nav
+      className="safe-bottom"
+      style={{
+        display: 'flex',
+        alignItems: 'stretch',
+        justifyContent: 'space-around',
+        gap: 'var(--space-1)',
+        borderTop: '1px solid var(--color-border)',
+        background: 'var(--color-surface)',
+      }}
+    >
+      {sorted.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          end={item.to === '/'}
+          style={({ isActive }) => ({
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 'var(--space-1)',
+            minHeight: '48px',
+            padding: 'var(--space-2)',
+            textDecoration: 'none',
+            fontSize: '0.75rem',
+            fontWeight: 600,
+            color: isActive ? 'var(--color-primary)' : 'var(--color-muted)',
+          })}
+        >
+          <span aria-hidden="true" style={{ fontSize: '1.125rem', lineHeight: 1 }}>
+            {item.icon}
+          </span>
+          <span>{item.label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+export function Button({
+  variant = 'primary',
+  loading = false,
+  disabled,
+  children,
+  ...rest
+}: {
+  variant?: 'primary' | 'secondary' | 'danger';
+  loading?: boolean;
+} & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { style, ...buttonProps } = rest;
+
+  return (
+    <button
+      type="button"
+      {...buttonProps}
+      disabled={disabled || loading}
+      aria-busy={loading}
+      style={{
+        ...buttonBaseStyle,
+        ...buttonVariantStyles[variant],
+        ...(disabled || loading ? { opacity: 0.6, cursor: 'not-allowed' } : {}),
+        ...style,
+      }}
+    >
+      {loading ? (
+        <>
+          {children}
+          {'…'}
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  );
+}
+
+export function Field({
+  label,
+  error,
+  children,
+  htmlFor,
+}: {
+  label: string;
+  error?: string;
+  children: ReactNode;
+  htmlFor?: string;
+}) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+      <label
+        htmlFor={htmlFor}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', fontWeight: 600 }}
+      >
+        <span>{label}</span>
+        {children}
+      </label>
+      {error ? (
+        <p role="alert" style={{ margin: 0, fontSize: '0.875rem', color: 'var(--color-danger)' }}>
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export const NumericInput = forwardRef<
+  HTMLInputElement,
+  { value: string; onChange: (v: string) => void } & Omit<
+    InputHTMLAttributes<HTMLInputElement>,
+    'value' | 'onChange' | 'type'
+  >
+>(function NumericInput({ value, onChange, style, ...rest }, ref) {
+  return (
+    <input
+      ref={ref}
+      {...rest}
+      type="text"
+      inputMode="decimal"
+      pattern="[0-9]*[.,]?[0-9]*"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      style={{
+        minHeight: '44px',
+        padding: 'var(--space-2) var(--space-3)',
+        border: '1px solid var(--color-border)',
+        borderRadius: 'var(--radius)',
+        background: 'var(--color-surface)',
+        color: 'var(--color-text)',
+        fontSize: '1rem',
+        fontFamily: 'inherit',
+        fontVariantNumeric: 'tabular-nums',
+        ...style,
+      }}
+    />
+  );
+});
+
+export function Sheet({
+  open,
+  title,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  if (!open) return null;
+
+  return (
+    <div style={overlayStyle} onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+        style={{ ...dialogSurfaceStyle, display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
+          <h2 style={{ margin: 0, fontSize: '1.0625rem' }}>{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            style={{
+              minWidth: '44px',
+              minHeight: '44px',
+              border: 'none',
+              background: 'transparent',
+              color: 'var(--color-muted)',
+              fontSize: '1.5rem',
+              cursor: 'pointer',
+            }}
+          >
+            ×
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Banner({ tone, children }: { tone: 'warning' | 'error' | 'info'; children: ReactNode }) {
+  const tones: Record<'warning' | 'error' | 'info', CSSProperties> = {
+    warning: { background: 'var(--color-warning-bg)', color: 'var(--color-warning)' },
+    error: { background: 'var(--color-danger-bg)', color: 'var(--color-danger)' },
+    info: { background: 'var(--color-surface)', color: 'var(--color-text)' },
+  };
+
+  return (
+    <div
+      role="status"
+      data-tone={tone}
+      style={{
+        padding: 'var(--space-3)',
+        borderRadius: 'var(--radius)',
+        border: '1px solid var(--color-border)',
+        fontSize: '0.9375rem',
+        ...tones[tone],
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function Skeleton({ lines = 3 }: { lines?: number }) {
+  return (
+    <div aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+      {Array.from({ length: lines }, (_, index) => (
+        <div
+          key={index}
+          style={{
+            height: '12px',
+            width: index === lines - 1 ? '60%' : '100%',
+            borderRadius: '6px',
+            background: 'var(--color-border)',
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function EmptyState({ title, action }: { title: string; action?: ReactNode }) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 'var(--space-3)',
+        padding: 'var(--space-5) var(--space-4)',
+        textAlign: 'center',
+        color: 'var(--color-muted)',
+      }}
+    >
+      <p style={{ margin: 0, fontWeight: 600 }}>{title}</p>
+      {action}
+    </div>
+  );
+}
+
+interface ToastContextValue {
+  show: (message: string) => void;
+}
+
+interface ToastItem {
+  id: number;
+  message: string;
+}
+
+const ToastContext = createContext<ToastContextValue | null>(null);
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const nextIdRef = useRef(0);
+  const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
+
+  const show = useCallback((message: string) => {
+    nextIdRef.current += 1;
+    const id = nextIdRef.current;
+    setToasts((current) => [...current, { id, message }]);
+    const timer: ReturnType<typeof setTimeout> = setTimeout(() => {
+      timersRef.current.delete(timer);
+      setToasts((current) => current.filter((toast) => toast.id !== id));
+    }, 3500);
+    timersRef.current.add(timer);
+  }, []);
+
+  const value = useMemo(() => ({ show }), [show]);
+
+  return (
+    <ToastContext.Provider value={value}>
+      {children}
+      <div
+        role="status"
+        aria-live="polite"
+        style={{
+          position: 'fixed',
+          left: 'var(--space-4)',
+          right: 'var(--space-4)',
+          bottom: 'calc(var(--space-4) + env(safe-area-inset-bottom))',
+          zIndex: 1000,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--space-2)',
+          pointerEvents: 'none',
+        }}
+      >
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            style={{
+              pointerEvents: 'auto',
+              padding: 'var(--space-3)',
+              borderRadius: 'var(--radius)',
+              background: 'var(--color-text)',
+              color: 'var(--color-surface)',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.2)',
+            }}
+          >
+            {toast.message}
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast(): { show: (message: string) => void } {
+  const context = useContext(ToastContext);
+  if (!context) {
+    throw new Error('useToast must be used within a ToastProvider');
+  }
+  return context;
+}
+
+export function ConfirmDialog({
+  open,
+  title,
+  message,
+  confirmLabel = 'Confirm',
+  onConfirm,
+  onCancel,
+  loading = false,
+}: {
+  open: boolean;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  loading?: boolean;
+}) {
+  if (!open) return null;
+
+  return (
+    <div style={{ ...overlayStyle, alignItems: 'center' }}>
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={title}
+        style={{ ...dialogSurfaceStyle, display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+      >
+        <h2 style={{ margin: 0, fontSize: '1.0625rem' }}>{title}</h2>
+        <p style={{ margin: 0, color: 'var(--color-muted)' }}>{message}</p>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+          <Button variant="secondary" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button variant="danger" onClick={onConfirm} loading={loading}>
+            {confirmLabel}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ImagePreview({ src, alt }: { src: string; alt: string }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={`Open image: ${alt}`}
+        style={{
+          padding: 0,
+          border: '1px solid var(--color-border)',
+          borderRadius: 'var(--radius)',
+          background: 'var(--color-surface)',
+          cursor: 'pointer',
+          overflow: 'hidden',
+        }}
+      >
+        <img
+          src={src}
+          alt={alt}
+          style={{ display: 'block', width: '72px', height: '72px', objectFit: 'cover' }}
+        />
+      </button>
+      {open ? (
+        <div
+          onClick={() => setOpen(false)}
+          style={{
+            ...overlayStyle,
+            alignItems: 'center',
+            background: 'rgba(0, 0, 0, 0.8)',
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={alt}
+            onClick={(e) => e.stopPropagation()}
+            style={{ position: 'relative', maxWidth: '100%', maxHeight: '100%' }}
+          >
+            <img
+              src={src}
+              alt={alt}
+              style={{
+                display: 'block',
+                maxWidth: '100%',
+                maxHeight: '85vh',
+                borderRadius: 'var(--radius)',
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close"
+              style={{
+                position: 'absolute',
+                top: 'var(--space-2)',
+                right: 'var(--space-2)',
+                minWidth: '44px',
+                minHeight: '44px',
+                border: 'none',
+                borderRadius: 'var(--radius)',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text)',
+                fontSize: '1.5rem',
+                cursor: 'pointer',
+              }}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
