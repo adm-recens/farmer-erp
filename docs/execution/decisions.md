@@ -196,3 +196,8 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: `apps/web/vite.config.ts` (P1-T10) has no `@farmer/*` aliases; Vite does not read tsconfig paths, so importing `@farmer/shared`/`@farmer/ui`/`@farmer/module-vouchers/frontend` would fail the web build (vitest config has aliases, build config does not).
 - Decision: P4-T02 modifies `apps/web/vite.config.ts` to add `resolve.alias` for `@farmer/shared` → `packages/shared/src/index.ts`, `@farmer/ui` → `packages/ui/src/index.ts`, `@farmer/module-vouchers/frontend` → `modules/vouchers/frontend/index.tsx`. Non-normative build config fix.
 - Impact: `vite build` resolves workspace packages; no behavior change.
+
+## D-036 — P4-T02 erratum: `apiRequest` body type (avoid BodyInit casts) (2026-12-26, accepted)
+- Context: `apps/web/src/api/client.ts` types `init` as `RequestInit & { body?: unknown; headers?: Record<string,string> }`; the intersection keeps `body` as `BodyInit | null`, so callers passing a JSON object (e.g. `{ pin }`) fail typecheck and P4-T03 had to use `as unknown as BodyInit` casts.
+- Decision: Erratum (non-normative): change the signature to `Omit<RequestInit, 'body'> & { body?: unknown; headers?: Record<string,string> }` for both `apiRequest` and `apiRequestWithMeta`, and remove the `as unknown as BodyInit` casts in `useAuth.ts`. Authorize the P4-T03 fix loop / P4-T05A implementer to make this change.
+- Impact: type-safe JSON bodies; no runtime change (client already JSON.stringify's `body`).
