@@ -9,6 +9,11 @@ describe('loadConfig', () => {
     expect(c.timezone).toBe('Asia/Kolkata');
     expect(c.enabledModules).toEqual([]);
     expect(c.aiProvider).toBe('disabled');
+    expect(c.scanRateLimitPerMin).toBe(120);
+  });
+  it('reads the scan rate limit override', () => {
+    const c = loadConfig({ ...base, SCAN_RATE_LIMIT_PER_MIN: '30' });
+    expect(c.scanRateLimitPerMin).toBe(30);
   });
   it('requires session secret when PIN set', () => {
     expect(() => loadConfig({ ...base, APP_PIN: '1234' })).toThrow(/SESSION_SECRET/);

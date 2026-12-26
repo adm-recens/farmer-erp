@@ -20,6 +20,7 @@ const envSchema = z.object({
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(45000),
   AI_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(2),
   AI_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(2),
+  SCAN_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(120),
 });
 
 export interface AppConfig {
@@ -41,6 +42,7 @@ export interface AppConfig {
   aiTimeoutMs: number;
   aiMaxAttempts: number;
   aiConcurrency: number;
+  scanRateLimitPerMin: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -66,5 +68,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     uploadDir: e.UPLOAD_DIR, uploadMaxBytes: e.UPLOAD_MAX_BYTES, aiProvider: e.AI_PROVIDER,
     geminiApiKey: e.GEMINI_API_KEY, geminiModel: e.GEMINI_MODEL, aiTimeoutMs: e.AI_TIMEOUT_MS,
     aiMaxAttempts: e.AI_MAX_ATTEMPTS, aiConcurrency: e.AI_CONCURRENCY,
+    scanRateLimitPerMin: e.SCAN_RATE_LIMIT_PER_MIN,
   };
 }

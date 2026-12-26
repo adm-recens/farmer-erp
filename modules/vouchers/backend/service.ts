@@ -30,6 +30,14 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
   function imageDto(row: repo.ImageRow): VoucherImageDto {
     return { id: row.id, mime: row.mime, sizeBytes: row.size_bytes, width: row.width, height: row.height, sha256: row.sha256, url: `/api/v1/images/${row.id}/content` };
   }
+  function isUniqueViolation(err: unknown): boolean {
+    return typeof err === 'object' && err !== null && (err as { code?: string }).code === '23505';
+  }
+  async function existingImageResult(image: repo.ImageRow): Promise<{ image: VoucherImageDto; created: boolean }> {
+    const linked = await repo.findActiveVoucherByImage(db, image.id);
+    if (linked) throw new AppError('DUPLICATE_IMAGE', 'This receipt photo is already attached to a voucher', { existingVoucherId: linked.id });
+    return { image: imageDto(image), created: false };
+  }
   async function buildDetail(voucherId: string, extraWarnings: VoucherWarning[] = [], client?: repo.DbClient): Promise<VoucherDetailDto> {
     const c = client ?? db;
     const v = await repo.getVoucherRow(c, voucherId);
@@ -61,16 +69,19 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
     const sniff = sniffImage(bytes);
     const sha = sha256Hex(bytes);
     const existing = await repo.findImageBySha(db, sha);
-    if (existing) {
-      const linked = await repo.findActiveVoucherByImage(db, existing.id);
-      if (linked) throw new AppError('DUPLICATE_IMAGE', 'This receipt photo is already attached to a voucher', { existingVoucherId: linked.id });
-      return { image: imageDto(existing), created: false };
-    }
+    if (existing) return existingImageResult(existing);
     const stored = await storage.put(bytes, sniff.ext);
     let row: repo.ImageRow;
     try {
       row = await repo.insertImage(db, { storageKey: stored.storageKey, originalFilename: filename ?? null, mime: sniff.mime, sizeBytes: bytes.length, sha256: sha, width: sniff.width, height: sniff.height });
     } catch (err) {
+      if (isUniqueViolation(err)) {
+        const raced = await repo.findImageBySha(db, sha);
+        if (raced) {
+          await storage.delete(stored.storageKey).catch(() => undefined);
+          return existingImageResult(raced);
+        }
+      }
       await storage.delete(stored.storageKey).catch(() => undefined);
       throw err;
     }
@@ -146,7 +157,8 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
         return await db.tx(async (client) => {
           const img = await repo.getImageById(client, imageId);
           if (!img) throw new AppError('VALIDATION_ERROR', 'Unknown imageId');
-          if (await repo.findActiveVoucherByImage(client, imageId)) throw new AppError('DUPLICATE_IMAGE', 'Image already attached to a voucher');
+          const linked = await repo.findActiveVoucherByImage(client, imageId);
+          if (linked) throw new AppError('DUPLICATE_IMAGE', 'Image already attached to a voucher', { existingVoucherId: linked.id });
           const input = {
             voucherNo: extraction.voucherNo, voucherDate: extraction.voucherDate,
             agentName: extraction.agentName, agentAddress: extraction.agentAddress, agentPhone: extraction.agentPhone,

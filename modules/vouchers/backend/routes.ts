@@ -1,4 +1,5 @@
 import express, { type Response } from 'express';
+import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import { createHash } from 'node:crypto';
 import { AppError } from '@farmer/shared';
@@ -34,7 +35,16 @@ export function createImagesRouter(ctx: KernelContext, service: VouchersService)
 export function createVouchersRouter(ctx: KernelContext, service: VouchersService, scan: { extractor: ReceiptExtractor | null; sem: Semaphore | null }): express.Router {
   const router = express.Router();
   const scanUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: ctx.config.uploadMaxBytes, files: 1 } });
-  router.post('/scan', (req, res, next) => {
+  const scanLimiter = rateLimit({
+    windowMs: 60_000,
+    limit: ctx.config.scanRateLimitPerMin,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (_req, _res, next) => {
+      next(new AppError('RATE_LIMITED', 'Too many scan requests; retry shortly'));
+    },
+  });
+  router.post('/scan', scanLimiter, (req, res, next) => {
     scanUpload.single('image')(req, res, async (err: unknown) => {
       try {
         if (err) throw new AppError('INVALID_IMAGE', err instanceof Error ? err.message : 'Upload failed');
