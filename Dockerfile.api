@@ -1,0 +1,23 @@
+FROM node:20-alpine AS deps
+WORKDIR /workspace
+COPY . .
+RUN npm ci --no-audit --no-fund
+
+FROM deps AS dev
+CMD ["npm", "run", "dev", "-w", "@farmer/api"]
+
+FROM deps AS build
+RUN npm run build -w @farmer/api
+
+FROM node:20-alpine AS prod
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=deps /workspace/node_modules ./node_modules
+COPY --from=build /workspace/apps/api/dist ./dist
+COPY --from=build /workspace/packages/core/migrations ./packages/core/migrations
+COPY --from=build /workspace/modules ./modules
+COPY --from=build /workspace/package.json ./package.json
+RUN mkdir -p /data/uploads && chown -R node:node /app /data
+USER node
+EXPOSE 3000
+CMD ["node", "dist/server.js"]

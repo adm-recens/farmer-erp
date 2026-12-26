@@ -1,0 +1,66 @@
+name: farmerapp
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-farmer}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-farmer}
+      POSTGRES_DB: ${POSTGRES_DB:-farmer}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-farmer} -d ${POSTGRES_DB:-farmer}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      target: prod
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-farmer}:${POSTGRES_PASSWORD:-farmer}@db:5432/${POSTGRES_DB:-farmer}
+      MIGRATIONS_ROOT: /app
+      APP_PIN: ${APP_PIN:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
+      ROUNDING_TOLERANCE_PAISE: ${ROUNDING_TOLERANCE_PAISE:-100}
+      ENABLED_MODULES: ${ENABLED_MODULES:-}
+      UPLOAD_DIR: /data/uploads
+      UPLOAD_MAX_BYTES: ${UPLOAD_MAX_BYTES:-10485760}
+      AI_PROVIDER: ${AI_PROVIDER:-disabled}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-45000}
+      AI_MAX_ATTEMPTS: ${AI_MAX_ATTEMPTS:-2}
+      AI_CONCURRENCY: ${AI_CONCURRENCY:-2}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/readyz >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      target: prod
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:80"
+    restart: unless-stopped
+volumes:
+  pgdata:
+  uploads:

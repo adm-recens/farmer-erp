@@ -1,0 +1,38 @@
+services:
+  db:
+    ports: !override
+      - "${DEV_DB_PORT:-5432}:5432"
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      target: dev
+    command: sh -c "npm ci --no-audit --no-fund && npm run dev --workspace @farmer/api"
+    working_dir: /workspace
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      MIGRATIONS_ROOT: /workspace
+      DATABASE_URL: postgres://${POSTGRES_USER:-farmer}:${POSTGRES_PASSWORD:-farmer}@db:5432/${POSTGRES_DB:-farmer}
+    volumes:
+      - .:/workspace
+      - api_node_modules:/workspace/node_modules
+    ports: !override
+      - "${DEV_API_PORT:-3000}:3000"
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      target: dev
+    command: sh -c "npm ci --no-audit --no-fund && npm run dev --workspace @farmer/web -- --host 0.0.0.0 --port 5173"
+    working_dir: /workspace
+    environment:
+      VITE_API_PROXY_TARGET: http://api:3000
+    volumes:
+      - .:/workspace
+      - web_node_modules:/workspace/node_modules
+    ports: !override
+      - "${DEV_WEB_PORT:-5173}:5173"
+volumes:
+  api_node_modules:
+  web_node_modules:
