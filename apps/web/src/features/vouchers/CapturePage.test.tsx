@@ -177,6 +177,28 @@ describe('CapturePage', () => {
     );
   });
 
+  it('honors the configured upload cap', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/v1/settings')) {
+        return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100, searchEnabled: true, voucherMaxUploadItems: 3 } });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderCapture();
+    const user = userEvent.setup();
+    await user.upload(screen.getByLabelText('Choose receipts'), [
+      makeFile('a.jpg', 1),
+      makeFile('b.jpg', 2),
+      makeFile('c.jpg', 3),
+      makeFile('d.jpg', 4),
+    ]);
+    expect(await screen.findByText(/Receipts \(3 of 3\)/)).toBeInTheDocument();
+    expect(screen.getByText(/1 over the 3 limit/)).toBeInTheDocument();
+  });
+
   it('keeps the first 25 files and reports the overflow', async () => {
     renderCapture();
     const user = userEvent.setup();
