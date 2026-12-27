@@ -46,7 +46,7 @@ function listBody() {
   };
 }
 
-function setupFetch(searchEnabled = true, bulkFailures = false) {
+function setupFetch(searchEnabled = true, bulkFailures = false, bulkCapError = false) {
   const calls: string[] = [];
   const bulkBodies: { action: string; [key: string]: unknown }[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -55,6 +55,9 @@ function setupFetch(searchEnabled = true, bulkFailures = false) {
     if (url.includes('/v1/vouchers/bulk-actions')) {
       const body = JSON.parse(String(init?.body)) as { action: 'approve' | 'reject' };
       bulkBodies.push(body);
+      if (bulkCapError) {
+        return json({ error: { code: 'VALIDATION_ERROR', message: 'Too many drafts match (201); narrow the filters (max 200)', details: { matched: 201, max: 200 } } }, 400);
+      }
       return json({
         data: {
           action: body.action,
@@ -261,5 +264,16 @@ describe('VoucherListPage', () => {
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Approve all' }));
 
     expect(await screen.findByText(/214 \(UNPROCESSABLE_VOUCHER\)/i)).toBeInTheDocument();
+  });
+
+  it('shows the server message when the bulk filter is too broad', async () => {
+    setupFetch(true, false, true);
+    renderList('/vouchers?status=draft');
+    expect(await screen.findByText('214')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /approve all 1/i }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Approve all' }));
+    expect(await screen.findByText(/Too many drafts match \(201\)/i)).toBeInTheDocument();
   });
 });

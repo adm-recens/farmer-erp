@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { APP_VERSION } from '@farmer/shared';
@@ -90,9 +90,11 @@ export function SettingsPage(): JSX.Element {
   const [tolerance, setTolerance] = useState('');
   const [searchEnabled, setSearchEnabled] = useState(true);
   const [maxUploads, setMaxUploads] = useState('25');
+  const hydrated = useRef(false);
 
   useEffect(() => {
-    if (!settings.data) return;
+    if (!settings.data || hydrated.current) return;
+    hydrated.current = true;
     setTimezone(settings.data.timezone);
     setCurrency(settings.data.currency);
     setTolerance(String(settings.data.roundingTolerancePaise));
@@ -310,7 +312,7 @@ export function SettingsPage(): JSX.Element {
         <SettingRow
           label="Enabled modules"
           description="Active modules exposed by the server."
-          control={<span style={readOnlyStyle}>{modules.isLoading ? '…' : moduleCount}</span>}
+          control={<span style={readOnlyStyle}>{modules.isError ? 'Unavailable' : modules.isLoading ? '…' : moduleCount}</span>}
         />
         {me.data?.pinRequired ? (
           <div style={{ ...saveRowStyle, justifyContent: 'flex-start' }}>

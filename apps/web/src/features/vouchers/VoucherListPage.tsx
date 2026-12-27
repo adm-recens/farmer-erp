@@ -16,6 +16,7 @@ import {
   StatusChip,
   useToast,
 } from '@farmer/ui';
+import { ApiError } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import type { VoucherListItem } from '../../api/types.js';
 import type { BulkActionResult } from './api.js';
@@ -229,6 +230,7 @@ export function VoucherListPage(): JSX.Element {
       setBulkFailures(result.failed);
       setBulkTarget(null);
       void queryClient.invalidateQueries({ queryKey: ['vouchers'] });
+      void queryClient.invalidateQueries({ queryKey: ['voucher'] });
       void queryClient.invalidateQueries({ queryKey: ['summary'] });
       void queryClient.invalidateQueries({ queryKey: ['draft-count'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard-vouchers'] });
@@ -561,7 +563,11 @@ export function VoucherListPage(): JSX.Element {
       </Sheet>
 
       {action.isError ? <Banner tone="error">{userMessage(action.error)}</Banner> : null}
-      {bulk.isError ? <Banner tone="error">{userMessage(bulk.error)}</Banner> : null}
+      {bulk.isError ? (
+        <Banner tone="error">
+          {bulk.error instanceof ApiError ? bulk.error.message : userMessage(bulk.error)}
+        </Banner>
+      ) : null}
 
       {body}
 

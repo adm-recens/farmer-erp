@@ -126,4 +126,26 @@ describe('SettingsPage', () => {
     expect(await screen.findByText(/v1\.0\.3\.0/)).toBeInTheDocument();
     expect(await screen.findByText(/LAN trust/i)).toBeInTheDocument();
   });
+
+  it('keeps unsaved edits in the other section after a save', async () => {
+    setupFetch();
+    renderSettings();
+    expect(await screen.findByText('Vouchers')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Vouchers' }));
+    const maxInput = await screen.findByLabelText(/max receipts per upload/i);
+    await user.clear(maxInput);
+    await user.type(maxInput, '90');
+
+    await user.click(screen.getByRole('button', { name: 'General' }));
+    const tolerance = await screen.findByLabelText(/rounding tolerance/i);
+    await user.clear(tolerance);
+    await user.type(tolerance, '150');
+    await user.click(screen.getByRole('button', { name: /save settings/i }));
+    await waitFor(() => expect(screen.getByText(/General settings saved/i)).toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Vouchers' }));
+    expect(await screen.findByLabelText(/max receipts per upload/i)).toHaveValue('90');
+  });
 });
