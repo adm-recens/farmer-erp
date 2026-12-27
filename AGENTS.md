@@ -4,6 +4,7 @@ Project: Farmer voucher digitization + plug-and-play Farmer ERP. Container-first
 
 Normative references (read only what you need):
 - Build/operations runbook: `BUILDING.md`
+- Testbox maintenance/GC/secret hygiene: `docs/operations/testbox-maintenance.md`
 - Requirements baseline: `docs/execution/REQUIREMENTS.md` (requirement IDs, confirmed assumptions, traceability)
 - Spec: `docs/superpowers/specs/2026-12-22-farmer-app-erp-design.md`
 - Plans: `docs/superpowers/plans/`
@@ -34,6 +35,16 @@ Normative references (read only what you need):
 - **Ambiguity/conflict:** precedence is Spec > Plans > Packet. Do not invent behavior. Stop, record in `docs/execution/decisions.md` (or return `NEEDS_CONTEXT`/`BLOCKED` with details). Normative changes require spec addendum + packet erratum before code.
 - **Security:** no secrets/keys in prompts, files, logs, reports, or commits. Do not expose ports publicly. Do not run destructive volume commands (`down -v`) without explicit human approval.
 - **Fresh context:** implementer reads only packet + consumed interfaces; reviewer reads only packet + report + review package. Never paste prior session history.
+
+## Testbox Storage & Garbage Collection
+
+- Follow `docs/operations/testbox-maintenance.md`. Run its read-only inventory after every testbox deploy and a full cleanup monthly or after three releases.
+- Retain the current image plus the previous two release tags (three total) locally and in the loopback registry; remove obsolete app/E2E/base images and tags only after checking the retention list.
+- Registry GC: stop `devbox-registry`, remove obsolete tag directories, run `garbage-collect --dry-run --delete-untagged`, then the real run, then restart. Verify the retained tag list afterwards.
+- Never prune volumes: no `podman system prune --volumes`, no `compose down -v`, no deleting `devbox_pgdata`, `testbox-uploads`, or `devbox_registrydata`. Volumes are data, not garbage.
+- Never print runtime secrets: do not dump `.Config.Env` or `exec … env`; print variable names only. Keep `.env` files `0600` and gitignored.
+- Keep app data by policy: audit orphan images and missing legacy files read-only; do not purge soft-deleted vouchers without an explicit retention decision.
+- Record cleanup and deploy evidence (commands, reclaim sizes, retained tags) in `docs/execution/journal/`.
 
 ## Role File Ownership
 
