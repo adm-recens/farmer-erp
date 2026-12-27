@@ -19,6 +19,10 @@ test.describe.serial('bulk receipt scan', () => {
     await expect(page.getByText('Draft ready · Voucher 214')).toBeVisible();
     await expect(page.getByRole('link', { name: /Open voucher/i }).first()).toBeVisible();
 
+    await page.getByRole('button', { name: /remove all issues \(2\)/i }).click();
+    await expect(page.getByText(/Removed 2 issue items/i)).toBeVisible();
+    await expect(page.getByText(/2 already added/i)).toHaveCount(0);
+
     const review = page.getByRole('link', { name: 'Review' }).first();
     await expect(review).toBeVisible();
     const href = await review.getAttribute('href');

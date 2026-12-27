@@ -28,6 +28,8 @@ All notable changes to this project are recorded here. Product versions use
   overall score, and an “AI extraction confidence” panel/badge in review, detail and the draft list.
 - Filtered bulk draft actions: **Approve all / Reject all** for the current Vouchers filters, with
   count-aware confirmation, per-item failure reporting and a 200-draft cap.
+- Batch results **Remove all issues** clears failed, duplicate and possible-duplicate items so only
+  processed drafts are passed to review/approval.
 
 ### Changed
 - Vouchers store `extraction_confidence` and `field_confidence` at extraction; manual and legacy

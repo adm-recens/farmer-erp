@@ -399,5 +399,6 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - `POST /vouchers/bulk-actions` acts on drafts matching the current filters, forces draft status, respects the search-enabled setting, caps at 200 matches, and returns partial per-item results.
   - Each voucher keeps its own transaction/audit/event; reject soft-deletes. Drafts tab shows count-aware Approve all/Reject all with confirmation and failure reporting.
   - No bulk selection semantics; actions apply to all matching filtered drafts.
+- Follow-up (same iteration): batch results offer **Remove all issues** for failed/duplicate/possible items, leaving only processed drafts to review/approve; local queue only, no server deletion.
 - Impact: New API/service/UI; no schema change; `VERSION`/tag unchanged.
 - Addendum: `docs/superpowers/specs/2026-12-27-confidence-bulk-review-addendum.md`.
