@@ -24,4 +24,4 @@
 
 - Exact Compose gates remain D-011; host npm adapter used.
 - `SettingRow` is a shared UI primitive but settings-specific composition remains local to the page.
-- Bulk P15 will re-deploy from a later SHA; P14 testbox tag is intermediate.
+- P14 testbox `4bdd321` is intermediate; P15 final `4e947cc` supersedes it.
