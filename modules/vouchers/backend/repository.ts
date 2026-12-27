@@ -1,7 +1,9 @@
 export type DbClient = import('@farmer/core').DbClient;
 export interface AgentRow { id: string; name: string; address: string; phone: string; }
 export interface SupplierRow { id: string; name: string; phone: string; }
-export interface ImageRow { id: string; storage_key: string; mime: string; size_bytes: number; sha256: string; width: number | null; height: number | null; }
+export interface ImageRow { id: string; storage_key: string; mime: string; size_bytes: number; sha256: string; width: number | null; height: number | null; phash: string | null; phash_algo: string | null; phash_b0: number | null; phash_b1: number | null; phash_b2: number | null; phash_b3: number | null; phash_computed_at: Date | null; }
+const IMAGE_COLUMNS = 'id, storage_key, mime, size_bytes, sha256, width, height, phash, phash_algo, phash_b0, phash_b1, phash_b2, phash_b3, phash_computed_at';
+export interface ImageCandidateRow { imageId: string; phash: string; voucherId: string; voucherNo: string; voucherDate: string; supplierName: string; }
 export interface VoucherRow {
   id: string; voucher_no: string; voucher_date: string; agent_id: string; supplier_id: string;
   status: 'draft' | 'confirmed'; source: 'ai' | 'manual'; image_id: string | null; notes: string;
@@ -40,25 +42,59 @@ export async function upsertSupplier(client: DbClient, name: string, phone = '')
 }
 export async function findImageBySha(client: DbClient, sha256: string): Promise<ImageRow | undefined> {
   const r = await client.query<ImageRow>(
-    `SELECT id, storage_key, mime, size_bytes, sha256, width, height FROM mod_vouchers.images WHERE sha256 = $1`, [sha256]);
+    `SELECT ${IMAGE_COLUMNS} FROM mod_vouchers.images WHERE sha256 = $1`, [sha256]);
   return r.rows[0];
 }
 export async function getImageById(client: DbClient, id: string): Promise<ImageRow | undefined> {
   const r = await client.query<ImageRow>(
-    `SELECT id, storage_key, mime, size_bytes, sha256, width, height FROM mod_vouchers.images WHERE id = $1`, [id]);
+    `SELECT ${IMAGE_COLUMNS} FROM mod_vouchers.images WHERE id = $1`, [id]);
   return r.rows[0];
 }
-export async function insertImage(client: DbClient, row: { storageKey: string; originalFilename: string | null; mime: string; sizeBytes: number; sha256: string; width: number | null; height: number | null }): Promise<ImageRow> {
+export async function insertImage(client: DbClient, row: {
+  storageKey: string; originalFilename: string | null; mime: string; sizeBytes: number; sha256: string;
+  width: number | null; height: number | null;
+  phash?: string; phashAlgo?: string; bands?: readonly [number, number, number, number];
+}): Promise<ImageRow> {
+  const bands = row.bands ?? [null, null, null, null];
   const r = await client.query<ImageRow>(
-    `INSERT INTO mod_vouchers.images (storage_key, original_filename, mime, size_bytes, sha256, width, height)
-     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, storage_key, mime, size_bytes, sha256, width, height`,
-    [row.storageKey, row.originalFilename, row.mime, row.sizeBytes, row.sha256, row.width, row.height]);
+    `INSERT INTO mod_vouchers.images (storage_key, original_filename, mime, size_bytes, sha256, width, height,
+       phash, phash_algo, phash_b0, phash_b1, phash_b2, phash_b3, phash_computed_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,CASE WHEN $8::text IS NULL THEN NULL ELSE now() END)
+     RETURNING ${IMAGE_COLUMNS}`,
+    [row.storageKey, row.originalFilename, row.mime, row.sizeBytes, row.sha256, row.width, row.height,
+     row.phash ?? null, row.phashAlgo ?? null, bands[0], bands[1], bands[2], bands[3]]);
   return r.rows[0]!;
 }
-export async function findActiveVoucherByImage(client: DbClient, imageId: string): Promise<{ id: string } | undefined> {
-  const r = await client.query<{ id: string }>(
-    `SELECT id FROM mod_vouchers.vouchers WHERE image_id = $1 AND deleted_at IS NULL LIMIT 1`, [imageId]);
+export interface ActiveVoucherSummary { id: string; voucherNo: string; voucherDate: string; supplierName: string; }
+export async function findActiveVoucherByImage(client: DbClient, imageId: string): Promise<ActiveVoucherSummary | undefined> {
+  const r = await client.query<ActiveVoucherSummary>(
+    `SELECT v.id, v.voucher_no AS "voucherNo", v.voucher_date AS "voucherDate", s.name AS "supplierName"
+     FROM mod_vouchers.vouchers v JOIN mod_vouchers.suppliers s ON s.id = v.supplier_id
+     WHERE v.image_id = $1 AND v.deleted_at IS NULL LIMIT 1`, [imageId]);
   return r.rows[0];
+}
+export async function findImageCandidatesByBands(
+  client: DbClient,
+  bands: readonly [number, number, number, number],
+  limit = 200,
+): Promise<ImageCandidateRow[]> {
+  const r = await client.query<ImageCandidateRow>(
+    `SELECT i.id AS "imageId", i.phash AS phash, v.id AS "voucherId",
+            v.voucher_no AS "voucherNo", v.voucher_date AS "voucherDate", s.name AS "supplierName"
+     FROM mod_vouchers.images i
+     JOIN mod_vouchers.vouchers v ON v.image_id = i.id AND v.deleted_at IS NULL
+     JOIN mod_vouchers.suppliers s ON s.id = v.supplier_id
+     WHERE i.phash IS NOT NULL
+       AND (i.phash_b0 = $1 OR i.phash_b1 = $2 OR i.phash_b2 = $3 OR i.phash_b3 = $4)
+     ORDER BY i.uploaded_at ASC LIMIT $5`,
+    [bands[0], bands[1], bands[2], bands[3], limit]);
+  return r.rows;
+}
+export async function listImagesMissingPhash(client: DbClient, limit = 50): Promise<{ id: string; storage_key: string }[]> {
+  const r = await client.query<{ id: string; storage_key: string }>(
+    `SELECT id, storage_key FROM mod_vouchers.images WHERE phash IS NULL ORDER BY uploaded_at ASC LIMIT $1`,
+    [limit]);
+  return r.rows;
 }
 export async function findDuplicateVoucher(client: DbClient, supplierId: string, voucherNo: string, voucherDate: string, excludeId?: string): Promise<{ id: string } | undefined> {
   const r = await client.query<{ id: string }>(
