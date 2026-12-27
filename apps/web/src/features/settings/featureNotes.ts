@@ -27,6 +27,7 @@ export const FEATURE_NOTES: FeatureNote[] = [
       'Rows-per-page control (1–100) sits beside search; search and summary are range-wide.',
       'Confirmed table uses compact linked rows, hover states and a bordered surface.',
       'Voucher review surfaces decluttered: no empty confidence card, bulk toolbar only for 2+ drafts.',
+      'Voucher actions normalized to 44px targets without stretched action rows.',
     ],
   },
   {

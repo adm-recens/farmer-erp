@@ -11,6 +11,7 @@
 - Legacy AI vouchers: one compact muted “AI confidence unavailable” line instead of a bordered empty card.
 - Drafts bulk Approve all/Reject all toolbar renders only when more than one draft matches; single-draft cards keep their own actions.
 - AI-scored vouchers retain the confidence panel/badge.
+- `Button` is border-box; Review/Edit links are border-box; Remove item/deduction controls are 44px. Action rows no longer stretch to 62px.
 
 ## Verification
 

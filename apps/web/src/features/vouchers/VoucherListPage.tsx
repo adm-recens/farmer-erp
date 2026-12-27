@@ -127,6 +127,7 @@ function VoucherCard({
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
+              boxSizing: 'border-box',
               minHeight: '44px',
               padding: 'var(--space-2) var(--space-3)',
               borderRadius: 'var(--radius)',
