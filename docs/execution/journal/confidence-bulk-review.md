@@ -4,7 +4,7 @@
 - Commits: `76dff0b..fedddab` (T01–T06 + review/follow-up fixes) + docs follow-up
 - Decisions: D-065 (confidence), D-066 (bulk actions)
 - Addendum: `docs/superpowers/specs/2026-12-27-confidence-bulk-review-addendum.md`
-- Verification: root **99 passed | 1 skipped**; ui **19**; web **61**; typecheck/lint **0**; api/web builds **0**; Playwright **11/11**; testbox `fedddab` health/ready 200, version `1.0.3.0`, bundle `index-DYsDOXVo.js`.
+- Verification: root **99 passed | 1 skipped**; ui **19**; web **61**; typecheck/lint **0**; api/web builds **0**; Playwright **11/11**; testbox `f275c1e` health/ready 200, version `1.0.3.0`, bundle `index-BqK4PRDB.js`.
 - Summary: calibrated per-field AI confidence stored on voucher meta and shown in review/detail/list; Drafts tab Approve all/Reject all for current filters with partial-failure reporting and soft-delete reject; batch results Remove all issues clears failed/duplicate/possible items so only processed drafts reach review.
 
 ## Interfaces produced/changed
@@ -19,10 +19,10 @@
 
 - Full gates: root 24 files / 99 passed | 1 skipped; ui 19; web 61; typecheck/lint; api/web builds.
 - E2E (fresh Postgres + fake AI + Vite + Chromium, 390×844): **11/11** — bulk scan, flow/confidence/detail, visual duplicate, bulk approve→reject, ERP settings + upload cap. Screenshots at 390/1280 committed.
-- Testbox `localhost:5000/farmerapp:fedddab` deployed with uploads volume; migration 0004 applied; settings max 100 saved then restored 25; confidence columns present.
+- Testbox `localhost:5000/farmerapp:f275c1e` deployed with uploads volume; migration 0004 applied; settings max 100 saved then restored 25; confidence columns present.
 - Real Gemini smoke: scan `IMG-20241207-WA0019` → voucher 202, overall confidence **0.988** with per-field scores; draft deleted.
 - Bulk smoke on testbox: 2 drafts approved, 2 rejected (soft-deleted), 0 remaining matching drafts.
-- Cleanup: host images 3.292 GB; registry 319.1 MB; retained `fedddab`, `a8e7fff`, `4e947cc`; volumes untouched.
+- Cleanup: host images 3.292 GB; registry 319.1 MB; retained `f275c1e`, `fedddab`, `a8e7fff`; volumes untouched.
 
 ## Calibration
 
