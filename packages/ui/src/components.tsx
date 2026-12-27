@@ -44,6 +44,7 @@ const buttonBaseStyle: CSSProperties = {
   alignItems: 'center',
   justifyContent: 'center',
   gap: 'var(--space-2)',
+  boxSizing: 'border-box',
   minHeight: '44px',
   padding: 'var(--space-2) var(--space-4)',
   borderRadius: 'var(--radius)',

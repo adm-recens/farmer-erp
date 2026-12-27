@@ -31,6 +31,7 @@ const linkButtonStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
+  boxSizing: 'border-box' as const,
   minHeight: '44px',
   padding: 'var(--space-2) var(--space-5)',
   borderRadius: 'var(--radius)',

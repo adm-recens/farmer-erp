@@ -34,6 +34,8 @@ All notable changes to this project are recorded here. Product versions use
 - Rows-per-page control is integrated beside the Vouchers search box (`Rows … per page`).
 - Voucher detail/edit no longer render an empty AI-confidence card for manual/legacy vouchers;
   legacy AI shows a compact muted note. The Drafts bulk toolbar appears only for 2+ drafts.
+- Voucher action buttons and Remove controls use box-sized 44px targets; Review/Edit links no
+  longer stretch the action rows.
 - Dashboard confirmed-voucher table modernized: compact header/rows, linked voucher numbers, hover
   states, and a bordered surface that fits the app shell without horizontal clipping.
 

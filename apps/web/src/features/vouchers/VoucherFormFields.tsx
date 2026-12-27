@@ -145,7 +145,7 @@ export function ItemsEditor({
                 aria-label={`Remove item ${index + 1}`}
                 disabled={fields.length <= 1}
                 onClick={() => remove(index)}
-                style={{ minHeight: '36px', padding: '0 var(--space-2)' }}
+                style={{ minHeight: '44px', padding: '0 var(--space-2)' }}
               >
                 Remove
               </Button>
@@ -225,7 +225,7 @@ export function DeductionsEditor({
               variant="secondary"
               aria-label={`Remove deduction ${index + 1}`}
               onClick={() => remove(index)}
-              style={{ minHeight: '36px', padding: '0 var(--space-2)' }}
+              style={{ minHeight: '44px', padding: '0 var(--space-2)' }}
             >
               Remove
             </Button>

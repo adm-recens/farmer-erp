@@ -432,5 +432,6 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - Manual vouchers render no confidence panel; legacy AI vouchers show one compact muted line instead of an empty card.
   - The Drafts Approve all/Reject all toolbar appears only when more than one draft matches; per-card actions remain for a single draft.
   - No API/schema change.
+- Follow-up: `Button` uses `box-sizing:border-box`; Review/Edit links are border-box; Remove item/deduction controls are 44px. This removes stretched 62px action rows and undersized 36px controls.
 - Impact: Cleaner voucher list/detail/edit surfaces; `VERSION`/tags unchanged.
 - Addendum: none.
