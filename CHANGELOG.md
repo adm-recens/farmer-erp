@@ -21,6 +21,20 @@ All notable changes to this project are recorded here. Product versions use
 - Exact SHA-256 and post-AI `DUPLICATE_VOUCHER` behavior is unchanged; two different photos of the
   same receipt still resolve to the existing voucher after extraction.
 
+## [1.0.2.10] — 2026-12-27 (retroactive)
+
+### Added
+- Server-side Dashboard pagination: latest 25 confirmed vouchers initially, Previous/Next and page
+  count, with an enterable page size from 1 to 100.
+
+### Changed
+- Dashboard search now queries the server (2-character minimum, search setting respected) instead of
+  filtering only the loaded page.
+- Dashboard summary follows filtered results range-wide; `GET /vouchers/summary` accepts `q`.
+
+### Fixed
+- Deduction breakdown summary respects the same free-text filter as the totals.
+
 ## [1.0.2.9] — 2026-12-27 (retroactive)
 
 ### Added
