@@ -978,9 +978,17 @@
       "title": "Perceptual hash service (dHash64)",
       "plan": "P13",
       "dependsOn": [],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P13-T01.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "62bb091",
+      "reviewedCommit": "b828821",
+      "review": "docs/execution/reviews/P13.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P13 verification green: root 88 passed|1 skipped; ui 18; web 49; typecheck/lint/builds 0; E2E 9/9; testbox b828821 health/ready; backfill 22 known missing files."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (6 residual minors); testbox 22 null hashes are known missing legacy files."
     },
     "P13-T02": {
       "title": "Migration + repository candidate lookup",
@@ -988,9 +996,17 @@
       "dependsOn": [
         "P13-T01"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P13-T02.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "d699854",
+      "reviewedCommit": "b828821",
+      "review": "docs/execution/reviews/P13.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P13 verification green: root 88 passed|1 skipped; ui 18; web 49; typecheck/lint/builds 0; E2E 9/9; testbox b828821 health/ready; backfill 22 known missing files."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (6 residual minors); testbox 22 null hashes are known missing legacy files."
     },
     "P13-T03": {
       "title": "Duplicate policy, service and API",
@@ -998,9 +1014,17 @@
       "dependsOn": [
         "P13-T02"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P13-T03.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "e0c0662",
+      "reviewedCommit": "b828821",
+      "review": "docs/execution/reviews/P13.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P13 verification green: root 88 passed|1 skipped; ui 18; web 49; typecheck/lint/builds 0; E2E 9/9; testbox b828821 health/ready; backfill 22 known missing files."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (6 residual minors); testbox 22 null hashes are known missing legacy files."
     },
     "P13-T04": {
       "title": "Web duplicate UX",
@@ -1008,9 +1032,17 @@
       "dependsOn": [
         "P13-T03"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P13-T04.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "a2cee1e",
+      "reviewedCommit": "b828821",
+      "review": "docs/execution/reviews/P13.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P13 verification green: root 88 passed|1 skipped; ui 18; web 49; typecheck/lint/builds 0; E2E 9/9; testbox b828821 health/ready; backfill 22 known missing files."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (6 residual minors); testbox 22 null hashes are known missing legacy files."
     },
     "P13-T05": {
       "title": "pHash backfill command",
@@ -1018,9 +1050,17 @@
       "dependsOn": [
         "P13-T02"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P13-T05.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "d845891",
+      "reviewedCommit": "b828821",
+      "review": "docs/execution/reviews/P13.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P13 verification green: root 88 passed|1 skipped; ui 18; web 49; typecheck/lint/builds 0; E2E 9/9; testbox b828821 health/ready; backfill 22 known missing files."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (6 residual minors); testbox 22 null hashes are known missing legacy files."
     },
     "P13-T06": {
       "title": "Release 1.0.3.0, verification, deploy and backfill",
@@ -1030,9 +1070,17 @@
         "P13-T04",
         "P13-T05"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P13-T06.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "b828821",
+      "reviewedCommit": "b828821",
+      "review": "docs/execution/reviews/P13.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P13 verification green: root 88 passed|1 skipped; ui 18; web 49; typecheck/lint/builds 0; E2E 9/9; testbox b828821 health/ready; backfill 22 known missing files."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (6 residual minors); testbox 22 null hashes are known missing legacy files."
     }
   }
 }
