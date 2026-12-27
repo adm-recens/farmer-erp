@@ -341,3 +341,13 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - No API/DB/schema/security change.
 - Addendum: `docs/superpowers/specs/2026-12-26-reviewer-workspace-addendum.md`.
 - Impact: UI-only; version docs → 1.0.2.7.
+
+## D-061 — Unified search: summary alignment, 2-char minimum, date matching (2026-12-27, accepted)
+- Context: Dashboard search filtered the list client-side while Summary KPIs kept whole-range totals; date matching was inconsistent (Dashboard matched the displayed date, Vouchers matched only ISO); both searches fired at one character; Vouchers had no search-specific empty guidance.
+- Decision: Iteration **v1.0.2.8** (web + vouchers list query):
+  - Both free-text searches match only **supplier name**, **voucher number**, and **voucher date** (`DD/MM/YYYY` or `YYYY-MM-DD`). Agent filtering remains in the Vouchers filter sheet; notes/agent are no longer part of `q`.
+  - Both require at least **2 trimmed characters**. One character leaves results unfiltered and shows `Type at least 2 characters to search.`
+  - Dashboard Summary derives from the filtered rows (`sumMoney`) and shows `Filtered to N of M vouchers · Show all`.
+  - No-match `EmptyState` on both screens lists the supported fields and offers `Clear search`.
+  - No DB/schema/security change. `GET /vouchers?q` gains date matching and drops notes/agent text matching.
+- Impact: Search behavior and hints are consistent across Dashboard and Vouchers; summary and visible list agree during search. Search/summary remain bounded by the dashboard's 100-row client-side set (TB-01).
