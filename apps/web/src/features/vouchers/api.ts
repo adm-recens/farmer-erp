@@ -32,6 +32,21 @@ export const deleteVoucher = (id: string) =>
   apiRequest<{ id: string; deleted: true }>(`/v1/vouchers/${id}`, { method: 'DELETE' });
 export const getAgents = () => apiRequest<AgentOption[]>('/v1/vouchers/agents');
 export const getSuppliers = () => apiRequest<SupplierOption[]>('/v1/vouchers/suppliers');
+export interface BulkActionFilters {
+  q?: string; from?: string; to?: string; agentId?: string; supplierId?: string;
+}
+export interface BulkActionResult {
+  action: 'approve' | 'reject';
+  matched: number;
+  succeeded: number;
+  failed: { id: string; voucherNo: string; code: string; message: string }[];
+}
+export const bulkAction = (input: { action: 'approve' | 'reject' } & BulkActionFilters) =>
+  apiRequest<BulkActionResult>('/v1/vouchers/bulk-actions', {
+    method: 'POST',
+    body: input,
+    headers: { 'Idempotency-Key': idempotencyKey() },
+  });
 export const getSettings = () => apiRequest<CoreSettings>('/v1/settings');
 export const updateSettings = (patch: Partial<CoreSettings>) =>
   apiRequest<CoreSettings>('/v1/settings', { method: 'PATCH', body: patch });
