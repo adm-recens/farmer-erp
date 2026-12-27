@@ -6,8 +6,7 @@ import {
 import type { VoucherCreateInput, VoucherUpdateInput, VoucherDetailDto, VoucherSummaryResponse, VoucherListItemDto, VoucherAgentOption, VoucherSupplierOption, VoucherWarning, VoucherImageDto, VoucherBulkActionFilters, VoucherBulkActionResponse } from '../contracts.js';
 import * as repo from './repository.js';
 import { sniffImage, sha256Hex } from './images.js';
-import { computePhash, hammingDistanceHex, PHASH_ALGO } from './phash.js';
-import { IMAGE_CANDIDATE_LIMIT } from './repository.js';
+import { computePhash, PHASH_ALGO, PHASH256_ALGO } from './phash.js';
 import { decidePhash } from './duplicate.js';
 import type { ReceiptExtractor } from './extraction/types.js';
 
@@ -86,38 +85,33 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
     const existing = await repo.findImageBySha(db, sha);
     if (existing) return existingImageResult(existing);
 
-    let phash: { hex: string; bands: [number, number, number, number] } | null = null;
+    let phash: Awaited<ReturnType<typeof computePhash>> | null = null;
     try {
       phash = await computePhash(bytes);
     } catch (err) {
       ctx.logger.warn({ filename, code: (err as { code?: string }).code ?? 'PHASH_FAILED' }, 'perceptual hash failed; continuing without dedupe metadata');
     }
     if (phash) {
-      const candidates = await repo.findImageCandidatesByBands(db, phash.bands);
-      let best: { candidate: repo.ImageCandidateRow; distance: number } | null = null;
-      for (const candidate of candidates) {
-        const distance = hammingDistanceHex(phash.hex, candidate.phash);
-        if (!best || distance < best.distance) best = { candidate, distance };
-      }
-      // Bands guarantee a hit only while a closer match could change fewer than four bands.
-      // For wider distances (or a full candidate list) run the authoritative bit-distance query.
-      if (!best || best.distance > 3 || candidates.length >= IMAGE_CANDIDATE_LIMIT) {
-        const closest = await repo.findClosestActiveImage(db, phash.hex);
-        if (closest && (!best || closest.distance < best.distance)) best = { candidate: closest, distance: closest.distance };
-      }
-      if (best) {
-        const decision = decidePhash(best.distance, config.imagePhashBlockDistance, config.imagePhashWarnDistance);
+      // 16 bands over 256 bits guarantee a candidate while the possible threshold stays below 16.
+      const closest = await repo.findClosestActiveImage256(
+        db,
+        phash.hex256,
+        phash.bands256,
+        config.imagePhash256WarnDistance,
+      );
+      if (closest) {
+        const decision = decidePhash(closest.distance, config.imagePhash256BlockDistance, config.imagePhash256WarnDistance);
         const summary = {
-          id: best.candidate.voucherId,
-          voucherNo: best.candidate.voucherNo,
-          voucherDate: best.candidate.voucherDate,
-          supplierName: best.candidate.supplierName,
+          id: closest.voucherId,
+          voucherNo: closest.voucherNo,
+          voucherDate: closest.voucherDate,
+          supplierName: closest.supplierName,
         };
         if (decision === 'block') {
-          throw new AppError('DUPLICATE_IMAGE', 'This receipt photo is already attached to a voucher', duplicateDetails(summary, 'visual', best.distance));
+          throw new AppError('DUPLICATE_IMAGE', 'This receipt photo is already attached to a voucher', duplicateDetails(summary, 'visual', closest.distance));
         }
         if (decision === 'possible' && !opts.allowPossibleDuplicate) {
-          throw new AppError('POSSIBLE_DUPLICATE_IMAGE', 'This receipt photo looks like an existing voucher', duplicateDetails(summary, 'visual', best.distance));
+          throw new AppError('POSSIBLE_DUPLICATE_IMAGE', 'This receipt photo looks like an existing voucher', duplicateDetails(summary, 'visual', closest.distance));
         }
       }
     }
@@ -125,7 +119,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
     const stored = await storage.put(bytes, sniff.ext);
     let row: repo.ImageRow;
     try {
-      row = await repo.insertImage(db, { storageKey: stored.storageKey, originalFilename: filename ?? null, mime: sniff.mime, sizeBytes: bytes.length, sha256: sha, width: sniff.width, height: sniff.height, phash: phash?.hex, phashAlgo: phash ? PHASH_ALGO : undefined, bands: phash?.bands });
+      row = await repo.insertImage(db, { storageKey: stored.storageKey, originalFilename: filename ?? null, mime: sniff.mime, sizeBytes: bytes.length, sha256: sha, width: sniff.width, height: sniff.height, phash: phash?.hex, phashAlgo: phash ? PHASH_ALGO : undefined, bands: phash?.bands, phash256: phash?.hex256, phash256Algo: phash ? PHASH256_ALGO : undefined, bands256: phash?.bands256 });
     } catch (err) {
       if (isUniqueViolation(err)) {
         const raced = await repo.findImageBySha(db, sha);

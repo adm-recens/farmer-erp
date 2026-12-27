@@ -415,3 +415,13 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Follow-up (same iteration): page-size input relabelled/positioned beside search as `Rows … per page`; About feature history updated.
 - Impact: Dashboard scope/UX and summary API addition; Vouchers page unchanged.
 - Addendum: `docs/superpowers/specs/2026-12-27-dashboard-pagination-addendum.md`.
+
+## D-068 — dHash256 visual verification + LSH band lookup (2026-12-27, accepted)
+- Context: Live uploads were falsely rejected as “already present” before AI. On 152 active hashed images, 78 distinct-voucher pairs sat within the 64-bit dHash block band (≤6) and hundreds more in the possible band; receipt layouts are too similar for dHash64 to gate.
+- Decision: Recorded under **v1.0.2.6** as requested (visual dedupe actually shipped in 1.0.3.0):
+  - Add `images.phash256` (`dhash256-v1`) + 16×16-bit `phash256_bands` with a GIN index; candidates are found by band overlap and verified by SQL Hamming distance — no full-table scan.
+  - Thresholds: block ≤12, possible ≤15, allow above. 256-bit same-photo variants measure 5–9; minimum distinct live distance is 23. High-confidence blocks remain non-overridable; exact SHA and post-AI voucher identity unchanged.
+  - Backfill legacy images through `reindex-phash.js`; images without 256-bit hashes skip the visual gate until filled.
+  - `VERSION`/tags unchanged.
+- Impact: one forward migration, GIN index, backfill; 64-bit columns retained for compatibility. Visual false positives should disappear without spending extra AI tokens on distinct receipts.
+- Addendum: `docs/superpowers/specs/2026-12-27-image-phash256-addendum.md`.

@@ -1,5 +1,5 @@
 import type { Db, Logger, StorageService } from '@farmer/core';
-import { computePhash, PHASH_ALGO } from './phash.js';
+import { computePhash, PHASH_ALGO, PHASH256_ALGO } from './phash.js';
 import * as repo from './repository.js';
 
 export interface PhashBackfillContext {
@@ -19,7 +19,7 @@ export async function backfillPhashes(
   let after: { uploadedAt: string; id: string } | undefined;
 
   for (;;) {
-    const rows = await repo.listImagesMissingPhash(ctx.db, batchSize, after);
+    const rows = await repo.listImagesMissingPhash256(ctx.db, batchSize, after);
     if (rows.length === 0) break;
     for (const row of rows) {
       scanned += 1;
@@ -29,9 +29,10 @@ export async function backfillPhashes(
         await ctx.db.query(
           `UPDATE mod_vouchers.images
            SET phash = $2, phash_algo = $3, phash_b0 = $4, phash_b1 = $5, phash_b2 = $6, phash_b3 = $7,
-               phash_computed_at = now()
+               phash_computed_at = now(), phash256 = $8, phash256_algo = $9, phash256_bands = $10
            WHERE id = $1`,
-          [row.id, phash.hex, PHASH_ALGO, phash.bands[0], phash.bands[1], phash.bands[2], phash.bands[3]],
+          [row.id, phash.hex, PHASH_ALGO, phash.bands[0], phash.bands[1], phash.bands[2], phash.bands[3],
+           phash.hex256, PHASH256_ALGO, phash.bands256],
         );
         updated += 1;
       } catch (err) {

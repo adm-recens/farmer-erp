@@ -1,10 +1,11 @@
 export type DbClient = import('@farmer/core').DbClient;
 export interface AgentRow { id: string; name: string; address: string; phone: string; }
 export interface SupplierRow { id: string; name: string; phone: string; }
-export interface ImageRow { id: string; storage_key: string; mime: string; size_bytes: number; sha256: string; width: number | null; height: number | null; phash: string | null; phash_algo: string | null; phash_b0: number | null; phash_b1: number | null; phash_b2: number | null; phash_b3: number | null; phash_computed_at: Date | null; }
-const IMAGE_COLUMNS = 'id, storage_key, mime, size_bytes, sha256, width, height, phash, phash_algo, phash_b0, phash_b1, phash_b2, phash_b3, phash_computed_at';
+export interface ImageRow { id: string; storage_key: string; mime: string; size_bytes: number; sha256: string; width: number | null; height: number | null; phash: string | null; phash_algo: string | null; phash_b0: number | null; phash_b1: number | null; phash_b2: number | null; phash_b3: number | null; phash_computed_at: Date | null; phash256: string | null; phash256_algo: string | null; phash256_bands: number[] | null; }
+const IMAGE_COLUMNS = 'id, storage_key, mime, size_bytes, sha256, width, height, phash, phash_algo, phash_b0, phash_b1, phash_b2, phash_b3, phash_computed_at, phash256, phash256_algo, phash256_bands';
 export const IMAGE_CANDIDATE_LIMIT = 200;
 export interface ImageCandidateRow { imageId: string; phash: string; voucherId: string; voucherNo: string; voucherDate: string; supplierName: string; }
+export interface Phash256CandidateRow { imageId: string; phash256: string; voucherId: string; voucherNo: string; voucherDate: string; supplierName: string; distance: number; }
 export interface VoucherRow {
   id: string; voucher_no: string; voucher_date: string; agent_id: string; supplier_id: string;
   status: 'draft' | 'confirmed'; source: 'ai' | 'manual'; image_id: string | null; notes: string;
@@ -56,15 +57,18 @@ export async function insertImage(client: DbClient, row: {
   storageKey: string; originalFilename: string | null; mime: string; sizeBytes: number; sha256: string;
   width: number | null; height: number | null;
   phash?: string; phashAlgo?: string; bands?: readonly [number, number, number, number];
+  phash256?: string; phash256Algo?: string; bands256?: readonly number[];
 }): Promise<ImageRow> {
   const bands = row.bands ?? [null, null, null, null];
   const r = await client.query<ImageRow>(
     `INSERT INTO mod_vouchers.images (storage_key, original_filename, mime, size_bytes, sha256, width, height,
-       phash, phash_algo, phash_b0, phash_b1, phash_b2, phash_b3, phash_computed_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,CASE WHEN $8::text IS NULL THEN NULL ELSE now() END)
+       phash, phash_algo, phash_b0, phash_b1, phash_b2, phash_b3, phash_computed_at,
+       phash256, phash256_algo, phash256_bands)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,CASE WHEN $8::text IS NULL THEN NULL ELSE now() END,$14,$15,$16)
      RETURNING ${IMAGE_COLUMNS}`,
     [row.storageKey, row.originalFilename, row.mime, row.sizeBytes, row.sha256, row.width, row.height,
-     row.phash ?? null, row.phashAlgo ?? null, bands[0], bands[1], bands[2], bands[3]]);
+     row.phash ?? null, row.phashAlgo ?? null, bands[0], bands[1], bands[2], bands[3],
+     row.phash256 ?? null, row.phash256Algo ?? null, row.bands256 ?? null]);
   return r.rows[0]!;
 }
 export interface ActiveVoucherSummary { id: string; voucherNo: string; voucherDate: string; supplierName: string; }
@@ -92,6 +96,26 @@ export async function findImageCandidatesByBands(
     [bands[0], bands[1], bands[2], bands[3], limit]);
   return r.rows;
 }
+export async function findClosestActiveImage256(
+  client: DbClient,
+  phash256Hex: string,
+  bands256: readonly number[],
+  maxDistance: number,
+): Promise<Phash256CandidateRow | undefined> {
+  const r = await client.query<Phash256CandidateRow>(
+    `SELECT i.id AS "imageId", i.phash256 AS phash256, v.id AS "voucherId",
+            v.voucher_no AS "voucherNo", v.voucher_date AS "voucherDate", s.name AS "supplierName",
+            bit_count(('x' || i.phash256)::bit(256) # ('x' || $1)::bit(256))::int AS distance
+     FROM mod_vouchers.images i
+     JOIN mod_vouchers.vouchers v ON v.image_id = i.id AND v.deleted_at IS NULL
+     JOIN mod_vouchers.suppliers s ON s.id = v.supplier_id
+     WHERE i.phash256 IS NOT NULL
+       AND i.phash256_bands && $2::integer[]
+       AND bit_count(('x' || i.phash256)::bit(256) # ('x' || $1)::bit(256))::int <= $3
+     ORDER BY distance ASC, i.uploaded_at ASC LIMIT 1`,
+    [phash256Hex, bands256, maxDistance]);
+  return r.rows[0];
+}
 export async function findClosestActiveImage(
   client: DbClient,
   phashHex: string,
@@ -107,6 +131,27 @@ export async function findClosestActiveImage(
      ORDER BY distance ASC, i.uploaded_at ASC LIMIT 1`,
     [phashHex]);
   return r.rows[0];
+}
+export interface MissingPhash256Row { id: string; storage_key: string; uploaded_at: string; }
+export async function listImagesMissingPhash256(
+  client: DbClient,
+  limit = 50,
+  after?: { uploadedAt: string; id: string },
+): Promise<MissingPhash256Row[]> {
+  if (!after) {
+    const r = await client.query<MissingPhash256Row>(
+      `SELECT id, storage_key, to_char(uploaded_at, 'YYYY-MM-DD"T"HH24:MI:SS.USOF') AS uploaded_at
+       FROM mod_vouchers.images WHERE phash256 IS NULL
+       ORDER BY uploaded_at ASC, id ASC LIMIT $1`, [limit]);
+    return r.rows;
+  }
+  const r = await client.query<MissingPhash256Row>(
+    `SELECT id, storage_key, to_char(uploaded_at, 'YYYY-MM-DD"T"HH24:MI:SS.USOF') AS uploaded_at
+     FROM mod_vouchers.images
+     WHERE phash256 IS NULL AND (uploaded_at > $2::timestamptz OR (uploaded_at = $2::timestamptz AND id > $3::uuid))
+     ORDER BY uploaded_at ASC, id ASC LIMIT $1`,
+    [limit, after.uploadedAt, after.id]);
+  return r.rows;
 }
 export interface MissingPhashRow { id: string; storage_key: string; uploaded_at: string; }
 export async function listImagesMissingPhash(

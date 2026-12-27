@@ -91,6 +91,11 @@ All notable changes to this project are recorded here. Product versions use
 
 ## [1.0.2.6] — 2026-12-26
 
+### Fixed
+- Visual duplicate verification upgraded to 256-bit dHash with 16-band GIN lookup and
+  calibrated 12/15 thresholds, eliminating false “already present” blocks on similar receipts
+  (recorded retroactively here; the visual feature itself shipped in 1.0.3.0).
+
 ### Changed
 - Voucher duplicates are identified by **supplier + voucher number + date** (forward-only migration
   `m_vouchers_0002_supplier_unique.sql`); the same number may repeat for other suppliers or dates.

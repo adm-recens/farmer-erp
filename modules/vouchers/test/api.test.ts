@@ -5,8 +5,35 @@ import request from 'supertest';
 import sharp from 'sharp';
 import { buildTestApp } from './helpers';
 import * as repo from '../backend/repository.js';
+import { bandsFromHex256, computePhash } from '../backend/phash.js';
 
 const fixture = (name: string) => readFile(path.resolve(process.cwd(), 'fixtures/receipts', name));
+
+function flipHashBits(hex: string, bits: number): string {
+  const buffer = Buffer.from(hex, 'hex');
+  for (let i = 0; i < bits; i += 1) buffer[Math.floor(i / 8)]! ^= 1 << (7 - (i % 8));
+  return buffer.toString('hex');
+}
+
+async function seedNearImage(t: Awaited<ReturnType<typeof buildTestApp>>, hex256: string, hex64: string, bands: [number, number, number, number]) {
+  const image = await repo.insertImage(t.db, {
+    storageKey: `near-${hex256.slice(0, 8)}.jpg`,
+    originalFilename: 'near.jpg',
+    mime: 'image/jpeg',
+    sizeBytes: 100,
+    sha256: `near-${hex256}`,
+    width: 100,
+    height: 100,
+    phash: hex64,
+    phashAlgo: 'dhash64-v1',
+    bands,
+    phash256: hex256,
+    phash256Algo: 'dhash256-v1',
+    bands256: bandsFromHex256(hex256),
+  });
+  await request(t.app).post('/api/v1/vouchers').send({ ...payload214, imageId: image.id }).expect(201);
+  return image;
+}
 
 const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 const payload214 = {
@@ -258,24 +285,18 @@ describe('vouchers API', () => {
     const t = await buildTestApp();
     try {
       const original = await fixture('IMG-20240426-WA0033.jpg');
-      const upload = await request(t.app).post('/api/v1/images')
-        .attach('image', original, 'receipt.jpg')
-        .expect(201);
-      await request(t.app).post('/api/v1/vouchers')
-        .send({ ...payload214, imageId: upload.body.data.image.id })
-        .expect(201);
+      const hash = await computePhash(original);
+      const near = flipHashBits(hash.hex256, 13);
+      await seedNearImage(t, near, hash.hex, hash.bands);
 
-      const otherReceipt = await fixture('IMG-20241126-WA0117.jpg');
       const possible = await request(t.app).post('/api/v1/images')
-        .attach('image', otherReceipt, 'other.jpg')
+        .attach('image', original, 'receipt.jpg')
         .expect(409);
       expect(possible.body.error.code).toBe('POSSIBLE_DUPLICATE_IMAGE');
-      expect(possible.body.error.details).toMatchObject({ match: 'visual' });
-      expect(possible.body.error.details.distance).toBeGreaterThan(6);
-      expect(possible.body.error.details.distance).toBeLessThanOrEqual(10);
+      expect(possible.body.error.details).toMatchObject({ match: 'visual', distance: 13 });
 
       await request(t.app).post('/api/v1/images?allowPossibleDuplicate=1')
-        .attach('image', otherReceipt, 'other.jpg')
+        .attach('image', original, 'receipt.jpg')
         .expect(201);
 
       const distinct = await fixture('IMG-20240615-WA0016.jpg');
@@ -289,16 +310,13 @@ describe('vouchers API', () => {
     const t = await buildTestApp();
     try {
       const original = await fixture('IMG-20240426-WA0033.jpg');
-      const upload = await request(t.app).post('/api/v1/images')
-        .attach('image', original, 'receipt.jpg')
-        .expect(201);
-      await request(t.app).post('/api/v1/vouchers')
-        .send({ ...payload214, imageId: upload.body.data.image.id })
-        .expect(201);
+      const hash = await computePhash(original);
+      const near = flipHashBits(hash.hex256, 14);
+      await seedNearImage(t, near, hash.hex, hash.bands);
 
       await request(t.app).post('/api/v1/images')
         .set('X-Allow-Possible-Duplicate', '1')
-        .attach('image', await fixture('IMG-20241126-WA0117.jpg'), 'other.jpg')
+        .attach('image', original, 'receipt.jpg')
         .expect(201);
     } finally { await t.close(); }
   });
