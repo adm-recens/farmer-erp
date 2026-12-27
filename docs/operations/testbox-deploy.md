@@ -105,6 +105,7 @@ podman-remote run -d --name testbox-app --hostname testbox-app --network labpc-n
   -e PORT=3000 \
   -e DATABASE_URL="postgresql://$TEST_DB_USER:$TEST_DB_PASSWORD@app-postgres:5432/$TEST_DB_NAME" \
   --env-file /workspace/testbox/app.env \
+  -v testbox-uploads:/data/uploads \
   -p 0.0.0.0:8080:3000 \
   "localhost:5000/farmerapp:$TAG"
 ```
@@ -166,5 +167,8 @@ backward-compatible migration or reset the test DB for iteration.
 ## 9. Notes
 
 - Test credentials and test AI keys are **test-only** and must never be promoted to prod.
+- Never print container environment values (`inspect … .Config.Env`, `exec … env`); see
+  `docs/operations/testbox-maintenance.md` for secret-safe inspection, rotation, retention and
+  garbage collection.
 - Prod uses the same image/env/health contract later, with a TLS+token registry; do not
   rebuild for promotion — promote the tested tag.

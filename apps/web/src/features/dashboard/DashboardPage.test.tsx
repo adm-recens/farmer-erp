@@ -41,6 +41,8 @@ const zeroSummary = {
   },
 };
 
+const settingsBody = (searchEnabled: boolean) => ({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100, searchEnabled } });
+
 const listRow = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   voucherNo: '999',
@@ -66,6 +68,7 @@ describe('DashboardPage', () => {
   it('renders summary KPIs, a voucher table, and the draft notice', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes('/v1/settings')) return json(settingsBody(true));
       if (url.includes('/v1/vouchers/summary')) {
         return json({
           data: {
@@ -106,6 +109,7 @@ describe('DashboardPage', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       urls.push(url);
+      if (url.includes('/v1/settings')) return json(settingsBody(true));
       if (url.includes('/v1/vouchers/summary')) return json(zeroSummary);
       if (url.includes('/v1/vouchers?status=draft&limit=1')) return json({ data: [], meta: { total: 0 } });
       if (url.includes('/v1/vouchers?status=confirmed&limit=100')) {
@@ -160,6 +164,7 @@ describe('DashboardPage', () => {
     };
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes('/v1/settings')) return json(settingsBody(true));
       if (url.includes('/v1/vouchers/summary')) {
         return json({ ...zeroSummary, data: { ...zeroSummary.data, voucherCount: 2 } });
       }
@@ -218,6 +223,7 @@ describe('DashboardPage', () => {
     };
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes('/v1/settings')) return json(settingsBody(true));
       if (url.includes('/v1/vouchers/summary')) return json(searchableSummary);
       if (url.includes('/v1/vouchers?status=draft&limit=1')) return json({ data: [], meta: { total: 0 } });
       if (url.includes('/v1/vouchers?status=confirmed&limit=100')) {
@@ -267,5 +273,24 @@ describe('DashboardPage', () => {
     await user.click(screen.getByRole('button', { name: 'Clear search' }));
     await waitFor(() => expect(screen.getByText('999')).toBeInTheDocument());
     expect(within(summary).getByText('Vouchers').parentElement).toHaveTextContent('2');
+  });
+
+  it('hides the search box and leaves results unfiltered when search is disabled', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/v1/settings')) return json(settingsBody(false));
+      if (url.includes('/v1/vouchers/summary')) return json({ ...zeroSummary, data: { ...zeroSummary.data, voucherCount: 1 } });
+      if (url.includes('/v1/vouchers?status=draft&limit=1')) return json({ data: [], meta: { total: 0 } });
+      if (url.includes('/v1/vouchers?status=confirmed&limit=100')) {
+        return json({ data: [listRow], meta: { page: 1, limit: 100, total: 1, totalPages: 1 } });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderDashboard();
+    expect(await screen.findByText('999')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Search vouchers')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Type at least 2 characters to search/i)).not.toBeInTheDocument();
   });
 });

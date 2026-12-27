@@ -20,7 +20,7 @@ import { userMessage } from '../../api/errors.js';
 import type { VoucherListItem } from '../../api/types.js';
 import { formatDisplayDate, formatInr } from '../../lib/format.js';
 import { isSearchActive, MIN_SEARCH_LENGTH } from '../../lib/search.js';
-import { confirmVoucher, deleteVoucher, getAgents, getSuppliers, listVouchers } from './api.js';
+import { confirmVoucher, deleteVoucher, getAgents, getSettings, getSuppliers, listVouchers } from './api.js';
 
 const STATUS_TABS = [
   { label: 'All', value: 'all' },
@@ -175,9 +175,13 @@ export function VoucherListPage(): JSX.Element {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<VoucherListItem | null>(null);
   const syncedRef = useRef(q);
-  const trimmedSearch = search.trim();
-  const searchActive = isSearchActive(search);
-  const activeQ = isSearchActive(q) ? q.trim() : '';
+  const settings = useQuery({ queryKey: ['settings'], queryFn: getSettings });
+  const searchReady = settings.isSuccess || settings.isError;
+  const searchEnabled = settings.data?.searchEnabled ?? true;
+  const allowSearch = searchReady && searchEnabled;
+  const trimmedSearch = (allowSearch ? search : '').trim();
+  const searchActive = allowSearch && isSearchActive(search);
+  const activeQ = allowSearch && isSearchActive(q) ? q.trim() : '';
 
   const action = useMutation({
     mutationFn: async (vars: { id: string; action: 'approve' | 'reject'; voucherNo: string }) => {
@@ -216,6 +220,18 @@ export function VoucherListPage(): JSX.Element {
   }
 
   useEffect(() => {
+    if (!searchReady || searchEnabled) return;
+    setSearch('');
+    syncedRef.current = '';
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('q');
+      return next;
+    }, { replace: true });
+  }, [searchReady, searchEnabled, setParams]);
+
+  useEffect(() => {
+    if (!allowSearch) return;
     const handle = setTimeout(() => {
       const trimmed = search.trim();
       const nextQ = trimmed.length >= MIN_SEARCH_LENGTH ? trimmed : '';
@@ -229,7 +245,7 @@ export function VoucherListPage(): JSX.Element {
       }, { replace: true });
     }, 300);
     return () => clearTimeout(handle);
-  }, [search, setParams]);
+  }, [search, setParams, allowSearch]);
 
   const agents = useQuery({ queryKey: ['agents'], queryFn: getAgents });
   const suppliers = useQuery({ queryKey: ['suppliers'], queryFn: getSuppliers });
@@ -374,22 +390,26 @@ export function VoucherListPage(): JSX.Element {
         onChange={(value) => setParam('status', value === 'all' ? '' : value)}
       />
 
-      <input
-        type="search"
-        aria-label="Search vouchers"
-        placeholder="Search supplier, voucher no, date"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        style={inputStyle}
-      />
+      {allowSearch ? (
+        <>
+          <input
+            type="search"
+            aria-label="Search vouchers"
+            placeholder="Search supplier, voucher no, date"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            style={inputStyle}
+          />
 
-      {trimmedSearch.length > 0 && !searchActive ? (
-        <p
-          role="status"
-          style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}
-        >
-          Type at least {MIN_SEARCH_LENGTH} characters to search.
-        </p>
+          {trimmedSearch.length > 0 && !searchActive ? (
+            <p
+              role="status"
+              style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}
+            >
+              Type at least {MIN_SEARCH_LENGTH} characters to search.
+            </p>
+          ) : null}
+        </>
       ) : null}
 
       {hasFilters ? (

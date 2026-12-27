@@ -33,10 +33,10 @@ function setupFetch(): Call[] {
       return json({ data: { modules: [{ id: 'vouchers', name: 'Vouchers' }] } });
     }
     if (url.includes('/v1/settings') && method === 'PATCH') {
-      return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 250 } });
+      return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 250, searchEnabled: false } });
     }
     if (url.includes('/v1/settings')) {
-      return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100 } });
+      return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100, searchEnabled: true } });
     }
     throw new Error(`Unexpected request: ${url}`);
   });
@@ -75,6 +75,10 @@ describe('SettingsPage', () => {
     expect(toleranceInput).toHaveValue('100');
 
     const user = userEvent.setup();
+    const searchSwitch = screen.getByRole('switch', { name: /enable search/i });
+    expect(searchSwitch).toHaveAttribute('aria-checked', 'true');
+    await user.click(searchSwitch);
+    expect(searchSwitch).toHaveAttribute('aria-checked', 'false');
     await user.clear(toleranceInput);
     await user.type(toleranceInput, '250');
     await user.click(screen.getByRole('button', { name: /save settings/i }));
@@ -84,7 +88,7 @@ describe('SettingsPage', () => {
         (call) => call.method === 'PATCH' && call.url.includes('/api/v1/settings'),
       );
       expect(patch).toBeTruthy();
-      expect(patch?.body).toMatchObject({ roundingTolerancePaise: 250 });
+      expect(patch?.body).toMatchObject({ roundingTolerancePaise: 250, searchEnabled: false });
     });
   });
 });

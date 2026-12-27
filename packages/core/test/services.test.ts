@@ -15,8 +15,11 @@ describe('kernel services', () => {
     const cfg = loadConfig({ DATABASE_URL: 'postgres://x', APP_TIMEZONE: 'Asia/Kolkata', ROUNDING_TOLERANCE_PAISE: '100' });
     const settings = createSettingsService(t.db, cfg);
     expect((await settings.getAll()).roundingTolerancePaise).toBe(100);
+    expect((await settings.getAll()).searchEnabled).toBe(true);
     await settings.update({ roundingTolerancePaise: 250 });
     expect((await settings.getAll()).roundingTolerancePaise).toBe(250);
+    await settings.update({ searchEnabled: false });
+    expect((await settings.getAll()).searchEnabled).toBe(false);
     const audit = createAuditService(t.db);
     await audit.record({ actor: 'owner', action: 'settings.update', entityType: 'settings', entityId: 'core', after: { roundingTolerancePaise: 250 } });
     const rows = await t.db.query('SELECT action FROM core.audit_log');

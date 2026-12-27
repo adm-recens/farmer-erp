@@ -1080,3 +1080,107 @@ export function ActionBar({
     </div>
   );
 }
+
+export function Switch({
+  label,
+  description,
+  checked,
+  onChange,
+  disabled = false,
+  id,
+}: {
+  label: string;
+  description?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  id?: string;
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 'var(--space-3)',
+        minHeight: '44px',
+      }}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+        <span
+          id={id ? `${id}-label` : undefined}
+          style={{
+            fontSize: 'var(--font-size-md)',
+            fontWeight: 'var(--font-weight-semibold)',
+            color: 'var(--color-text)',
+          }}
+        >
+          {label}
+        </span>
+        {description ? (
+          <span
+            id={id ? `${id}-description` : undefined}
+            style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-muted)' }}
+          >
+            {description}
+          </span>
+        ) : null}
+      </div>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={id ? undefined : label}
+        aria-labelledby={id ? `${id}-label` : undefined}
+        aria-describedby={id && description ? `${id}-description` : undefined}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        style={{
+          position: 'relative',
+          flex: '0 0 auto',
+          width: '48px',
+          height: '44px',
+          padding: 0,
+          border: 0,
+          background: 'transparent',
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          opacity: disabled ? 0.6 : 1,
+          fontFamily: 'inherit',
+        }}
+      >
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            top: '8px',
+            left: 0,
+            width: '48px',
+            height: '28px',
+            boxSizing: 'border-box',
+            borderRadius: 'var(--radius-pill)',
+            border: checked
+              ? '1px solid var(--color-primary)'
+              : '1px solid var(--color-border)',
+            background: checked ? 'var(--color-primary)' : 'var(--color-surface-subtle)',
+            transition: 'background 120ms ease',
+          }}
+        />
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            top: '11px',
+            left: checked ? '23px' : '3px',
+            width: '22px',
+            height: '22px',
+            borderRadius: '50%',
+            background: 'var(--color-surface)',
+            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.25)',
+            transition: 'left 120ms ease',
+          }}
+        />
+      </button>
+    </div>
+  );
+}

@@ -35,6 +35,13 @@ describe('core http', () => {
     expect((await request(app).get('/api/v1/vouchers/ping')).body).toEqual({ data: { pong: true } });
     const patched = await request(app).patch('/api/v1/settings').send({ roundingTolerancePaise: 250 });
     expect(patched.body.data.roundingTolerancePaise).toBe(250);
+    const initial = await request(app).get('/api/v1/settings');
+    expect(initial.body.data.searchEnabled).toBe(true);
+    const searchOff = await request(app).patch('/api/v1/settings').send({ searchEnabled: false });
+    expect(searchOff.body.data.searchEnabled).toBe(false);
+    const invalidSearch = await request(app).patch('/api/v1/settings').send({ searchEnabled: 'no' });
+    expect(invalidSearch.status).toBe(400);
+    expect(invalidSearch.body.error.code).toBe('VALIDATION_ERROR');
     const missing = await request(app).get('/api/v1/nope');
     expect(missing.status).toBe(404); expect(missing.body.error.code).toBe('NOT_FOUND'); expect(missing.body.error.requestId).toBeTruthy();
     await t.db.close();

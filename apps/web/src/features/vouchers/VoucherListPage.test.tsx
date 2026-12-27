@@ -45,11 +45,14 @@ function listBody() {
   };
 }
 
-function setupFetch() {
+function setupFetch(searchEnabled = true) {
   const calls: string[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     calls.push(`${init?.method ?? 'GET'} ${url}`);
+    if (url.includes('/v1/settings')) {
+      return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100, searchEnabled } });
+    }
     if (url.includes('/v1/vouchers/v1/confirm')) {
       return json({ data: { id: 'v1', status: 'confirmed' } });
     }
@@ -74,14 +77,14 @@ function setupFetch() {
   return { fetchMock, calls };
 }
 
-function renderList() {
+function renderList(initialPath = '/vouchers') {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={qc}>
       <ToastProvider>
-      <MemoryRouter initialEntries={['/vouchers']}>
+      <MemoryRouter initialEntries={[initialPath]}>
         <Routes>
           <Route path="/vouchers" element={<VoucherListPage />} />
           <Route path="/vouchers/:id" element={<div>Detail</div>} />
@@ -188,5 +191,15 @@ describe('VoucherListPage', () => {
       expect(calls.some((call) => call.startsWith('DELETE') && call.includes('/v1/vouchers/v1'))).toBe(true);
     });
     expect(await screen.findByText(/Draft 214 rejected/i)).toBeInTheDocument();
+  });
+
+  it('hides search and strips q from the URL when search is disabled', async () => {
+    const { calls } = setupFetch(false);
+    renderList('/vouchers?q=214');
+
+    expect(await screen.findByText('214')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Search vouchers')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('q='));
+    expect(calls.some((call) => call.includes('q=214'))).toBe(false);
   });
 });

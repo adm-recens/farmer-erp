@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Banner, Button, Field, NumericInput, Section, Skeleton, useToast } from '@farmer/ui';
+import { Banner, Button, Field, NumericInput, Section, Skeleton, Switch, useToast } from '@farmer/ui';
 import { apiRequest } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -50,12 +50,14 @@ export function SettingsPage(): JSX.Element {
   const [timezone, setTimezone] = useState('');
   const [currency, setCurrency] = useState('');
   const [tolerance, setTolerance] = useState('');
+  const [searchEnabled, setSearchEnabled] = useState(true);
 
   useEffect(() => {
     if (!settings.data) return;
     setTimezone(settings.data.timezone);
     setCurrency(settings.data.currency);
     setTolerance(String(settings.data.roundingTolerancePaise));
+    setSearchEnabled(settings.data.searchEnabled);
   }, [settings.data]);
 
   const save = useMutation({
@@ -64,6 +66,7 @@ export function SettingsPage(): JSX.Element {
         timezone,
         currency,
         roundingTolerancePaise: Number(tolerance),
+        searchEnabled,
       }),
     onSuccess: () => {
       toast.show('Settings saved');
@@ -125,6 +128,13 @@ export function SettingsPage(): JSX.Element {
               onChange={setTolerance}
             />
           </Field>
+          <Switch
+            id="settings-search"
+            label="Enable search"
+            description="Show free-text search on Dashboard and Vouchers."
+            checked={searchEnabled}
+            onChange={setSearchEnabled}
+          />
           <div>
             <Button type="submit" loading={save.isPending}>
               Save settings

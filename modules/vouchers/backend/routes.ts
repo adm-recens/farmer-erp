@@ -73,9 +73,13 @@ export function createVouchersRouter(ctx: KernelContext, service: VouchersServic
   router.get('/suppliers', (_req, res, next) => {
     service.listSuppliers().then((data) => res.json({ data })).catch(next);
   });
-  router.get('/', (req, res, next) => {
-    const q = voucherListQuerySchema.parse(req.query);
-    service.list(q).then(({ data, meta }) => res.json({ data, meta })).catch(next);
+  router.get('/', async (req, res, next) => {
+    try {
+      const q = voucherListQuerySchema.parse(req.query);
+      if (!(await ctx.settings.getAll()).searchEnabled) q.q = undefined;
+      const { data, meta } = await service.list(q);
+      res.json({ data, meta });
+    } catch (err) { next(err); }
   });
   router.post('/', async (req, res, next) => {
     try {
