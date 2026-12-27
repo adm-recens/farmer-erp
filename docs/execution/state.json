@@ -1098,9 +1098,17 @@
       "title": "Core voucher upload-count setting",
       "plan": "P14",
       "dependsOn": [],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P14-T01.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "279035b",
+      "reviewedCommit": "a8e7fff",
+      "review": "docs/execution/reviews/P14-P15.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P14/P15 green: root 99 passed|1 skipped; ui 19; web 59; typecheck/lint/builds 0; E2E 11/11; testbox a8e7fff health/ready; confidence/bulk/settings smoke."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (3 cosmetic minors); retroactive changelog entries, VERSION/tag unchanged."
     },
     "P14-T02": {
       "title": "ERP-style Application Settings page",
@@ -1108,9 +1116,17 @@
       "dependsOn": [
         "P14-T01"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P14-T02.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "36b9dde",
+      "reviewedCommit": "a8e7fff",
+      "review": "docs/execution/reviews/P14-P15.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P14/P15 green: root 99 passed|1 skipped; ui 19; web 59; typecheck/lint/builds 0; E2E 11/11; testbox a8e7fff health/ready; confidence/bulk/settings smoke."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (3 cosmetic minors); retroactive changelog entries, VERSION/tag unchanged."
     },
     "P14-T03": {
       "title": "Dynamic capture batch limit",
@@ -1118,9 +1134,17 @@
       "dependsOn": [
         "P14-T01"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P14-T03.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "4bdd321",
+      "reviewedCommit": "a8e7fff",
+      "review": "docs/execution/reviews/P14-P15.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P14/P15 green: root 99 passed|1 skipped; ui 19; web 59; typecheck/lint/builds 0; E2E 11/11; testbox a8e7fff health/ready; confidence/bulk/settings smoke."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (3 cosmetic minors); retroactive changelog entries, VERSION/tag unchanged."
     },
     "P14-T04": {
       "title": "P14 docs, verification, screenshots",
@@ -1129,9 +1153,17 @@
         "P14-T02",
         "P14-T03"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P14-T04.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "d6dae89",
+      "reviewedCommit": "a8e7fff",
+      "review": "docs/execution/reviews/P14-P15.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P14/P15 green: root 99 passed|1 skipped; ui 19; web 59; typecheck/lint/builds 0; E2E 11/11; testbox a8e7fff health/ready; confidence/bulk/settings smoke."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (3 cosmetic minors); retroactive changelog entries, VERSION/tag unchanged."
     },
     "P15-T01": {
       "title": "Confidence prompt, schema and normalizer",
@@ -1139,9 +1171,17 @@
       "dependsOn": [
         "P14-T04"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P15-T01.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "76dff0b",
+      "reviewedCommit": "a8e7fff",
+      "review": "docs/execution/reviews/P14-P15.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P14/P15 green: root 99 passed|1 skipped; ui 19; web 59; typecheck/lint/builds 0; E2E 11/11; testbox a8e7fff health/ready; confidence/bulk/settings smoke."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (3 cosmetic minors); retroactive changelog entries, VERSION/tag unchanged."
     },
     "P15-T02": {
       "title": "Confidence migration, persistence and API",
@@ -1149,9 +1189,17 @@
       "dependsOn": [
         "P15-T01"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P15-T02.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "72cb87c",
+      "reviewedCommit": "a8e7fff",
+      "review": "docs/execution/reviews/P14-P15.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P14/P15 green: root 99 passed|1 skipped; ui 19; web 59; typecheck/lint/builds 0; E2E 11/11; testbox a8e7fff health/ready; confidence/bulk/settings smoke."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (3 cosmetic minors); retroactive changelog entries, VERSION/tag unchanged."
     },
     "P15-T03": {
       "title": "Confidence UI",
@@ -1159,9 +1207,17 @@
       "dependsOn": [
         "P15-T02"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P15-T03.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "7e308fc",
+      "reviewedCommit": "a8e7fff",
+      "review": "docs/execution/reviews/P14-P15.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P14/P15 green: root 99 passed|1 skipped; ui 19; web 59; typecheck/lint/builds 0; E2E 11/11; testbox a8e7fff health/ready; confidence/bulk/settings smoke."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (3 cosmetic minors); retroactive changelog entries, VERSION/tag unchanged."
     },
     "P15-T04": {
       "title": "Bulk actions API and service",
@@ -1169,9 +1225,17 @@
       "dependsOn": [
         "P15-T02"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P15-T04.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "09e9ad5",
+      "reviewedCommit": "a8e7fff",
+      "review": "docs/execution/reviews/P14-P15.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P14/P15 green: root 99 passed|1 skipped; ui 19; web 59; typecheck/lint/builds 0; E2E 11/11; testbox a8e7fff health/ready; confidence/bulk/settings smoke."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (3 cosmetic minors); retroactive changelog entries, VERSION/tag unchanged."
     },
     "P15-T05": {
       "title": "Bulk actions UI",
@@ -1179,9 +1243,17 @@
       "dependsOn": [
         "P15-T04"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P15-T05.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "ce1f2d1",
+      "reviewedCommit": "a8e7fff",
+      "review": "docs/execution/reviews/P14-P15.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P14/P15 green: root 99 passed|1 skipped; ui 19; web 59; typecheck/lint/builds 0; E2E 11/11; testbox a8e7fff health/ready; confidence/bulk/settings smoke."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (3 cosmetic minors); retroactive changelog entries, VERSION/tag unchanged."
     },
     "P15-T06": {
       "title": "Release confidence + bulk review, deploy",
@@ -1190,9 +1262,17 @@
         "P15-T03",
         "P15-T05"
       ],
-      "status": "pending",
+      "status": "done",
       "packet": "docs/execution/tasks/P15-T06.md",
-      "attempts": 0
+      "attempts": 1,
+      "implementedCommit": "a8e7fff",
+      "reviewedCommit": "a8e7fff",
+      "review": "docs/execution/reviews/P14-P15.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P14/P15 green: root 99 passed|1 skipped; ui 19; web 59; typecheck/lint/builds 0; E2E 11/11; testbox a8e7fff health/ready; confidence/bulk/settings smoke."
+      },
+      "notes": "DONE_WITH_CONCERNS: review APPROVED (3 cosmetic minors); retroactive changelog entries, VERSION/tag unchanged."
     }
   }
 }
