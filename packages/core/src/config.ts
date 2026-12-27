@@ -21,8 +21,8 @@ const envSchema = z.object({
   AI_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(2),
   AI_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(2),
   SCAN_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(120),
-  IMAGE_PHASH_BLOCK_DISTANCE: z.coerce.number().int().min(0).max(64).default(6),
-  IMAGE_PHASH_WARN_DISTANCE: z.coerce.number().int().min(0).max(64).default(10),
+  IMAGE_PHASH256_BLOCK_DISTANCE: z.coerce.number().int().min(0).max(256).default(12),
+  IMAGE_PHASH256_WARN_DISTANCE: z.coerce.number().int().min(0).max(256).default(15),
 });
 
 export interface AppConfig {
@@ -45,8 +45,8 @@ export interface AppConfig {
   aiMaxAttempts: number;
   aiConcurrency: number;
   scanRateLimitPerMin: number;
-  imagePhashBlockDistance: number;
-  imagePhashWarnDistance: number;
+  imagePhash256BlockDistance: number;
+  imagePhash256WarnDistance: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -62,8 +62,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (e.AI_PROVIDER === 'gemini' && (!e.GEMINI_API_KEY || !e.GEMINI_MODEL)) {
     throw new AppError('VALIDATION_ERROR', 'GEMINI_API_KEY and GEMINI_MODEL are required when AI_PROVIDER=gemini');
   }
-  if (e.IMAGE_PHASH_BLOCK_DISTANCE > e.IMAGE_PHASH_WARN_DISTANCE) {
-    throw new AppError('VALIDATION_ERROR', 'IMAGE_PHASH_BLOCK_DISTANCE must be <= IMAGE_PHASH_WARN_DISTANCE');
+  if (e.IMAGE_PHASH256_BLOCK_DISTANCE > e.IMAGE_PHASH256_WARN_DISTANCE) {
+    throw new AppError('VALIDATION_ERROR', 'IMAGE_PHASH256_BLOCK_DISTANCE must be <= IMAGE_PHASH256_WARN_DISTANCE');
   }
   if (e.AI_PROVIDER === 'fake' && e.NODE_ENV === 'production') {
     throw new AppError('VALIDATION_ERROR', 'AI_PROVIDER=fake is forbidden in production');
@@ -76,7 +76,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     geminiApiKey: e.GEMINI_API_KEY, geminiModel: e.GEMINI_MODEL, aiTimeoutMs: e.AI_TIMEOUT_MS,
     aiMaxAttempts: e.AI_MAX_ATTEMPTS, aiConcurrency: e.AI_CONCURRENCY,
     scanRateLimitPerMin: e.SCAN_RATE_LIMIT_PER_MIN,
-    imagePhashBlockDistance: e.IMAGE_PHASH_BLOCK_DISTANCE,
-    imagePhashWarnDistance: e.IMAGE_PHASH_WARN_DISTANCE,
+    imagePhash256BlockDistance: e.IMAGE_PHASH256_BLOCK_DISTANCE,
+    imagePhash256WarnDistance: e.IMAGE_PHASH256_WARN_DISTANCE,
   };
 }

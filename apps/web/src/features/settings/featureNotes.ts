@@ -62,6 +62,7 @@ export const FEATURE_NOTES: FeatureNote[] = [
     status: 'released',
     notes: [
       'Duplicate identity is supplier + voucher number + date; cross-date warning removed.',
+      'Visual duplicate check later upgraded to 256-bit dHash with band lookup (recorded retroactively).',
       'Flat item/deduction ledger with compact totals.',
     ],
   },

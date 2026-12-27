@@ -30,13 +30,15 @@ describe('backfillPhashes', () => {
       const first = await backfillPhashes({ db: t.db, storage: t.ctx.storage, logger: t.ctx.logger }, { batchSize: 1 });
       expect(first).toEqual({ scanned: 2, updated: 2, failed: 0 });
 
-      const rows = await t.db.query<{ id: string; phash: string | null; phash_algo: string | null }>(
-        `SELECT id, phash, phash_algo FROM mod_vouchers.images WHERE id = ANY($1) ORDER BY id`,
+      const rows = await t.db.query<{ id: string; phash: string | null; phash_algo: string | null; phash256: string | null; phash256_algo: string | null }>(
+        `SELECT id, phash, phash_algo, phash256, phash256_algo FROM mod_vouchers.images WHERE id = ANY($1) ORDER BY id`,
         [[a.id, b.id]],
       );
       for (const row of rows.rows) {
         expect(row.phash).toMatch(/^[0-9a-f]{16}$/);
         expect(row.phash_algo).toBe('dhash64-v1');
+        expect(row.phash256).toMatch(/^[0-9a-f]{64}$/);
+        expect(row.phash256_algo).toBe('dhash256-v1');
       }
 
       const second = await backfillPhashes({ db: t.db, storage: t.ctx.storage, logger: t.ctx.logger });
@@ -53,9 +55,9 @@ describe('backfillPhashes', () => {
       const result = await backfillPhashes({ db: t.db, storage: t.ctx.storage, logger: t.ctx.logger }, { batchSize: 1 });
       expect(result).toEqual({ scanned: 1, updated: 0, failed: 1 });
 
-      const row = await t.db.query<{ phash: string | null }>(
-        'SELECT phash FROM mod_vouchers.images WHERE id = $1', [image.id]);
-      expect(row.rows[0]?.phash).toBeNull();
+      const row = await t.db.query<{ phash256: string | null }>(
+        'SELECT phash256 FROM mod_vouchers.images WHERE id = $1', [image.id]);
+      expect(row.rows[0]?.phash256).toBeNull();
 
       const retry = await backfillPhashes({ db: t.db, storage: t.ctx.storage, logger: t.ctx.logger }, { batchSize: 1 });
       expect(retry).toEqual({ scanned: 1, updated: 0, failed: 1 });

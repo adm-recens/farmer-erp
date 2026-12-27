@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { AppError } from '@farmer/shared';
-import { computePhash, hammingDistanceHex, PHASH_ALGO } from '../backend/phash.js';
+import { bandsFromHex256, computePhash, hammingDistanceHex, hammingDistanceHex256, PHASH_ALGO, PHASH256_ALGO } from '../backend/phash.js';
 
 const receipts = path.resolve(process.cwd(), 'fixtures/receipts');
 const read = (name: string) => readFile(path.join(receipts, name));
@@ -15,8 +15,12 @@ describe('computePhash', () => {
     const second = await computePhash(bytes);
 
     expect(PHASH_ALGO).toBe('dhash64-v1');
+    expect(PHASH256_ALGO).toBe('dhash256-v1');
     expect(first.hex).toMatch(/^[0-9a-f]{16}$/);
-    expect(second.hex).toBe(first.hex);
+    expect(first.hex256).toMatch(/^[0-9a-f]{64}$/);
+    expect(second.hex256).toBe(first.hex256);
+    expect(first.bands256).toEqual(bandsFromHex256(first.hex256));
+    expect(first.bands256).toHaveLength(16);
     expect(first.bands).toEqual([
       parseInt(first.hex.slice(0, 4), 16),
       parseInt(first.hex.slice(4, 8), 16),
@@ -33,12 +37,15 @@ describe('computePhash', () => {
     const original = await computePhash(bytes);
     expect(hammingDistanceHex(original.hex, (await computePhash(reencoded)).hex)).toBeLessThanOrEqual(4);
     expect(hammingDistanceHex(original.hex, (await computePhash(resized)).hex)).toBeLessThanOrEqual(4);
+    expect(hammingDistanceHex256(original.hex256, (await computePhash(reencoded)).hex256)).toBeLessThanOrEqual(12);
+    expect(hammingDistanceHex256(original.hex256, (await computePhash(resized)).hex256)).toBeLessThanOrEqual(12);
   });
 
   it('separates different receipt photos', async () => {
     const a = await computePhash(await read('IMG-20240426-WA0033.jpg'));
     const b = await computePhash(await read('IMG-20240615-WA0016.jpg'));
     expect(hammingDistanceHex(a.hex, b.hex)).toBeGreaterThanOrEqual(12);
+    expect(hammingDistanceHex256(a.hex256, b.hex256)).toBeGreaterThan(15);
   });
 
   it('keeps the minimum distinct fixture distance above the block band', async () => {

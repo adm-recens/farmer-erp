@@ -88,6 +88,46 @@ describe('image phash schema and repository', () => {
     }
   });
 
+  it('adds phash256 storage and a GIN band index', async () => {
+    const t = await buildTestApp();
+    try {
+      const columns = await t.db.query<{ column_name: string }>(
+        `SELECT column_name FROM information_schema.columns
+         WHERE table_schema = 'mod_vouchers' AND table_name = 'images'
+           AND column_name = ANY($1) ORDER BY column_name`,
+        [['phash256', 'phash256_algo', 'phash256_bands']],
+      );
+      expect(columns.rows.map((row) => row.column_name)).toEqual(['phash256', 'phash256_algo', 'phash256_bands']);
+      const indexes = await t.db.query<{ indexname: string }>(
+        `SELECT indexname FROM pg_indexes
+         WHERE schemaname = 'mod_vouchers' AND tablename = 'images'
+           AND indexname = 'images_phash256_bands_gin'`,
+      );
+      expect(indexes.rows).toEqual([{ indexname: 'images_phash256_bands_gin' }]);
+    } finally {
+      await t.close();
+    }
+  });
+
+  it('finds the nearest active 256-bit hash and ignores deleted vouchers', async () => {
+    const t = await buildTestApp();
+    try {
+      const incoming = '0'.repeat(64);
+      const near = '0'.repeat(62) + '0f';
+      const bands = [0, ...Array.from({ length: 15 }, () => 0)];
+      const image = await insertImage(t, 'phash256', { hex: '0000000000000000', bands: [0, 0, 0, 0] });
+      await t.db.query('UPDATE mod_vouchers.images SET phash256=$2, phash256_algo=$3, phash256_bands=$4 WHERE id=$1', [image.id, near, 'dhash256-v1', bands]);
+      await insertVoucher(t, image.id, '256');
+      const closest = await repo.findClosestActiveImage256(t.db, incoming, bands, 15);
+      expect(closest).toMatchObject({ imageId: image.id, voucherNo: '256', distance: 4 });
+
+      const tooFar = await repo.findClosestActiveImage256(t.db, incoming, bands, 3);
+      expect(tooFar).toBeUndefined();
+    } finally {
+      await t.close();
+    }
+  });
+
   it('finds active-voucher candidates by any band and ignores soft-deleted or null hashes', async () => {
     const t = await buildTestApp();
     try {
