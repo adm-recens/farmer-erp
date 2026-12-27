@@ -13,6 +13,11 @@ export const FIXTURE_214: ExtractionRawResult = {
     { label: 'L/F And Cash', ratePercent: null, amount: '440.00' },
   ],
   printed: { totalQty: '8', grossTotal: '14580.00', grandTotal: '12624.00' }, uncertainFields: [],
+  confidence: [
+    { field: 'voucherNo', score: 0.98 }, { field: 'voucherDate', score: 0.97 },
+    { field: 'supplierName', score: 0.96 }, { field: 'agent.name', score: 0.95 },
+    { field: 'printed.grandTotal', score: 0.94 },
+  ],
 };
 export function createFakeExtractor(script: Array<ExtractionRawResult | Error> = []): ReceiptExtractor {
   let index = 0;
