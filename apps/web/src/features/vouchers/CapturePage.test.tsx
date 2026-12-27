@@ -376,4 +376,38 @@ describe('CapturePage', () => {
     expect(await screen.findByRole('button', { name: /extract receipt/i })).toBeDisabled();
     spy.mockRestore();
   });
+
+  it('removes all failed and duplicate issues, leaving only processed drafts', async () => {
+    let call = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/v1/vouchers/scan')) {
+        call += 1;
+        if (call === 1) return json({ data: { id: 'v1', status: 'draft', voucherNo: '214' } }, 201);
+        if (call === 2) {
+          return json({ error: { code: 'DUPLICATE_IMAGE', message: 'duplicate', details: { existingVoucherId: 'existing-1' } } }, 409);
+        }
+        return json({ error: { code: 'NOT_A_VOUCHER', message: 'not a voucher' } }, 422);
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderCapture();
+    const user = userEvent.setup();
+    await user.upload(screen.getByLabelText('Choose receipts'), [
+      makeFile('ok.jpg', 1),
+      makeFile('dup.jpg', 2),
+      makeFile('bad.jpg', 3),
+    ]);
+    await user.click(await screen.findByRole('button', { name: /extract 3 receipts/i }));
+    expect(await screen.findByText('3 receipts processed')).toBeInTheDocument();
+    expect(screen.getByText(/1 draft ready/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /remove all issues \(2\)/i }));
+    expect(await screen.findByText(/Removed 2 issue items/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText(/1 draft ready/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /review 1 draft/i })).toBeInTheDocument();
+  });
 });

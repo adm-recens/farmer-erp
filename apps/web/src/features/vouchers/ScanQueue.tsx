@@ -138,6 +138,24 @@ export function ScanQueue({ online, onManualFallback, onBusyChange, maxItems = B
     addFiles(Array.from(event.dataTransfer.files));
   }
 
+  function removeAllIssues(): void {
+    const removable = itemsRef.current.filter(
+      (item) => item.status === 'failed' || item.status === 'duplicate' || item.status === 'possible-duplicate',
+    );
+    if (removable.length === 0) return;
+    const ids = new Set(removable.map((item) => item.id));
+    for (const item of removable) {
+      if (item.previewUrl) {
+        URL.revokeObjectURL(item.previewUrl);
+        urlsRef.current.delete(item.previewUrl);
+      }
+    }
+    const remaining = itemsRef.current.filter((item) => !ids.has(item.id));
+    commit(remaining);
+    setNotice(`Removed ${removable.length} issue item${removable.length === 1 ? '' : 's'}; only processed vouchers remain.`);
+    if (remaining.length === 0) setPhase('idle');
+  }
+
   function removeItem(id: string): void {
     const item = itemsRef.current.find((candidate) => candidate.id === id);
     if (item?.previewUrl) {
@@ -342,6 +360,7 @@ export function ScanQueue({ online, onManualFallback, onBusyChange, maxItems = B
   const failed = items.filter((item) => item.status === 'failed');
   const duplicates = items.filter((item) => item.status === 'duplicate');
   const possible = items.filter((item) => item.status === 'possible-duplicate');
+  const issues = items.filter((item) => item.status === 'failed' || item.status === 'duplicate' || item.status === 'possible-duplicate');
   const terminal = succeeded.length + failed.length + duplicates.length;
   const queued = items.filter((item) => item.status === 'queued').length;
 
@@ -581,6 +600,11 @@ export function ScanQueue({ online, onManualFallback, onBusyChange, maxItems = B
             {failed.length > 0 ? (
               <Button variant="secondary" onClick={retryAllFailed} disabled={!online}>
                 Retry {failed.length}
+              </Button>
+            ) : null}
+            {issues.length > 0 ? (
+              <Button variant="secondary" onClick={removeAllIssues} disabled={busy}>
+                Remove all issues ({issues.length})
               </Button>
             ) : null}
             <Button variant="secondary" onClick={clearItems}>
