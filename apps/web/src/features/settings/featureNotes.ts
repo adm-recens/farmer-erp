@@ -25,6 +25,7 @@ export const FEATURE_NOTES: FeatureNote[] = [
     notes: [
       'Latest 25 confirmed vouchers load first with server-side Previous/Next pages.',
       'Rows-per-page control (1–100) sits beside search; search and summary are range-wide.',
+      'Confirmed table uses compact linked rows, hover states and a bordered surface.',
     ],
   },
   {

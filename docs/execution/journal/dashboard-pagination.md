@@ -21,6 +21,7 @@
 - Browser screenshots at 390/1280 captured from the deployed UI: `docs/execution/journal/screenshots/dashboard-pagination-{mobile,desktop}.png`.
 - Cleanup: host images 6.442 GB → 3.293 GB; registry 390.6 MB → 319.4 MB; retained `e43533e`, `37c2e5d`, `f275c1e`; volumes untouched.
 - Rows-per-page control sits beside the Vouchers search box (`Rows … per page`); About feature history includes 1.0.2.10.
+- Confirmed-voucher table modernized: compact uppercase header, linked voucher numbers, row hover, bordered surface; mobile rows link to detail.
 - Sorting remains page-local; the page size is a Dashboard control, not a persisted global setting.
 
 ## Concerns

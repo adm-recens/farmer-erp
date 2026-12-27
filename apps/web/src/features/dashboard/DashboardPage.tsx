@@ -490,7 +490,7 @@ export function DashboardPage() {
             ) : isMobile ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                   {sorted.map((row) => (
-                    <ListRow key={row.id}>
+                    <ListRow key={row.id} to={'/vouchers/' + row.id} ariaLabel={`Open voucher ${row.voucherNo}`}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
                           <strong style={{ fontSize: 'var(--font-size-lg)' }}>{row.supplierName}</strong>
@@ -507,17 +507,25 @@ export function DashboardPage() {
                   ))}
               </div>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
+              <div
+                style={{
+                  overflowX: 'auto',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-lg)',
+                  background: 'var(--color-surface)',
+                  boxShadow: 'var(--shadow-sm)',
+                }}
+              >
                 <table
+                  aria-label="Confirmed vouchers"
                   style={{
                     width: '100%',
-                    minWidth: '720px',
                     borderCollapse: 'collapse',
                     fontSize: '0.8125rem',
                   }}
                 >
                   <thead>
-                    <tr>
+                    <tr style={{ background: 'var(--color-surface-subtle)' }}>
                       {COLUMNS.map((column) => (
                         <th
                           key={column.key}
@@ -530,8 +538,13 @@ export function DashboardPage() {
                           }
                           style={{
                             textAlign: column.numeric ? 'right' : 'left',
-                            padding: 'var(--space-2)',
-                            borderBottom: '2px solid var(--color-border)',
+                            padding: '10px 8px',
+                            borderBottom: '1px solid var(--color-border)',
+                            color: 'var(--color-muted)',
+                            fontSize: '0.6875rem',
+                            fontWeight: 'var(--font-weight-semibold)',
+                            letterSpacing: '0.04em',
+                            textTransform: 'uppercase',
                             whiteSpace: 'nowrap',
                           }}
                         >
@@ -544,6 +557,8 @@ export function DashboardPage() {
                               color: 'inherit',
                               font: 'inherit',
                               fontWeight: 700,
+                              letterSpacing: 'inherit',
+                              textTransform: 'inherit',
                               cursor: 'pointer',
                               padding: 0,
                             }}
@@ -557,21 +572,29 @@ export function DashboardPage() {
                   </thead>
                   <tbody>
                     {sorted.map((row) => (
-                      <tr key={row.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                        <td style={cellStyle}>{formatDisplayDate(row.voucherDate)}</td>
-                        <td style={{ ...cellStyle, fontWeight: 600 }}>{row.voucherNo}</td>
-                        <td style={cellStyle}>{row.supplierName}</td>
-                        <td className="tnum" style={{ ...cellStyle, textAlign: 'right' }}>{row.totalQty}</td>
-                        <td className="tnum" style={{ ...cellStyle, textAlign: 'right' }}>{formatInr(row.grossTotal)}</td>
-                        <td className="tnum" style={{ ...cellStyle, textAlign: 'right' }}>{formatInr(row.deductionsTotal)}</td>
-                        <td className="tnum" style={{ ...cellStyle, textAlign: 'right', fontWeight: 700 }}>{formatInr(row.grandTotal)}</td>
+                      <tr key={row.id} className="data-row" style={{ borderBottom: '1px solid var(--color-border)' }}>
+                        <td style={{ ...cellStyle, padding: '10px 8px', color: 'var(--color-muted)' }}>{formatDisplayDate(row.voucherDate)}</td>
+                        <td style={{ ...cellStyle, padding: '10px 8px' }}>
+                          <Link
+                            to={'/vouchers/' + row.id}
+                            className="text-link"
+                            style={{ color: 'var(--color-primary)', fontWeight: 'var(--font-weight-semibold)', textDecoration: 'none' }}
+                          >
+                            {row.voucherNo}
+                          </Link>
+                        </td>
+                        <td style={{ ...cellStyle, padding: '10px 8px', fontWeight: 'var(--font-weight-medium)' }}>{row.supplierName}</td>
+                        <td className="tnum" style={{ ...cellStyle, padding: '10px 8px', textAlign: 'right' }}>{row.totalQty}</td>
+                        <td className="tnum" style={{ ...cellStyle, padding: '10px 8px', textAlign: 'right' }}>{formatInr(row.grossTotal)}</td>
+                        <td className="tnum" style={{ ...cellStyle, padding: '10px 8px', textAlign: 'right', color: 'var(--color-muted)' }}>{formatInr(row.deductionsTotal)}</td>
+                        <td className="tnum" style={{ ...cellStyle, padding: '10px 8px', textAlign: 'right', fontWeight: 700 }}>{formatInr(row.grandTotal)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap', marginTop: 'var(--space-3)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap', marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
               <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-muted)' }}>
                 {totalCount} voucher{totalCount === 1 ? '' : 's'} · Page {page} of {totalPages}
               </span>
