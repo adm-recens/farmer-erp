@@ -32,6 +32,8 @@ test.describe.serial('mobile voucher flow', () => {
     await uploadAndExtract(page);
     await expect(page).toHaveURL(/\/vouchers\/[^/]+\/edit\?created=1/, { timeout: 60000 });
     await expect(page.getByLabel('Voucher No')).toHaveValue('214');
+    await expect(page.getByText('AI extraction confidence')).toBeVisible();
+    await expect(page.getByText('92%')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Supplier' })).toBeVisible();
     await expect(page.getByText('Original receipt')).toBeVisible();
     await expect(page.getByPlaceholder('Unlabeled deduction').first()).toBeVisible();
@@ -52,9 +54,11 @@ test.describe.serial('mobile voucher flow', () => {
     await expect(page.getByRole('heading', { name: 'Vouchers' })).toBeVisible();
     await expect(page.getByText('214')).toBeVisible();
     await expect(page.getByText('₹12,624.00')).toBeVisible();
+    await expect(page.getByText('92% AI')).toBeVisible();
     await page.getByRole('link', { name: /214/ }).first().click();
     await expect(page.locator('[data-status="confirmed"]')).toBeVisible();
     await expect(page.getByText('₹12,624.00').first()).toBeVisible();
+    await expect(page.getByText('AI extraction confidence')).toBeVisible();
   });
 
   test('dashboard custom range shows the scanned voucher', async ({ page }) => {

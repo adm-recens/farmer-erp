@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { Banner, Button, SegmentedControl } from '@farmer/ui';
 import { userMessage } from '../../api/errors.js';
 import { useOnline } from '../../hooks/useOnline.js';
 import type { VoucherUpdateInput } from '../../api/types.js';
-import { confirmVoucher, createVoucher, uploadImage } from './api.js';
+import { confirmVoucher, createVoucher, getSettings, uploadImage } from './api.js';
+import { BULK_MAX_ITEMS } from './bulkConfig.js';
 import { formatDisplayDate } from '../../lib/format.js';
 import { VoucherForm } from './VoucherForm.js';
 import { ScanQueue, type ManualFallbackPayload } from './ScanQueue.js';
@@ -23,6 +25,8 @@ export function CapturePage(): JSX.Element {
   const [manualBlob, setManualBlob] = useState<Blob | null>(null);
   const [manualFilename, setManualFilename] = useState('receipt.jpg');
   const [manualPreviewUrl, setManualPreviewUrl] = useState<string | null>(null);
+  const settings = useQuery({ queryKey: ['settings'], queryFn: getSettings });
+  const maxUploadItems = settings.data?.voucherMaxUploadItems ?? BULK_MAX_ITEMS;
   const [manualDuplicate, setManualDuplicate] = useState<{
     code: string;
     existingVoucherId?: string;
@@ -118,6 +122,7 @@ export function CapturePage(): JSX.Element {
       <div hidden={mode !== 'scan'}>
         <ScanQueue
           online={online}
+          maxItems={maxUploadItems}
           onManualFallback={handleManualFallback}
           onBusyChange={setScanBusy}
         />

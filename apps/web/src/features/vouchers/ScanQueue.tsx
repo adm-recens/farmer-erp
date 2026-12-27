@@ -49,6 +49,7 @@ type Phase = 'idle' | 'running' | 'paused' | 'done';
 
 export interface ScanQueueProps {
   online: boolean;
+  maxItems?: number;
   onManualFallback(payload: ManualFallbackPayload): void;
   onBusyChange?(busy: boolean): void;
 }
@@ -62,7 +63,7 @@ const cardStyle = {
 
 const mutedStyle = { color: 'var(--color-muted)', fontSize: '0.875rem' };
 
-export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueProps): JSX.Element {
+export function ScanQueue({ online, onManualFallback, onBusyChange, maxItems = BULK_MAX_ITEMS }: ScanQueueProps): JSX.Element {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [items, setItems] = useState<ScanItem[]>([]);
@@ -104,7 +105,7 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
   function addFiles(files: File[]): void {
     if (busy || phase === 'done' || files.length === 0) return;
     const existing = new Set(itemsRef.current.map((item) => item.fingerprint));
-    const remaining = Math.max(0, BULK_MAX_ITEMS - itemsRef.current.length);
+    const remaining = Math.max(0, maxItems - itemsRef.current.length);
     const result = classifySelection(files, existing, remaining);
     const added: ScanItem[] = result.accepted.map((file) => {
       const key = idempotencyKey();
@@ -123,7 +124,7 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
     if (result.skippedType.length > 0) parts.push(`${result.skippedType.length} unsupported file(s)`);
     if (result.skippedSize.length > 0) parts.push(`${result.skippedSize.length} over 10 MB or empty`);
     if (result.skippedDuplicate.length > 0) parts.push(`${result.skippedDuplicate.length} already selected`);
-    if (result.truncated > 0) parts.push(`${result.truncated} over the ${BULK_MAX_ITEMS} limit`);
+    if (result.truncated > 0) parts.push(`${result.truncated} over the ${maxItems} limit`);
     setNotice(parts.length > 0 ? `Skipped: ${parts.join(' · ')}.` : '');
   }
 
@@ -397,7 +398,7 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
             </label>
           </div>
           <span style={mutedStyle}>
-            JPEG, PNG or WebP · max 10 MB each · up to {BULK_MAX_ITEMS} per batch
+            JPEG, PNG or WebP · max 10 MB each · up to {maxItems} per batch
           </span>
           <input
             ref={galleryRef}
@@ -421,7 +422,7 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
         <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
             <strong>
-              Receipts ({total} of {BULK_MAX_ITEMS})
+              Receipts ({total} of {maxItems})
             </strong>
             {phase === 'idle' ? (
               <Button variant="secondary" onClick={clearItems} disabled={busy}>

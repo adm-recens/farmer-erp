@@ -4,6 +4,7 @@ import path from 'node:path';
 import request from 'supertest';
 import sharp from 'sharp';
 import { buildTestApp } from './helpers';
+import * as repo from '../backend/repository.js';
 
 const fixture = (name: string) => readFile(path.resolve(process.cwd(), 'fixtures/receipts', name));
 
@@ -26,7 +27,7 @@ describe('vouchers API', () => {
     const t = await buildTestApp();
     try {
       const res = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
-      expect(res.body.data).toMatchObject({ status: 'draft', totalQty: '8.00', grossTotal: '14580.00', deductionsTotal: '1956.60', grandTotal: '12624.00', computedGrandTotal: '12623.40', roundingDelta: '0.60' });
+      expect(res.body.data).toMatchObject({ status: 'draft', totalQty: '8.00', grossTotal: '14580.00', deductionsTotal: '1956.60', grandTotal: '12624.00', computedGrandTotal: '12623.40', roundingDelta: '0.60', confidence: null });
       expect(res.body.data.warnings.map((w: { code: string }) => w.code)).not.toContain('UNLABELED_DEDUCTION');
     } finally { await t.close(); }
   });
@@ -349,6 +350,112 @@ describe('vouchers API', () => {
         request(t.app).post('/api/v1/images').attach('image', bytes, 'b.jpg'),
       ]);
       expect([a.status, b.status].sort()).toEqual([200, 201]);
+    } finally { await t.close(); }
+  });
+
+  it('approves all drafts matching the current filters', async () => {
+    const t = await buildTestApp();
+    try {
+      const create = (voucherNo: string, supplierName: string) =>
+        request(t.app).post('/api/v1/vouchers')
+          .send({ ...payload214, voucherNo, supplierName, voucherDate: '2024-05-01' })
+          .expect(201);
+      const a = await create('B1', 'BULK A');
+      const b = await create('B2', 'BULK B');
+
+      const result = await request(t.app).post('/api/v1/vouchers/bulk-actions')
+        .send({ action: 'approve' })
+        .expect(200);
+      expect(result.body.data).toMatchObject({ action: 'approve', matched: 2, succeeded: 2, failed: [] });
+      expect((await request(t.app).get(`/api/v1/vouchers/${a.body.data.id}`)).body.data.status).toBe('confirmed');
+      expect((await request(t.app).get(`/api/v1/vouchers/${b.body.data.id}`)).body.data.status).toBe('confirmed');
+
+      const filtered = await request(t.app).post('/api/v1/vouchers/bulk-actions')
+        .send({ action: 'reject' })
+        .expect(200);
+      expect(filtered.body.data).toMatchObject({ matched: 0, succeeded: 0 });
+    } finally { await t.close(); }
+  });
+
+  it('rejects only filtered drafts and reports partial failures', async () => {
+    const t = await buildTestApp();
+    try {
+      const keep = await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, voucherNo: 'KEEP', supplierName: 'KEEP SUPPLIER', voucherDate: '2024-05-01' })
+        .expect(201);
+      const reject = await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, voucherNo: 'DROP', supplierName: 'DROP SUPPLIER', voucherDate: '2024-05-02' })
+        .expect(201);
+      const broken = await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, voucherNo: 'BROKEN', supplierName: 'BROKEN SUPPLIER', voucherDate: '2024-05-03' })
+        .expect(201);
+      await request(t.app).patch(`/api/v1/vouchers/${broken.body.data.id}`)
+        .send({ ...payload214, voucherNo: 'BROKEN', supplierName: 'BROKEN SUPPLIER', voucherDate: '2024-05-03', items: [] })
+        .expect(200);
+
+      const result = await request(t.app).post('/api/v1/vouchers/bulk-actions')
+        .send({ action: 'approve', q: 'BROKEN' })
+        .expect(200);
+      expect(result.body.data).toMatchObject({ matched: 1, succeeded: 0 });
+      expect(result.body.data.failed[0]).toMatchObject({ voucherNo: 'BROKEN', code: 'UNPROCESSABLE_VOUCHER' });
+
+      const rejectResult = await request(t.app).post('/api/v1/vouchers/bulk-actions')
+        .send({ action: 'reject', q: 'DROP' })
+        .expect(200);
+      expect(rejectResult.body.data).toMatchObject({ matched: 1, succeeded: 1 });
+      await request(t.app).get(`/api/v1/vouchers/${reject.body.data.id}`).expect(404);
+      await request(t.app).get(`/api/v1/vouchers/${keep.body.data.id}`).expect(200);
+    } finally { await t.close(); }
+  });
+
+  it('ignores q for bulk actions when search is disabled', async () => {
+    const t = await buildTestApp();
+    try {
+      await request(t.app).post('/api/v1/vouchers').send({ ...payload214, voucherNo: 'S1', supplierName: 'ONE', voucherDate: '2024-05-01' }).expect(201);
+      await request(t.app).post('/api/v1/vouchers').send({ ...payload214, voucherNo: 'S2', supplierName: 'TWO', voucherDate: '2024-05-02' }).expect(201);
+      await t.ctx.settings.update({ searchEnabled: false });
+
+      const result = await request(t.app).post('/api/v1/vouchers/bulk-actions')
+        .send({ action: 'approve', q: 'NO-SUCH' })
+        .expect(200);
+      expect(result.body.data).toMatchObject({ matched: 2, succeeded: 2 });
+    } finally { await t.close(); }
+  });
+
+  it('rejects bulk actions above the 200-draft cap', async () => {
+    const t = await buildTestApp();
+    try {
+      const agent = await repo.upsertAgent(t.db, 'Cap Agent', '', '');
+      const supplier = await repo.upsertSupplier(t.db, 'Cap Supplier');
+      await t.db.query(
+        `INSERT INTO mod_vouchers.vouchers (voucher_no, voucher_date, agent_id, supplier_id, status, source, image_id, notes,
+           total_qty, gross_total, deductions_total, grand_total, computed_grand_total, rounding_delta, confirmed_at)
+         SELECT 'CAP-' || g, '2024-06-01', $1, $2, 'draft', 'manual', NULL, '', 0, 0, 0, 0, 0, 0, NULL
+         FROM generate_series(1, 201) g`,
+        [agent.id, supplier.id],
+      );
+      const result = await request(t.app).post('/api/v1/vouchers/bulk-actions')
+        .send({ action: 'approve' })
+        .expect(400);
+      expect(result.body.error.code).toBe('VALIDATION_ERROR');
+      expect(result.body.error.details).toMatchObject({ matched: 201, max: 200 });
+    } finally { await t.close(); }
+  });
+
+  it('replays an idempotent bulk action', async () => {
+    const t = await buildTestApp();
+    try {
+      await request(t.app).post('/api/v1/vouchers').send({ ...payload214, voucherNo: 'IDEM', supplierName: 'IDEM SUPPLIER', voucherDate: '2024-05-01' }).expect(201);
+      const key = 'bulk-idem-1';
+      const first = await request(t.app).post('/api/v1/vouchers/bulk-actions')
+        .set('Idempotency-Key', key)
+        .send({ action: 'approve' })
+        .expect(200);
+      const second = await request(t.app).post('/api/v1/vouchers/bulk-actions')
+        .set('Idempotency-Key', key)
+        .send({ action: 'approve' })
+        .expect(200);
+      expect(second.body).toEqual(first.body);
     } finally { await t.close(); }
   });
 

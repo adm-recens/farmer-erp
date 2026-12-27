@@ -11,6 +11,7 @@ export interface VoucherRow {
   total_qty: string; gross_total: string; deductions_total: string; grand_total: string;
   computed_grand_total: string; rounding_delta: string; created_at: Date; updated_at: Date;
   confirmed_at: Date | null; deleted_at: Date | null;
+  extraction_confidence: string | null; field_confidence: Record<string, number> | null;
 }
 export interface ItemRow { position: number; qty: string; price: string; amount: string; }
 export interface DeductionRow { position: number; label: string; rate_percent: string | null; amount: string; }
@@ -126,6 +127,39 @@ export async function listImagesMissingPhash(
     [limit, after.uploadedAt, after.id]);
   return r.rows;
 }
+export interface DraftFilters { q?: string; from?: string; to?: string; agentId?: string; supplierId?: string; }
+function draftWhere(filters: DraftFilters, includeSearch: boolean): { text: string; params: unknown[] } {
+  const conditions = ["deleted_at IS NULL", "status = 'draft'"];
+  const params: unknown[] = [];
+  if (filters.from) { params.push(filters.from); conditions.push(`voucher_date >= $${params.length}::date`); }
+  if (filters.to) { params.push(filters.to); conditions.push(`voucher_date <= $${params.length}::date`); }
+  if (filters.agentId) { params.push(filters.agentId); conditions.push(`agent_id = $${params.length}`); }
+  if (filters.supplierId) { params.push(filters.supplierId); conditions.push(`supplier_id = $${params.length}`); }
+  const q = includeSearch ? filters.q?.trim() : undefined;
+  if (q) {
+    params.push(q); const p = params.length;
+    conditions.push(`(voucher_no ILIKE '%' || $${p} || '%' OR EXISTS (SELECT 1 FROM mod_vouchers.suppliers s WHERE s.id = vouchers.supplier_id AND s.name ILIKE '%' || $${p} || '%') OR to_char(voucher_date, 'DD/MM/YYYY') LIKE '%' || $${p} || '%' OR voucher_date::text LIKE '%' || $${p} || '%')`);
+  }
+  return { text: conditions.join(' AND '), params };
+}
+export async function countMatchingDrafts(client: DbClient, filters: DraftFilters, includeSearch: boolean): Promise<number> {
+  const where = draftWhere(filters, includeSearch);
+  const r = await client.query<{ count: string }>(`SELECT count(*)::text AS count FROM mod_vouchers.vouchers WHERE ${where.text}`, where.params);
+  return Number(r.rows[0]?.count ?? '0');
+}
+export async function listMatchingDrafts(
+  client: DbClient,
+  filters: DraftFilters,
+  includeSearch: boolean,
+  limit: number,
+): Promise<{ id: string; voucherNo: string }[]> {
+  const where = draftWhere(filters, includeSearch);
+  const r = await client.query<{ id: string; voucherNo: string }>(
+    `SELECT id, voucher_no AS "voucherNo" FROM mod_vouchers.vouchers
+     WHERE ${where.text} ORDER BY voucher_date ASC, created_at ASC LIMIT $${where.params.length + 1}`,
+    [...where.params, limit]);
+  return r.rows;
+}
 export async function findDuplicateVoucher(client: DbClient, supplierId: string, voucherNo: string, voucherDate: string, excludeId?: string): Promise<{ id: string } | undefined> {
   const r = await client.query<{ id: string }>(
     `SELECT id FROM mod_vouchers.vouchers WHERE supplier_id = $1 AND voucher_no = $2 AND voucher_date = $3 AND deleted_at IS NULL AND ($4::uuid IS NULL OR id <> $4) LIMIT 1`,
@@ -137,15 +171,18 @@ export async function insertVoucher(client: DbClient, row: {
   imageId: string | null; notes: string; totals: { totalQty: string; grossTotal: string; deductionsTotal: string; computedGrandTotal: string; grandTotal: string; roundingDelta: string };
   items: { qty: string; price: string; amount: string }[];
   deductions: { label: string; ratePercent: string | null; amount: string }[];
+  confidence?: { overall: number; fields: Record<string, number> } | null;
 }): Promise<VoucherRow> {
   const v = await client.query<VoucherRow>(
     `INSERT INTO mod_vouchers.vouchers (voucher_no, voucher_date, agent_id, supplier_id, status, source, image_id, notes,
-       total_qty, gross_total, deductions_total, grand_total, computed_grand_total, rounding_delta, confirmed_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+       total_qty, gross_total, deductions_total, grand_total, computed_grand_total, rounding_delta, confirmed_at,
+       extraction_confidence, field_confidence)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb)
      RETURNING *`,
     [row.voucherNo, row.voucherDate, row.agentId, row.supplierId, row.status, row.source, row.imageId, row.notes,
      row.totals.totalQty, row.totals.grossTotal, row.totals.deductionsTotal, row.totals.grandTotal,
-     row.totals.computedGrandTotal, row.totals.roundingDelta, row.status === 'confirmed' ? new Date() : null]);
+     row.totals.computedGrandTotal, row.totals.roundingDelta, row.status === 'confirmed' ? new Date() : null,
+     row.confidence?.overall ?? null, row.confidence ? JSON.stringify(row.confidence.fields) : null]);
   await replaceChildren(client, v.rows[0]!.id, row.items, row.deductions);
   return v.rows[0]!;
 }

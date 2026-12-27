@@ -39,17 +39,36 @@ function listBody() {
         grandTotal: '12624.00',
         imageId: null,
         createdAt: '2024-04-26T00:00:00Z',
+        extractionConfidence: 0.91,
       },
     ],
     meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
   };
 }
 
-function setupFetch(searchEnabled = true) {
+function setupFetch(searchEnabled = true, bulkFailures = false, bulkCapError = false) {
   const calls: string[] = [];
+  const bulkBodies: { action: string; [key: string]: unknown }[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     calls.push(`${init?.method ?? 'GET'} ${url}`);
+    if (url.includes('/v1/vouchers/bulk-actions')) {
+      const body = JSON.parse(String(init?.body)) as { action: 'approve' | 'reject' };
+      bulkBodies.push(body);
+      if (bulkCapError) {
+        return json({ error: { code: 'VALIDATION_ERROR', message: 'Too many drafts match (201); narrow the filters (max 200)', details: { matched: 201, max: 200 } } }, 400);
+      }
+      return json({
+        data: {
+          action: body.action,
+          matched: 1,
+          succeeded: bulkFailures ? 0 : 1,
+          failed: bulkFailures
+            ? [{ id: 'v1', voucherNo: '214', code: 'UNPROCESSABLE_VOUCHER', message: 'Cannot confirm voucher with no items' }]
+            : [],
+        },
+      });
+    }
     if (url.includes('/v1/settings')) {
       return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100, searchEnabled } });
     }
@@ -74,7 +93,7 @@ function setupFetch(searchEnabled = true) {
     throw new Error(`Unexpected request: ${url}`);
   });
   vi.stubGlobal('fetch', fetchMock);
-  return { fetchMock, calls };
+  return { fetchMock, calls, bulkBodies };
 }
 
 function renderList(initialPath = '/vouchers') {
@@ -109,6 +128,7 @@ describe('VoucherListPage', () => {
 
     expect(await screen.findByText('214')).toBeInTheDocument();
     expect(await screen.findByText(/12,624\.00/)).toBeInTheDocument();
+    expect(screen.getByText('91% AI')).toBeInTheDocument();
     expect(screen.getByTestId('voucher-supplier')).toHaveTextContent('TK');
     expect(screen.getByTestId('voucher-agent')).toHaveTextContent('Agent: A');
 
@@ -201,5 +221,59 @@ describe('VoucherListPage', () => {
     expect(screen.queryByLabelText('Search vouchers')).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('q='));
     expect(calls.some((call) => call.includes('q=214'))).toBe(false);
+  });
+
+  it('approves all filtered drafts from the Drafts toolbar', async () => {
+    const { bulkBodies } = setupFetch();
+    renderList('/vouchers?status=draft&supplierId=s1');
+    expect(await screen.findByText('214')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /approve all 1/i }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Approve all' }));
+
+    await waitFor(() => expect(bulkBodies).toHaveLength(1));
+    expect(bulkBodies[0]).toMatchObject({ action: 'approve', supplierId: 's1' });
+    expect(await screen.findByText(/Approved 1 of 1 drafts/i)).toBeInTheDocument();
+  });
+
+  it('rejects all drafts only after the destructive confirmation', async () => {
+    const { bulkBodies } = setupFetch();
+    renderList('/vouchers?status=draft');
+    expect(await screen.findByText('214')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /reject all 1/i }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent(/soft-deleted/i);
+    await user.click(within(dialog).getByRole('button', { name: 'Reject all' }));
+
+    await waitFor(() => expect(bulkBodies).toHaveLength(1));
+    expect(bulkBodies[0]).toMatchObject({ action: 'reject' });
+    expect(await screen.findByText(/Rejected 1 of 1 drafts/i)).toBeInTheDocument();
+  });
+
+  it('reports bulk failures with voucher numbers', async () => {
+    setupFetch(true, true);
+    renderList('/vouchers?status=draft');
+    expect(await screen.findByText('214')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /approve all 1/i }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Approve all' }));
+
+    expect(await screen.findByText(/214 \(UNPROCESSABLE_VOUCHER\)/i)).toBeInTheDocument();
+  });
+
+  it('shows the server message when the bulk filter is too broad', async () => {
+    setupFetch(true, false, true);
+    renderList('/vouchers?status=draft');
+    expect(await screen.findByText('214')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /approve all 1/i }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Approve all' }));
+    expect(await screen.findByText(/Too many drafts match \(201\)/i)).toBeInTheDocument();
   });
 });

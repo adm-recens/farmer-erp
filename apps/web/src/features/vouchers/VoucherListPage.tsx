@@ -16,11 +16,14 @@ import {
   StatusChip,
   useToast,
 } from '@farmer/ui';
+import { ApiError } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import type { VoucherListItem } from '../../api/types.js';
+import type { BulkActionResult } from './api.js';
 import { formatDisplayDate, formatInr } from '../../lib/format.js';
 import { isSearchActive, MIN_SEARCH_LENGTH } from '../../lib/search.js';
-import { confirmVoucher, deleteVoucher, getAgents, getSettings, getSuppliers, listVouchers } from './api.js';
+import { ConfidenceBadge } from './ConfidencePanel.js';
+import { bulkAction, confirmVoucher, deleteVoucher, getAgents, getSettings, getSuppliers, listVouchers } from './api.js';
 
 const STATUS_TABS = [
   { label: 'All', value: 'all' },
@@ -112,6 +115,7 @@ function VoucherCard({
           }}
         >
           <Money value={formatInr(voucher.grandTotal)} strong />
+          <ConfidenceBadge value={voucher.extractionConfidence} />
           <StatusChip status={voucher.status} />
         </div>
       </div>
@@ -174,6 +178,8 @@ export function VoucherListPage(): JSX.Element {
   const [search, setSearch] = useState(q);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<VoucherListItem | null>(null);
+  const [bulkTarget, setBulkTarget] = useState<'approve' | 'reject' | null>(null);
+  const [bulkFailures, setBulkFailures] = useState<BulkActionResult['failed']>([]);
   const syncedRef = useRef(q);
   const settings = useQuery({ queryKey: ['settings'], queryFn: getSettings });
   const searchReady = settings.isSuccess || settings.isError;
@@ -203,6 +209,33 @@ export function VoucherListPage(): JSX.Element {
       void queryClient.invalidateQueries({ queryKey: ['dashboard-vouchers'] });
     },
     onError: () => setRejectTarget(null),
+  });
+
+  const bulk = useMutation({
+    mutationFn: (action: 'approve' | 'reject') =>
+      bulkAction({
+        action,
+        ...(activeQ ? { q: activeQ } : {}),
+        ...(from ? { from } : {}),
+        ...(to ? { to } : {}),
+        ...(agentId ? { agentId } : {}),
+        ...(supplierId ? { supplierId } : {}),
+      }),
+    onSuccess: (result) => {
+      toast.show(
+        result.action === 'approve'
+          ? `Approved ${result.succeeded} of ${result.matched} drafts`
+          : `Rejected ${result.succeeded} of ${result.matched} drafts`,
+      );
+      setBulkFailures(result.failed);
+      setBulkTarget(null);
+      void queryClient.invalidateQueries({ queryKey: ['vouchers'] });
+      void queryClient.invalidateQueries({ queryKey: ['voucher'] });
+      void queryClient.invalidateQueries({ queryKey: ['summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['draft-count'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard-vouchers'] });
+    },
+    onError: () => setBulkTarget(null),
   });
 
   const pendingActionFor = (id: string): 'approve' | 'reject' | null => {
@@ -420,6 +453,51 @@ export function VoucherListPage(): JSX.Element {
         </div>
       ) : null}
 
+      {status === 'draft' && total > 0 && !vouchers.isLoading ? (
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 'var(--space-2)',
+            padding: 'var(--space-3)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius)',
+            background: 'var(--color-surface)',
+          }}
+        >
+          <span style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' }}>
+            {total} draft{total === 1 ? '' : 's'}{hasFilters ? ' matching filters' : ''}
+          </span>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+            <Button
+              onClick={() => setBulkTarget('approve')}
+              loading={bulk.isPending && bulk.variables === 'approve'}
+              disabled={bulk.isPending || action.isPending}
+            >
+              Approve all {total}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => setBulkTarget('reject')}
+              loading={bulk.isPending && bulk.variables === 'reject'}
+              disabled={bulk.isPending || action.isPending}
+            >
+              Reject all {total}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {bulkFailures.length > 0 ? (
+        <Banner tone="error">
+          {bulkFailures.length} draft{bulkFailures.length === 1 ? '' : 's'} could not be processed:{' '}
+          {bulkFailures.slice(0, 5).map((failure) => `${failure.voucherNo} (${failure.code})`).join(', ')}
+          {bulkFailures.length > 5 ? '…' : ''}
+        </Banner>
+      ) : null}
+
       <Sheet open={sheetOpen} title="Filters" onClose={() => setSheetOpen(false)}>
         <div style={fieldLabelStyle()}>
           <label htmlFor="filter-from">From</label>
@@ -485,8 +563,29 @@ export function VoucherListPage(): JSX.Element {
       </Sheet>
 
       {action.isError ? <Banner tone="error">{userMessage(action.error)}</Banner> : null}
+      {bulk.isError ? (
+        <Banner tone="error">
+          {bulk.error instanceof ApiError && bulk.error.code === 'VALIDATION_ERROR' ? bulk.error.message : userMessage(bulk.error)}
+        </Banner>
+      ) : null}
 
       {body}
+
+      <ConfirmDialog
+        open={bulkTarget !== null}
+        title={bulkTarget === 'approve' ? 'Approve all drafts' : 'Reject all drafts'}
+        message={
+          bulkTarget === 'approve'
+            ? `Approve all ${total} drafts${hasFilters ? ' matching the current filters' : ''}? They will become confirmed vouchers.`
+            : `Reject all ${total} drafts${hasFilters ? ' matching the current filters' : ''}? They will be soft-deleted and removed from drafts.`
+        }
+        confirmLabel={bulkTarget === 'approve' ? 'Approve all' : 'Reject all'}
+        loading={bulk.isPending}
+        onCancel={() => setBulkTarget(null)}
+        onConfirm={() => {
+          if (bulkTarget) bulk.mutate(bulkTarget);
+        }}
+      />
 
       <ConfirmDialog
         open={rejectTarget !== null}

@@ -16,10 +16,13 @@ describe('kernel services', () => {
     const settings = createSettingsService(t.db, cfg);
     expect((await settings.getAll()).roundingTolerancePaise).toBe(100);
     expect((await settings.getAll()).searchEnabled).toBe(true);
+    expect((await settings.getAll()).voucherMaxUploadItems).toBe(25);
     await settings.update({ roundingTolerancePaise: 250 });
     expect((await settings.getAll()).roundingTolerancePaise).toBe(250);
     await settings.update({ searchEnabled: false });
     expect((await settings.getAll()).searchEnabled).toBe(false);
+    await settings.update({ voucherMaxUploadItems: 100 });
+    expect((await settings.getAll()).voucherMaxUploadItems).toBe(100);
     const audit = createAuditService(t.db);
     await audit.record({ actor: 'owner', action: 'settings.update', entityType: 'settings', entityId: 'core', after: { roundingTolerancePaise: 250 } });
     const rows = await t.db.query('SELECT action FROM core.audit_log');

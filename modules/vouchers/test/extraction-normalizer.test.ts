@@ -21,12 +21,20 @@ describe('normalizeExtraction', () => {
       ],
       printed: { totalQty: '8', grossTotal: '14580.00', grandTotal: '12624.00' },
       uncertainFields: [],
+      confidence: [
+        { field: 'voucherNo', score: 0.98 }, { field: 'voucherDate', score: 0.97 },
+        { field: 'supplierName', score: 0.96 }, { field: 'agent.name', score: 0.95 },
+        { field: 'printed.grandTotal', score: 0.94 },
+      ],
     };
     const out = normalizeExtraction(raw);
     expect(out.voucherDate).toBe('2024-04-26');
     expect(out.items[0]).toEqual({ qty: '3.00', price: '2100.00' });
     expect(out.grandTotal).toBe('12624.00');
     expect(out.printed).toEqual({ totalQty: '8.00', grossTotal: '14580.00' });
+    expect(out.confidence.overall).toBeGreaterThan(0.85);
+    expect(out.confidence.fields.voucherNo).toBe(0.98);
+    expect(out.confidence.fields['printed.grandTotal']).toBe(0.94);
   });
 
   it('rejects non-voucher and missing grand total falls back to computed net', () => {
@@ -38,5 +46,7 @@ describe('normalizeExtraction', () => {
     expect(out.voucherDate).toBe('2024-04-01');
     expect(out.grandTotal).toBe('19.00');
     expect(out.uncertainFields).toContain('grandTotal');
+    expect(out.confidence.overall).toBeGreaterThan(0);
+    expect(out.confidence.fields['printed.grandTotal']).toBeLessThanOrEqual(0.6);
   });
 });

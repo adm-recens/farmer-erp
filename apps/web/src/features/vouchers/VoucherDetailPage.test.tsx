@@ -122,4 +122,42 @@ describe('VoucherDetailPage', () => {
       calls.some((call) => call.url.includes('/api/v1/vouchers/v1') && call.method === 'DELETE'),
     ).toBe(true);
   });
+
+  it('shows AI extraction confidence and low-scoring fields', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/v1/settings')) {
+        return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100 } });
+      }
+      if (url.includes('/v1/vouchers/v1')) {
+        const body = detailBody();
+        body.data.source = 'ai';
+        body.data.confidence = { overall: 0.58, fields: { voucherNo: 0.5, 'printed.grandTotal': 0.9 } } as never;
+        return json(body);
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderDetail();
+    expect(await screen.findByText('AI extraction confidence')).toBeInTheDocument();
+    expect(screen.getByText('58%')).toBeInTheDocument();
+    expect(screen.getByText(/Voucher number · 50%/)).toBeInTheDocument();
+    expect(screen.getByText(/Captured at extraction/i)).toBeInTheDocument();
+  });
+
+  it('shows the manual-entry message without confidence', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/v1/settings')) {
+        return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100 } });
+      }
+      if (url.includes('/v1/vouchers/v1')) return json(detailBody());
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderDetail();
+    expect(await screen.findByText(/Entered manually — no AI confidence/i)).toBeInTheDocument();
+  });
 });

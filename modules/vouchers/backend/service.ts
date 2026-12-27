@@ -3,7 +3,7 @@ import type { KernelContext } from '@farmer/core';
 import {
   calculateVoucher, type CalculatedVoucher,
 } from './domain.js';
-import type { VoucherCreateInput, VoucherUpdateInput, VoucherDetailDto, VoucherSummaryResponse, VoucherListItemDto, VoucherAgentOption, VoucherSupplierOption, VoucherWarning, VoucherImageDto } from '../contracts.js';
+import type { VoucherCreateInput, VoucherUpdateInput, VoucherDetailDto, VoucherSummaryResponse, VoucherListItemDto, VoucherAgentOption, VoucherSupplierOption, VoucherWarning, VoucherImageDto, VoucherBulkActionFilters, VoucherBulkActionResponse } from '../contracts.js';
 import * as repo from './repository.js';
 import { sniffImage, sha256Hex } from './images.js';
 import { computePhash, hammingDistanceHex, PHASH_ALGO } from './phash.js';
@@ -16,7 +16,7 @@ export interface VouchersService {
   storeImage(bytes: Buffer, filename?: string, opts?: { allowPossibleDuplicate?: boolean }): Promise<{ image: VoucherImageDto; created: boolean }>;
   getImageContent(imageId: string): Promise<{ bytes: Buffer; mime: string }>;
   createManual(input: VoucherCreateInput, requestId: string): Promise<VoucherDetailDto>;
-  createDraftFromScan(input: { extraction: { voucherNo: string; voucherDate: string; agentName: string; agentAddress: string; agentPhone: string; supplierName: string; items: { qty: string; price: string }[]; deductions: { label: string; ratePercent: string | null; amount: string }[]; grandTotal: string; printed?: { totalQty?: string; grossTotal?: string }; uncertainFields?: string[] }; imageId: string }, requestId: string): Promise<VoucherDetailDto>;
+  createDraftFromScan(input: { extraction: { voucherNo: string; voucherDate: string; agentName: string; agentAddress: string; agentPhone: string; supplierName: string; items: { qty: string; price: string }[]; deductions: { label: string; ratePercent: string | null; amount: string }[]; grandTotal: string; printed?: { totalQty?: string; grossTotal?: string }; uncertainFields?: string[]; confidence?: import('./extraction/confidence.js').ExtractionConfidence }; imageId: string }, requestId: string): Promise<VoucherDetailDto>;
   getDetail(id: string): Promise<VoucherDetailDto>;
   list(query: unknown): Promise<{ data: VoucherListItemDto[]; meta: { page: number; limit: number; total: number; totalPages: number } }>;
   listAgents(): Promise<VoucherAgentOption[]>;
@@ -25,6 +25,7 @@ export interface VouchersService {
   confirm(id: string, requestId: string): Promise<VoucherDetailDto>;
   remove(id: string, requestId: string): Promise<{ id: string; deleted: true }>;
   summary(query: unknown): Promise<VoucherSummaryResponse>;
+  bulkAction(action: 'approve' | 'reject', filters: VoucherBulkActionFilters, requestId: string): Promise<VoucherBulkActionResponse>;
 }
 
 export function createVouchersService(ctx: KernelContext, _opts: { extractor?: ReceiptExtractor } = {}): VouchersService {
@@ -73,6 +74,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
       totalQty: calc.derived.totalQty, grossTotal: calc.derived.grossTotal, deductionsTotal: calc.derived.deductionsTotal,
       grandTotal: v.grand_total, computedGrandTotal: calc.derived.computedGrandTotal, roundingDelta: calc.derived.roundingDelta,
       notes: v.notes, image: image ? imageDto(image) : null, warnings,
+      confidence: v.extraction_confidence === null ? null : { overall: Number(v.extraction_confidence), fields: v.field_confidence ?? {} },
       createdAt: v.created_at.toISOString(), updatedAt: v.updated_at.toISOString(), confirmedAt: v.confirmed_at ? v.confirmed_at.toISOString() : null,
     };
   }
@@ -138,7 +140,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
     return { image: imageDto(row), created: true };
   }
 
-  async function persistEditable(client: repo.DbClient, voucherId: string | null, input: VoucherCreateInput | VoucherUpdateInput, opts: { source: 'ai' | 'manual'; imageId: string | null; printed?: { totalQty?: string; grossTotal?: string } }): Promise<{ id: string; calc: CalculatedVoucher }> {
+  async function persistEditable(client: repo.DbClient, voucherId: string | null, input: VoucherCreateInput | VoucherUpdateInput, opts: { source: 'ai' | 'manual'; imageId: string | null; printed?: { totalQty?: string; grossTotal?: string }; confidence?: { overall: number; fields: Record<string, number> } | null }): Promise<{ id: string; calc: CalculatedVoucher }> {
     const tol = await tolerance();
     const calc = calculateVoucher({
       items: input.items.map((i) => ({ ...i })), deductions: input.deductions.map((d) => ({ ...d })),
@@ -163,6 +165,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
       voucherNo: input.voucherNo, voucherDate: input.voucherDate, agentId: agent.id, supplierId: supplier.id,
       status: 'draft', source: opts.source, imageId: opts.imageId, notes: input.notes,
       totals: { ...calc.derived, grandTotal: calc.grandTotal }, items: calc.items, deductions: calc.deductions,
+      confidence: opts.confidence ?? null,
     });
     return { id: inserted.id, calc };
   }
@@ -172,6 +175,61 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
       throw new AppError('DUPLICATE_VOUCHER', 'Voucher already exists for this supplier, number, and date');
     }
     throw err;
+  }
+
+  async function confirmOne(id: string, requestId: string): Promise<VoucherDetailDto> {
+    return db.tx(async (client) => {
+      const v = await repo.getVoucherRow(client, id, { forUpdate: true });
+      if (!v) throw new AppError('NOT_FOUND', 'Voucher not found');
+      if (v.status === 'confirmed') return buildDetail(id, [], client);
+      const items = await repo.listItems(client, id);
+      if (items.length === 0) throw new AppError('UNPROCESSABLE_VOUCHER', 'Cannot confirm voucher with no items');
+      await client.query(`UPDATE mod_vouchers.vouchers SET status = 'confirmed', confirmed_at = now(), updated_at = now() WHERE id = $1`, [id]);
+      await audit.record({ actor: 'owner', action: 'voucher.confirm', entityType: 'voucher', entityId: id, after: { status: 'confirmed' }, requestId }, client);
+      await events.emit(client, { aggregateType: 'voucher', aggregateId: id, eventType: 'vouchers.voucher.confirmed', payload: { voucherId: id, voucherNo: v.voucher_no, voucherDate: v.voucher_date, grandTotal: v.grand_total } });
+      return buildDetail(id, [], client);
+    });
+  }
+
+  async function removeOne(id: string, requestId: string): Promise<{ id: string; deleted: true }> {
+    return db.tx(async (client) => {
+      const v = await repo.getVoucherRow(client, id, { forUpdate: true });
+      if (!v) throw new AppError('NOT_FOUND', 'Voucher not found');
+      await client.query('UPDATE mod_vouchers.vouchers SET deleted_at = now(), updated_at = now() WHERE id = $1', [id]);
+      await audit.record({ actor: 'owner', action: 'voucher.delete', entityType: 'voucher', entityId: id, before: { status: v.status }, requestId }, client);
+      if (v.status === 'confirmed') {
+        await events.emit(client, { aggregateType: 'voucher', aggregateId: id, eventType: 'vouchers.voucher.deleted', payload: { voucherId: id } });
+      }
+      return { id, deleted: true as const };
+    });
+  }
+
+  async function bulkAction(action: 'approve' | 'reject', filters: VoucherBulkActionFilters, requestId: string): Promise<VoucherBulkActionResponse> {
+    const includeSearch = (await settings.getAll()).searchEnabled;
+    const matched = await repo.countMatchingDrafts(db, filters, includeSearch);
+    const max = 200;
+    if (matched > max) {
+      throw new AppError('VALIDATION_ERROR', `Too many drafts match (${matched}); narrow the filters (max ${max})`, { matched, max });
+    }
+    const drafts = await repo.listMatchingDrafts(db, filters, includeSearch, max);
+    let succeeded = 0;
+    const failed: VoucherBulkActionResponse['failed'] = [];
+    for (const draft of drafts) {
+      try {
+        if (action === 'approve') await confirmOne(draft.id, requestId);
+        else await removeOne(draft.id, requestId);
+        succeeded += 1;
+      } catch (err) {
+        const appErr = err instanceof AppError ? err : null;
+        failed.push({
+          id: draft.id,
+          voucherNo: draft.voucherNo,
+          code: appErr?.code ?? 'INTERNAL_ERROR',
+          message: appErr?.message ?? (err instanceof Error ? err.message : 'Bulk action failed'),
+        });
+      }
+    }
+    return { action, matched, succeeded, failed };
   }
 
   return {
@@ -221,7 +279,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
             grandTotal: extraction.grandTotal, imageId,
           };
           const res = await persistEditable(client, null, input as VoucherCreateInput, {
-            source: 'ai', imageId, printed: extraction.printed,
+            source: 'ai', imageId, printed: extraction.printed, confidence: extraction.confidence ?? null,
           });
           const uncertainWarnings: VoucherWarning[] = (extraction.uncertainFields ?? []).map((field) => ({ code: 'UNCERTAIN_FIELD', message: `AI was uncertain about ${field}`, field }));
           await audit.record({ actor: 'ai', action: 'voucher.create', entityType: 'voucher', entityId: res.id, after: { source: 'ai', imageId }, requestId }, client);
@@ -258,7 +316,8 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
         const [agent, supplier] = await Promise.all([repo.getAgent(db, v.agent_id), repo.getSupplier(db, v.supplier_id)]);
         data.push({ id: v.id, voucherNo: v.voucher_no, voucherDate: v.voucher_date, status: v.status, source: v.source,
           agentName: agent.name, supplierName: supplier.name, totalQty: v.total_qty, grossTotal: v.gross_total,
-          deductionsTotal: v.deductions_total, grandTotal: v.grand_total, imageId: v.image_id, createdAt: v.created_at.toISOString() });
+          deductionsTotal: v.deductions_total, grandTotal: v.grand_total, imageId: v.image_id, createdAt: v.created_at.toISOString(),
+          extractionConfidence: v.extraction_confidence === null ? null : Number(v.extraction_confidence) });
       }
       return { data, meta: { page: q.page, limit: q.limit, total, totalPages: Math.max(1, Math.ceil(total / q.limit)) } };
     },
@@ -284,31 +343,9 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
         });
       } catch (err) { mapUniqueError(err); }
     },
-    async confirm(id, requestId) {
-      return db.tx(async (client) => {
-        const v = await repo.getVoucherRow(client, id, { forUpdate: true });
-        if (!v) throw new AppError('NOT_FOUND', 'Voucher not found');
-        if (v.status === 'confirmed') return buildDetail(id, [], client);
-        const items = await repo.listItems(client, id);
-        if (items.length === 0) throw new AppError('UNPROCESSABLE_VOUCHER', 'Cannot confirm voucher with no items');
-        await client.query(`UPDATE mod_vouchers.vouchers SET status = 'confirmed', confirmed_at = now(), updated_at = now() WHERE id = $1`, [id]);
-        await audit.record({ actor: 'owner', action: 'voucher.confirm', entityType: 'voucher', entityId: id, after: { status: 'confirmed' }, requestId }, client);
-        await events.emit(client, { aggregateType: 'voucher', aggregateId: id, eventType: 'vouchers.voucher.confirmed', payload: { voucherId: id, voucherNo: v.voucher_no, voucherDate: v.voucher_date, grandTotal: v.grand_total } });
-        return buildDetail(id, [], client);
-      });
-    },
-    async remove(id, requestId) {
-      return db.tx(async (client) => {
-        const v = await repo.getVoucherRow(client, id, { forUpdate: true });
-        if (!v) throw new AppError('NOT_FOUND', 'Voucher not found');
-        await client.query('UPDATE mod_vouchers.vouchers SET deleted_at = now(), updated_at = now() WHERE id = $1', [id]);
-        await audit.record({ actor: 'owner', action: 'voucher.delete', entityType: 'voucher', entityId: id, before: { status: v.status }, requestId }, client);
-        if (v.status === 'confirmed') {
-          await events.emit(client, { aggregateType: 'voucher', aggregateId: id, eventType: 'vouchers.voucher.deleted', payload: { voucherId: id } });
-        }
-        return { id, deleted: true as const };
-      });
-    },
+    confirm: confirmOne,
+    remove: removeOne,
+    bulkAction,
     async summary(query) {
       const q = query as import('../contracts.js').VoucherSummaryQuery;
       const conditions = ['deleted_at IS NULL', q.includeDrafts ? '1=1' : "status = 'confirmed'"];

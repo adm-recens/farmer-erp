@@ -374,3 +374,30 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Calibration: recompressed/resized copies measure distance 1; the minimum distinct-fixture distance is 9, so the default possible band can flag the closest distinct pair and the UI requires an explicit override.
 - Impact: New native dependency (`sharp`, ~30 MB image growth), forward-only migration, new error code/details, upload/scan latency increases by hash computation (before AI), testbox backfill required.
 - Addendum: `docs/superpowers/specs/2026-12-27-upload-visual-dedupe-addendum.md`.
+
+## D-064 — Voucher upload cap + ERP Application Settings (2026-12-27, accepted)
+- Context: The capture queue was hard-capped at 25 receipts, and Settings was a single flat Preferences form with no place for voucher-specific controls. The owner needs a configurable 1–100 batch cap and a denser, ERP-style settings surface.
+- Decision: Recorded retroactively as **v1.0.1.2**:
+  - `voucherMaxUploadItems` core setting (1–100, default 25, `voucher_max_upload_items`); client-only batch cap; server remains one image/request with the existing scan rate limit.
+  - Settings rebuilt as General/Vouchers/Modules/System with a compact sidebar on wide screens and segmented tabs on phones; per-section Save for General and Vouchers; read-only Modules/System.
+  - `VERSION`/`APP_VERSION` stay `1.0.3.0`; no tag.
+- Impact: No DB migration; Capture reads the setting (fallback 25). Settings UI/JSX and tests change; server limits unchanged.
+- Addendum: `docs/superpowers/specs/2026-12-27-erp-settings-upload-addendum.md`.
+
+## D-065 — Calibrated AI extraction confidence on voucher meta (2026-12-27, accepted)
+- Context: Reviewers see warnings and uncertain fields but no calibrated quality signal. `extraction_runs` keeps raw responses, but vouchers do not retain confidence for review/list/analytics.
+- Decision: Recorded retroactively as **v1.0.2.9**:
+  - Prompt/schema v2 returns per-field scores; deterministic caps (uncertain ≤0.4, derived total ≤0.6, missing 0) and a deterministic fallback prevent overconfident model output.
+  - Store `extraction_confidence` + `field_confidence` on the voucher at extraction; manual/legacy null; edits preserve the snapshot.
+  - Review/detail show a confidence panel with low fields; list shows a badge; confidence is advisory only.
+- Impact: Migration `m_vouchers_0004_extraction_confidence.sql`; DTO additions; no blocking behavior; `VERSION`/tag unchanged.
+- Addendum: `docs/superpowers/specs/2026-12-27-confidence-bulk-review-addendum.md`.
+
+## D-066 — Bulk approve/reject for filtered drafts (2026-12-27, accepted)
+- Context: Reviewers handle many drafts one card at a time; the list already has per-draft approve/reject and filters, but no batch action.
+- Decision: Recorded retroactively as **v1.0.2.9**:
+  - `POST /vouchers/bulk-actions` acts on drafts matching the current filters, forces draft status, respects the search-enabled setting, caps at 200 matches, and returns partial per-item results.
+  - Each voucher keeps its own transaction/audit/event; reject soft-deletes. Drafts tab shows count-aware Approve all/Reject all with confirmation and failure reporting.
+  - No bulk selection semantics; actions apply to all matching filtered drafts.
+- Impact: New API/service/UI; no schema change; `VERSION`/tag unchanged.
+- Addendum: `docs/superpowers/specs/2026-12-27-confidence-bulk-review-addendum.md`.

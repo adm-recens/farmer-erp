@@ -21,6 +21,21 @@ All notable changes to this project are recorded here. Product versions use
 - Exact SHA-256 and post-AI `DUPLICATE_VOUCHER` behavior is unchanged; two different photos of the
   same receipt still resolve to the existing voucher after extraction.
 
+## [1.0.2.9] — 2026-12-27 (retroactive)
+
+### Added
+- Calibrated AI extraction confidence: per-field model scores with deterministic caps, a weighted
+  overall score, and an “AI extraction confidence” panel/badge in review, detail and the draft list.
+- Filtered bulk draft actions: **Approve all / Reject all** for the current Vouchers filters, with
+  count-aware confirmation, per-item failure reporting and a 200-draft cap.
+
+### Changed
+- Vouchers store `extraction_confidence` and `field_confidence` at extraction; manual and legacy
+  vouchers show “No AI confidence”. Later edits preserve the original snapshot.
+- Bulk actions force draft status, respect the search-enabled setting, and keep each voucher’s
+  existing audit/event/soft-delete behavior.
+- Recorded retroactively in the 1.0.2 line; `VERSION` stays `1.0.3.0` and no release tag is created.
+
 ## [1.0.2.8] — 2026-12-27
 
 ### Added
@@ -124,6 +139,20 @@ All notable changes to this project are recorded here. Product versions use
 
 ### Changed
 - Draft confirmation no longer requires opening the edit page; the existing edit flow remains available.
+
+## [1.0.1.2] — 2026-12-27 (retroactive)
+
+### Added
+- Voucher upload limit setting (1–100 receipts per capture batch, default 25), stored in core
+  settings and applied by the capture queue.
+- ERP-style Application Settings page: General / Vouchers / Modules / System with a compact
+  section rail on wide screens and segmented navigation on phones.
+- `@farmer/ui` `SettingRow` for dense label/description/control rows.
+
+### Changed
+- Settings saves are per section (General, Vouchers); Modules and System are read-only, with app
+  version, auth mode, enabled-module count and PIN-only logout.
+- Recorded retroactively in the 1.0.1 line; `VERSION` stays `1.0.3.0` and no release tag is created.
 
 ## [1.0.1.1] — 2026-12-27 (retroactive)
 

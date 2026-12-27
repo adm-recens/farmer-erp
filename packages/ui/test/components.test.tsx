@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { ActionBar, Banner, BottomNav, Button, ImagePreview, ListRow, Money, PageHeader, Progress, Section, SegmentedControl, StatRow, StatusChip, Switch, ToastProvider, useToast } from '../src/index.js';
+import { ActionBar, Banner, BottomNav, Button, ImagePreview, ListRow, Money, PageHeader, Progress, Section, SegmentedControl, SettingRow, StatRow, StatusChip, Switch, ToastProvider, useToast } from '../src/index.js';
 
 afterEach(cleanup);
 
@@ -186,6 +186,19 @@ describe('@farmer/ui components', () => {
     expect(control).toBeDisabled();
     fireEvent.click(control);
     expect(changes).toEqual([]);
+  });
+
+  it('SettingRow associates a label, description and control', () => {
+    render(
+      <SettingRow
+        label="Max receipts"
+        description="Per upload batch"
+        htmlFor="max-receipts"
+        control={<input id="max-receipts" aria-label="Max receipts" defaultValue="25" />}
+      />,
+    );
+    expect(screen.getByText('Per upload batch')).toBeInTheDocument();
+    expect(screen.getByLabelText('Max receipts')).toHaveValue('25');
   });
 
   it('ActionBar renders its children', () => {

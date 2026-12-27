@@ -30,13 +30,13 @@ function setupFetch(): Call[] {
       return json({ data: { authenticated: true, pinRequired: false } });
     }
     if (url.includes('/v1/modules')) {
-      return json({ data: { modules: [{ id: 'vouchers', name: 'Vouchers' }] } });
+      return json({ data: { modules: [{ id: 'vouchers', name: 'Vouchers', version: '1.0.0' }] } });
     }
     if (url.includes('/v1/settings') && method === 'PATCH') {
-      return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 250, searchEnabled: false } });
+      return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 250, searchEnabled: false, voucherMaxUploadItems: Number(body?.voucherMaxUploadItems ?? 25) } });
     }
     if (url.includes('/v1/settings')) {
-      return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100, searchEnabled: true } });
+      return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100, searchEnabled: true, voucherMaxUploadItems: 25 } });
     }
     throw new Error(`Unexpected request: ${url}`);
   });
@@ -90,5 +90,62 @@ describe('SettingsPage', () => {
       expect(patch).toBeTruthy();
       expect(patch?.body).toMatchObject({ roundingTolerancePaise: 250, searchEnabled: false });
     });
+  });
+
+  it('saves the voucher upload cap from the Vouchers section', async () => {
+    const calls = setupFetch();
+    renderSettings();
+    expect(await screen.findByText('Vouchers')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Vouchers' }));
+    const maxInput = await screen.findByLabelText(/max receipts per upload/i);
+    expect(maxInput).toHaveValue('25');
+    await user.clear(maxInput);
+    await user.type(maxInput, '100');
+    await user.click(screen.getByRole('button', { name: /save vouchers/i }));
+
+    await waitFor(() => {
+      const patch = calls.find(
+        (call) => call.method === 'PATCH' && call.body?.voucherMaxUploadItems === 100,
+      );
+      expect(patch).toBeTruthy();
+    });
+  });
+
+  it('shows modules and system information', async () => {
+    setupFetch();
+    renderSettings();
+    expect(await screen.findByText('Vouchers')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Modules' }));
+    expect(await screen.findAllByText('Vouchers')).not.toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: 'System' }));
+    expect(await screen.findByText(/v1\.0\.3\.0/)).toBeInTheDocument();
+    expect(await screen.findByText(/LAN trust/i)).toBeInTheDocument();
+  });
+
+  it('keeps unsaved edits in the other section after a save', async () => {
+    setupFetch();
+    renderSettings();
+    expect(await screen.findByText('Vouchers')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Vouchers' }));
+    const maxInput = await screen.findByLabelText(/max receipts per upload/i);
+    await user.clear(maxInput);
+    await user.type(maxInput, '90');
+
+    await user.click(screen.getByRole('button', { name: 'General' }));
+    const tolerance = await screen.findByLabelText(/rounding tolerance/i);
+    await user.clear(tolerance);
+    await user.type(tolerance, '150');
+    await user.click(screen.getByRole('button', { name: /save settings/i }));
+    await waitFor(() => expect(screen.getByText(/General settings saved/i)).toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Vouchers' }));
+    expect(await screen.findByLabelText(/max receipts per upload/i)).toHaveValue('90');
   });
 });

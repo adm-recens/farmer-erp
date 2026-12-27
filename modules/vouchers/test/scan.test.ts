@@ -21,6 +21,21 @@ describe('voucher scan', () => {
       });
       expect(data.warnings.map((w: { code: string }) => w.code)).not.toContain('UNLABELED_DEDUCTION');
       expect(typeof data.image.id).toBe('string');
+      expect(data.confidence.overall).toBeGreaterThan(0.7);
+      expect(data.confidence.fields.voucherNo).toBe(0.98);
+
+      const list = await request(t.app).get('/api/v1/vouchers?status=draft').expect(200);
+      expect(list.body.data[0].extractionConfidence).toBe(data.confidence.overall);
+
+      const update = await request(t.app).patch(`/api/v1/vouchers/${data.id}`)
+        .send({
+          voucherNo: '214', voucherDate: '2024-04-26',
+          agentName: 'AHMED SHARIF & BROS', agentAddress: 'X', agentPhone: '1',
+          supplierName: 'TK', grandTotal: '12624.00', notes: '',
+          items: [{ qty: '3', price: '2100' }], deductions: [],
+        })
+        .expect(200);
+      expect(update.body.data.confidence).toEqual(data.confidence);
 
       const runs = await t.db.query<RunRow>('SELECT status, voucher_id, image_id, error_code FROM mod_vouchers.extraction_runs');
       expect(runs.rows).toHaveLength(1);
