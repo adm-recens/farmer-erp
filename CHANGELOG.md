@@ -3,6 +3,24 @@
 All notable changes to this project are recorded here. Product versions use
 `MAJOR.MINOR.PATCH.BUILD` (see `VERSION`).
 
+## [1.0.3.0] — 2026-12-27
+
+### Added
+- Server-computed perceptual hash (`dhash64-v1`) and 16-bit bands on every uploaded image, with
+  `sharp` decoding and partial band indexes.
+- Visual duplicate detection across users/devices: recompressed or resized copies of a receipt
+  photo are blocked before AI extraction with the existing voucher link.
+- `POSSIBLE_DUPLICATE_IMAGE` (409) for near matches; the Capture UI offers **Open voucher** or
+  **Scan anyway** (explicit override). Batch, single-scan and manual-photo paths link the voucher.
+- Idempotent `dist/reindex-phash.js` backfill for existing images; testbox deploy runs it once.
+
+### Changed
+- `IMAGE_PHASH_BLOCK_DISTANCE` (default 6) and `IMAGE_PHASH_WARN_DISTANCE` (default 10) control
+  the block/possible/allow bands.
+- Duplicate error details now include voucher number/date/supplier and `match`/`distance`.
+- Exact SHA-256 and post-AI `DUPLICATE_VOUCHER` behavior is unchanged; two different photos of the
+  same receipt still resolve to the existing voucher after extraction.
+
 ## [1.0.2.8] — 2026-12-27
 
 ### Added

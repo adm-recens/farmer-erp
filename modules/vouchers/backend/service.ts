@@ -6,11 +6,14 @@ import {
 import type { VoucherCreateInput, VoucherUpdateInput, VoucherDetailDto, VoucherSummaryResponse, VoucherListItemDto, VoucherAgentOption, VoucherSupplierOption, VoucherWarning, VoucherImageDto } from '../contracts.js';
 import * as repo from './repository.js';
 import { sniffImage, sha256Hex } from './images.js';
+import { computePhash, hammingDistanceHex, PHASH_ALGO } from './phash.js';
+import { IMAGE_CANDIDATE_LIMIT } from './repository.js';
+import { decidePhash } from './duplicate.js';
 import type { ReceiptExtractor } from './extraction/types.js';
 
 export type { ReceiptExtractor };
 export interface VouchersService {
-  storeImage(bytes: Buffer, filename?: string): Promise<{ image: VoucherImageDto; created: boolean }>;
+  storeImage(bytes: Buffer, filename?: string, opts?: { allowPossibleDuplicate?: boolean }): Promise<{ image: VoucherImageDto; created: boolean }>;
   getImageContent(imageId: string): Promise<{ bytes: Buffer; mime: string }>;
   createManual(input: VoucherCreateInput, requestId: string): Promise<VoucherDetailDto>;
   createDraftFromScan(input: { extraction: { voucherNo: string; voucherDate: string; agentName: string; agentAddress: string; agentPhone: string; supplierName: string; items: { qty: string; price: string }[]; deductions: { label: string; ratePercent: string | null; amount: string }[]; grandTotal: string; printed?: { totalQty?: string; grossTotal?: string }; uncertainFields?: string[] }; imageId: string }, requestId: string): Promise<VoucherDetailDto>;
@@ -33,9 +36,19 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
   function isUniqueViolation(err: unknown): boolean {
     return typeof err === 'object' && err !== null && (err as { code?: string }).code === '23505';
   }
+  function duplicateDetails(summary: repo.ActiveVoucherSummary, match: 'image' | 'visual', distance?: number) {
+    return {
+      existingVoucherId: summary.id,
+      existingVoucherNo: summary.voucherNo,
+      existingVoucherDate: summary.voucherDate,
+      existingSupplierName: summary.supplierName,
+      match,
+      ...(distance === undefined ? {} : { distance }),
+    };
+  }
   async function existingImageResult(image: repo.ImageRow): Promise<{ image: VoucherImageDto; created: boolean }> {
     const linked = await repo.findActiveVoucherByImage(db, image.id);
-    if (linked) throw new AppError('DUPLICATE_IMAGE', 'This receipt photo is already attached to a voucher', { existingVoucherId: linked.id });
+    if (linked) throw new AppError('DUPLICATE_IMAGE', 'This receipt photo is already attached to a voucher', duplicateDetails(linked, 'image'));
     return { image: imageDto(image), created: false };
   }
   async function buildDetail(voucherId: string, extraWarnings: VoucherWarning[] = [], client?: repo.DbClient): Promise<VoucherDetailDto> {
@@ -64,16 +77,53 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
     };
   }
 
-  async function storeImage(bytes: Buffer, filename?: string): Promise<{ image: VoucherImageDto; created: boolean }> {
+  async function storeImage(bytes: Buffer, filename?: string, opts: { allowPossibleDuplicate?: boolean } = {}): Promise<{ image: VoucherImageDto; created: boolean }> {
     if (bytes.length > config.uploadMaxBytes) throw new AppError('INVALID_IMAGE', `Image exceeds ${config.uploadMaxBytes} bytes`);
     const sniff = sniffImage(bytes);
     const sha = sha256Hex(bytes);
     const existing = await repo.findImageBySha(db, sha);
     if (existing) return existingImageResult(existing);
+
+    let phash: { hex: string; bands: [number, number, number, number] } | null = null;
+    try {
+      phash = await computePhash(bytes);
+    } catch (err) {
+      ctx.logger.warn({ filename, code: (err as { code?: string }).code ?? 'PHASH_FAILED' }, 'perceptual hash failed; continuing without dedupe metadata');
+    }
+    if (phash) {
+      const candidates = await repo.findImageCandidatesByBands(db, phash.bands);
+      let best: { candidate: repo.ImageCandidateRow; distance: number } | null = null;
+      for (const candidate of candidates) {
+        const distance = hammingDistanceHex(phash.hex, candidate.phash);
+        if (!best || distance < best.distance) best = { candidate, distance };
+      }
+      // Bands guarantee a hit only while a closer match could change fewer than four bands.
+      // For wider distances (or a full candidate list) run the authoritative bit-distance query.
+      if (!best || best.distance > 3 || candidates.length >= IMAGE_CANDIDATE_LIMIT) {
+        const closest = await repo.findClosestActiveImage(db, phash.hex);
+        if (closest && (!best || closest.distance < best.distance)) best = { candidate: closest, distance: closest.distance };
+      }
+      if (best) {
+        const decision = decidePhash(best.distance, config.imagePhashBlockDistance, config.imagePhashWarnDistance);
+        const summary = {
+          id: best.candidate.voucherId,
+          voucherNo: best.candidate.voucherNo,
+          voucherDate: best.candidate.voucherDate,
+          supplierName: best.candidate.supplierName,
+        };
+        if (decision === 'block') {
+          throw new AppError('DUPLICATE_IMAGE', 'This receipt photo is already attached to a voucher', duplicateDetails(summary, 'visual', best.distance));
+        }
+        if (decision === 'possible' && !opts.allowPossibleDuplicate) {
+          throw new AppError('POSSIBLE_DUPLICATE_IMAGE', 'This receipt photo looks like an existing voucher', duplicateDetails(summary, 'visual', best.distance));
+        }
+      }
+    }
+
     const stored = await storage.put(bytes, sniff.ext);
     let row: repo.ImageRow;
     try {
-      row = await repo.insertImage(db, { storageKey: stored.storageKey, originalFilename: filename ?? null, mime: sniff.mime, sizeBytes: bytes.length, sha256: sha, width: sniff.width, height: sniff.height });
+      row = await repo.insertImage(db, { storageKey: stored.storageKey, originalFilename: filename ?? null, mime: sniff.mime, sizeBytes: bytes.length, sha256: sha, width: sniff.width, height: sniff.height, phash: phash?.hex, phashAlgo: phash ? PHASH_ALGO : undefined, bands: phash?.bands });
     } catch (err) {
       if (isUniqueViolation(err)) {
         const raced = await repo.findImageBySha(db, sha);
@@ -146,7 +196,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
             const img = await repo.getImageById(client, input.imageId);
             if (!img) throw new AppError('VALIDATION_ERROR', 'Unknown imageId');
             const linked = await repo.findActiveVoucherByImage(client, input.imageId);
-            if (linked) throw new AppError('DUPLICATE_IMAGE', 'Image already attached to a voucher', { existingVoucherId: linked.id });
+            if (linked) throw new AppError('DUPLICATE_IMAGE', 'Image already attached to a voucher', duplicateDetails(linked, 'image'));
             imageId = input.imageId;
           }
           const res = await persistEditable(client, null, input, { source: 'manual', imageId });
@@ -161,7 +211,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
           const img = await repo.getImageById(client, imageId);
           if (!img) throw new AppError('VALIDATION_ERROR', 'Unknown imageId');
           const linked = await repo.findActiveVoucherByImage(client, imageId);
-          if (linked) throw new AppError('DUPLICATE_IMAGE', 'Image already attached to a voucher', { existingVoucherId: linked.id });
+          if (linked) throw new AppError('DUPLICATE_IMAGE', 'Image already attached to a voucher', duplicateDetails(linked, 'image'));
           const input = {
             voucherNo: extraction.voucherNo, voucherDate: extraction.voucherDate,
             agentName: extraction.agentName, agentAddress: extraction.agentAddress, agentPhone: extraction.agentPhone,

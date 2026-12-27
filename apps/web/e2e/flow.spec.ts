@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
 import {
+  fixturePath,
   gotoCapture,
   selectReceipt,
   todayIso,
@@ -115,6 +120,20 @@ test.describe.serial('mobile voucher flow', () => {
   test('duplicate photo shows an already-attached error', async ({ page }) => {
     await gotoCapture(page);
     await selectReceipt(page, RECEIPT);
+    await uploadAndExtract(page);
+    await expect(page.getByText(/already added/i).first()).toBeVisible({ timeout: 60000 });
+    await expect(page.getByRole('link', { name: /Open voucher/i })).toBeVisible();
+  });
+
+  test('re-encoded copy is blocked as a visual duplicate', async ({ page }) => {
+    const source = await readFile(fixturePath(RECEIPT));
+    const variant = await sharp(source).resize({ width: 600 }).jpeg({ quality: 70 }).toBuffer();
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'farmer-e2e-dup-'));
+    const copy = path.join(dir, 'visual-duplicate.jpg');
+    await writeFile(copy, variant);
+
+    await gotoCapture(page);
+    await selectReceipt(page, copy);
     await uploadAndExtract(page);
     await expect(page.getByText(/already added/i).first()).toBeVisible({ timeout: 60000 });
     await expect(page.getByRole('link', { name: /Open voucher/i })).toBeVisible();

@@ -223,6 +223,97 @@ describe('CapturePage', () => {
     expect(screen.getAllByText(/already added/i).length).toBeGreaterThan(0);
   });
 
+  it('asks before a possible duplicate and rescans with an override', async () => {
+    const urls: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes('/v1/vouchers/scan')) {
+        if (url.includes('allowPossibleDuplicate=1')) {
+          return json({ data: { id: 'v2', status: 'draft', voucherNo: '240' } }, 201);
+        }
+        return json(
+          {
+            error: {
+              code: 'POSSIBLE_DUPLICATE_IMAGE',
+              message: 'looks similar',
+              details: {
+                existingVoucherId: 'existing-2',
+                existingVoucherNo: '214',
+                existingVoucherDate: '2024-04-26',
+                existingSupplierName: 'TK',
+                distance: 9,
+              },
+            },
+          },
+          409,
+        );
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderCapture();
+    const { user, extract } = await selectPhoto();
+    await user.click(extract);
+
+    expect(await screen.findByText(/possible duplicate · voucher 214/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /open voucher/i })).toHaveAttribute('href', '/vouchers/existing-2');
+    await user.click(screen.getByRole('button', { name: /scan anyway/i }));
+
+    await waitFor(() => expect(urls.some((url) => url.includes('allowPossibleDuplicate=1'))).toBe(true));
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(/\/vouchers\/v2\/edit\?created=1/),
+    );
+  });
+
+  it('links the existing voucher when manual upload is a duplicate photo', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/v1/vouchers/scan')) {
+        return json({ error: { code: 'AI_DISABLED', message: 'disabled' } }, 503);
+      }
+      if (url.includes('/v1/images')) {
+        return json(
+          {
+            error: {
+              code: 'DUPLICATE_IMAGE',
+              message: 'duplicate',
+              details: {
+                existingVoucherId: 'existing-9',
+                existingVoucherNo: '214',
+                existingVoucherDate: '2024-11-26',
+                existingSupplierName: 'TK',
+                match: 'image',
+              },
+            },
+          },
+          409,
+        );
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderCapture();
+    const { user, extract } = await selectPhoto();
+    await user.click(extract);
+    await screen.findByRole('button', { name: /save draft/i });
+
+    await user.type(screen.getByLabelText('Supplier Name'), 'TK');
+    await user.type(screen.getByLabelText('Voucher No'), '240');
+    await user.type(screen.getByLabelText('Voucher Date'), '2024-11-26');
+    await user.type(screen.getByLabelText('Agent Name'), 'AHMED');
+    await user.type(screen.getByLabelText('Quantity'), '1');
+    await user.type(screen.getByLabelText('Price'), '100');
+    await user.type(screen.getByLabelText('Grand total'), '100');
+    await user.click(screen.getByRole('button', { name: /save draft/i }));
+
+    expect(await screen.findByText(/is already on an existing voucher/i)).toBeInTheDocument();
+    expect(screen.getByText(/26\/11\/2024/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /open voucher/i })).toHaveAttribute('href', '/vouchers/existing-9');
+  });
+
   it('retries a failed receipt with the same idempotency key', async () => {
     const keys: string[] = [];
     let call = 0;

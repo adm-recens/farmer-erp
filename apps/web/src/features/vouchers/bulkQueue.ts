@@ -6,7 +6,8 @@ export type BulkItemStatus =
   | 'extracting'
   | 'succeeded'
   | 'failed'
-  | 'duplicate';
+  | 'duplicate'
+  | 'possible-duplicate';
 
 export interface SelectionClassification {
   accepted: File[];

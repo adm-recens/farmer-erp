@@ -28,9 +28,9 @@ function isRetryable(err: unknown): boolean {
   const status = Number((err as { status?: number; code?: number })?.status ?? (err as { code?: number })?.code ?? 0);
   return status === 429 || status >= 500 || status === 0;
 }
-export async function scanVoucher(ctx: KernelContext, service: VouchersService, extractor: ReceiptExtractor, bytes: Buffer, filename: string | undefined, requestId: string, sem: Semaphore) {
+export async function scanVoucher(ctx: KernelContext, service: VouchersService, extractor: ReceiptExtractor, bytes: Buffer, filename: string | undefined, requestId: string, sem: Semaphore, opts: { allowPossibleDuplicate?: boolean } = {}) {
   if (ctx.config.aiProvider === 'disabled' && extractor.provider === 'disabled') throw new AppError('AI_DISABLED', 'AI extraction is disabled; use manual entry');
-  const stored = await service.storeImage(bytes, filename);
+  const stored = await service.storeImage(bytes, filename, opts);
   const imageId = stored.image.id;
   const imageRow = await repo.getImageById(ctx.db, imageId);
   if (!imageRow) throw new AppError('INTERNAL_ERROR', 'Stored image missing');
@@ -58,7 +58,7 @@ export async function scanVoucher(ctx: KernelContext, service: VouchersService, 
         promptVersion: PROMPT_VERSION, latencyMs: Date.now() - started, requestHash, rawResponse: null,
         errorCode: code, errorMessage: message.slice(0, 1000),
       }).catch(() => undefined);
-      if (appErr && (appErr.code === 'NOT_A_VOUCHER' || appErr.code === 'UNPROCESSABLE_VOUCHER' || appErr.code === 'VALIDATION_ERROR' || appErr.code === 'DUPLICATE_IMAGE' || appErr.code === 'DUPLICATE_VOUCHER')) {
+      if (appErr && (appErr.code === 'NOT_A_VOUCHER' || appErr.code === 'UNPROCESSABLE_VOUCHER' || appErr.code === 'VALIDATION_ERROR' || appErr.code === 'DUPLICATE_IMAGE' || appErr.code === 'DUPLICATE_VOUCHER' || appErr.code === 'POSSIBLE_DUPLICATE_IMAGE')) {
         throw new AppError(appErr.code, appErr.message, { ...(appErr.details as object | undefined ?? {}), imageId });
       }
       if (!isRetryable(err) || attempt === maxAttempts) break;

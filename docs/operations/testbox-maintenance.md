@@ -22,9 +22,9 @@ retention, data audits, and secret-safe inspection.
 Keep the **current** image plus the **previous two release tags** (three total). Example after a
 new deploy `<SHA>`:
 
-- `localhost:5000/farmerapp:<SHA>` (current, in use by `testbox-app`)
-- `localhost:5000/farmerapp:30197c0` (v1.0.2.8)
-- `localhost:5000/farmerapp:c82280f` (v1.0.2.7)
+- `localhost:5000/farmerapp:b828821` (v1.0.3.0, current)
+- `localhost:5000/farmerapp:52f9741` (v1.0.3.0 review-fixed)
+- `localhost:5000/farmerapp:69df8a1` (v1.0.3.0 initial build)
 
 Everything older may be removed from host storage and the registry. Rollback beyond the retained
 set requires rebuilding the image from git.
@@ -117,6 +117,13 @@ select pg_size_pretty(pg_database_size('app_test')) as db_size;"
 - Soft-deleted vouchers are retained intentionally for audit/undo. Do not purge them without an
   explicit data-retention decision.
 - There is no automatic orphan-image cleaner; the current testbox has none.
+- Perceptual-hash backfill (after the v1.0.3.0 migration or restored uploads):
+  ```sh
+  podman exec testbox-app node dist/reindex-phash.js
+  podman exec app-postgres psql -U app_test -d app_test -tAc \
+    "select count(*) from mod_vouchers.images where phash is null"
+  ```
+  Idempotent; rows with missing files stay null and are reported by the script.
 
 ## 7. Secret hygiene and rotation
 

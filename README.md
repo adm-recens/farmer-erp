@@ -8,11 +8,13 @@ for **continuous development on a Fedora laptop**, plus test and production depl
 laptop hosts a rootless‑Podman dev/test lab (devbox agent, Postgres, local registry,
 testbox); **production is the HP ProDesk server running Docker + Compose** (no Proxmox).
 
-**Version:** `1.0.2.8` (see `VERSION` / `CHANGELOG.md`). Product versions use
+**Version:** `1.0.3.0` (see `VERSION` / `CHANGELOG.md`). Product versions use
 `MAJOR.MINOR.PATCH.BUILD`; v1.0.1.0 added unified single/bulk receipt scanning and v1.0.2.0 adds
 draft Approve/Reject actions in the vouchers list; v1.0.2.1 fixes testbox upload persistence and
-missing-image handling. v1.0.2.8 aligns Dashboard and Vouchers search (supplier name, voucher
-number, printed date; 2-character minimum) and makes the Dashboard summary follow the filter.
+missing-image handling. v1.0.3.0 adds server-side visual duplicate detection (perceptual hashes,
+possible-duplicate override, legacy backfill). v1.0.2.8 aligns Dashboard and Vouchers search
+(supplier name, voucher number, printed date; 2-character minimum) and makes the Dashboard summary
+follow the filter.
 v1.0.2.7 fixes review-field overlap and adds a reviewer workspace with the
 receipt always visible, plus flat Dashboard/Settings/Capture layouts; v1.0.2.6 makes duplicates
 supplier-scoped, drops the cross-date duplicate warning, and introduces the flat voucher ledger;

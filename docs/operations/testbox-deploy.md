@@ -145,6 +145,19 @@ podman port devbox-registry          # 5000/tcp -> 127.0.0.1:5000
   an “Image unavailable” placeholder instead of a 500/broken image; re-upload if the photo is
   needed.
 
+### 6.1 Image perceptual-hash backfill
+
+After a deploy that adds the image perceptual-hash migration, run once:
+
+```sh
+podman exec testbox-app node dist/reindex-phash.js
+podman exec app-postgres psql -U app_test -d app_test -tAc \
+  "select count(*) from mod_vouchers.images where phash is null"
+```
+
+Idempotent. A non-zero count after a clean run means missing/corrupt upload files; the script
+exits non-zero and logs only ids/storage keys. Re-run after restoring files.
+
 ## 7. Rollback
 
 Set `APP_IMAGE` in `testbox/.env` back to a previous tag (old tags remain in the registry) and

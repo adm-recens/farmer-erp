@@ -54,6 +54,11 @@ Format: `- [ ] <ID/source> — <description> (added YYYY-MM-DD, task <ID>)`
 - [ ] P6-F5 — Dedicated batch results/history page and quick-confirm actions (v1.0.1.0 uses the existing Drafts list). (added 2026-12-26, v1.0.1.0)
 - [ ] P6-F6 — Raise `BULK_MAX_ITEMS` beyond 25: bump the constant and `SCAN_RATE_LIMIT_PER_MIN`, and consider larger upload concurrency/server memory. (added 2026-12-26, v1.0.1.0)
 
+- [ ] P13-F1 — record duplicate attempts (existing voucher, distance, source, timestamp) for tuning/analytics; pHash metadata only in v1.0.3.0 (D-063). (added 2026-12-27, P13-T06)
+- [ ] P13-F2 — per-uploader attribution requires user accounts/RBAC; current shared PIN install has no identity. (added 2026-12-27, P13-T06)
+- [ ] P13-F3 — client-side pHash preflight to avoid uploading a visibly duplicate photo; server hash remains authoritative. (added 2026-12-27, P13-T06)
+- [ ] P13-F4 — expand the visual-duplicate fixture set and add production monitoring for block-band false positives; current calibration is seven fixtures with a margin of 3 (min distinct distance 9). (added 2026-12-27, P13-T06)
+
 ## Closed / Duplicate / Won't do
 - [x] P4-T04-M2 — Custom range did not resync `from`/`to`; fixed during dashboard range rework (D-045).
 - [ ] (no other closed items)
