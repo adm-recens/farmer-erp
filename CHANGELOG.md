@@ -1,0 +1,115 @@
+# Changelog
+
+All notable changes to this project are recorded here. Product versions use
+`MAJOR.MINOR.PATCH.BUILD` (see `VERSION`).
+
+## [1.0.2.7] — 2026-12-26
+
+### Fixed
+- Review/Edit fields no longer overlap: grid cells and `Field` use `min-width: 0` with box-sizing,
+  so long agent names/addresses/phones stay inside their columns.
+
+### Changed
+- Reviewer workspace: the original receipt is always available — a persistent side panel on wide
+  screens and a prominent, larger top card on phones (tap/hover to zoom).
+- Compact reviewer editors: supplier-first grouping, label-full-width deductions with Rate/Amount
+  side by side, elevated sticky Save/Confirm with an unsaved-changes hint.
+- Consistency pass: Dashboard uses a segmented range control, flat summary grid, flat draft notice
+  and list-style mobile rows; Settings and Capture use flat sections and segmented controls.
+
+## [1.0.2.6] — 2026-12-26
+
+### Changed
+- Voucher duplicates are identified by **supplier + voucher number + date** (forward-only migration
+  `m_vouchers_0002_supplier_unique.sql`); the same number may repeat for other suppliers or dates.
+- Removed the cross-date `POSSIBLE_DUPLICATE_VOUCHER` warning ("Voucher number found on N other
+  date(s)") — voucher numbers are reused across auction days and carry no cross-date meaning.
+- Items, Deductions and Totals render as one flat ledger (hairline sections, no boxes), with totals
+  in a compact grid and deductions shown as `−amount`.
+- This release also carries v1.0.2.5's unlabeled-deduction fix to existing vouchers: empty labels
+  render **Unlabeled** with no warning.
+
+## [1.0.2.5] — 2026-12-26
+
+### Changed
+- Unlabeled deduction rows are treated as normal receipt data: shown as **Unlabeled** and no
+  longer reported as an `UNLABELED_DEDUCTION` warning (removed from the API warning set and the
+  review form).
+- Vouchers list, detail, and review/edit received a clean, minimal refresh: type-scale/elevation
+  tokens and shared `@farmer/ui` primitives, supplier-led headers, segmented status control,
+  single-surface list rows with right-aligned tabular amounts and status chips, sectioned detail
+  (items/deductions/totals/receipt), and compact sticky review actions.
+
+## [1.0.2.4] — 2026-12-26
+
+### Fixed
+- Dashboard summary KPI values no longer overflow on narrow phones: the KPI grid is 2 columns
+  on mobile, values scale with the viewport, and long amounts wrap instead of bleeding out.
+- Voucher detail total rows wrap long amounts instead of overflowing.
+
+## [1.0.2.3] — 2026-12-26
+
+### Changed
+- Cohesive mobile-first polish across the app: fixed/centered bottom navigation with SVG icons,
+  route-derived AppBar titles, one page title per screen, safe-area/footer/toast spacing, responsive
+  dashboard cards, 2×2 range controls, full-width mobile search, compact capture queue with a fixed
+  extract bar, card-structured review form with sticky Save/Confirm, full-width settings/auth inputs,
+  receipt card on detail, and global focus/press/link styling.
+
+## [1.0.2.2] — 2026-12-26
+
+### Changed
+- The review/edit form now presents **Supplier** as the primary party first; voucher no/date follow,
+  and **Agent details** are secondary/muted (still editable). Voucher cards and the detail header
+  likewise emphasize supplier over agent.
+
+### Added
+- Hover the receipt thumbnail (desktop) to see a larger original image for validation; click/tap
+  still opens the full-screen image. The review form shows a “Hover or tap to enlarge” hint.
+
+## [1.0.2.1] — 2026-12-26
+
+### Fixed
+- Testbox receipt images now survive container recreation via the named `testbox-uploads` volume
+  mounted at `/data/uploads` (previously every redeploy left DB image metadata pointing at missing
+  files).
+- Missing image content returns `404 NOT_FOUND` instead of a 500, and the UI shows an
+  “Image unavailable” placeholder instead of a broken image.
+- PWA app-shell navigation is now network-first with a versioned cache (`farmer-shell-v2`), so a
+  redeploy is picked up instead of being hidden by an old service worker.
+
+## [1.0.2.0] — 2026-12-26
+
+### Added
+- Draft cards in the Vouchers list now have one-tap **Approve** (confirm), confirm-guarded **Reject**
+  (soft delete), and a **Review** edit link. Confirmed vouchers do not show draft actions.
+
+### Changed
+- Draft confirmation no longer requires opening the edit page; the existing edit flow remains available.
+
+## [1.0.1.0] — 2026-12-26
+
+### Added
+- Unified single/bulk receipt scanning on `/capture`: select 1–25 receipts (gallery multi-select,
+  camera, or desktop drop), process at concurrency 2 with per-item status, overall progress, a
+  results summary, per-item retry, duplicate voucher links, and manual fallback with the same photo.
+- Offline pause/resume while a batch is running; completed drafts remain in Drafts.
+- `SCAN_RATE_LIMIT_PER_MIN` (default 120) for the scan endpoint; `@farmer/ui` `Progress` component.
+
+### Changed
+- “Scan voucher” entry copy is now “Scan receipts”. A single receipt still opens the edit page on
+  success; two or more stay on the capture page with results.
+
+### Fixed
+- Concurrent identical image uploads dedupe safely on the `images.sha256` unique index instead of
+  returning a 500.
+- Scan-path `DUPLICATE_IMAGE` errors now include `existingVoucherId`.
+
+### Security
+- Per-IP scan rate limiting with a `RATE_LIMITED` envelope; per-item idempotency keys on retries;
+  server-side magic-byte/dimension/size validation remains authoritative.
+
+## [1.0.0.0] — 2026-12-26
+
+- Initial release: kernel, vouchers domain/API, Gemini extraction, mobile PWA, E2E, hardening,
+  testbox packaging. See `docs/execution/journal/`.

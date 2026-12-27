@@ -22,7 +22,7 @@ describe('vouchers API', () => {
     try {
       const res = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
       expect(res.body.data).toMatchObject({ status: 'draft', totalQty: '8.00', grossTotal: '14580.00', deductionsTotal: '1956.60', grandTotal: '12624.00', computedGrandTotal: '12623.40', roundingDelta: '0.60' });
-      expect(res.body.data.warnings.map((w: { code: string }) => w.code)).toContain('UNLABELED_DEDUCTION');
+      expect(res.body.data.warnings.map((w: { code: string }) => w.code)).not.toContain('UNLABELED_DEDUCTION');
     } finally { await t.close(); }
   });
 
@@ -34,6 +34,31 @@ describe('vouchers API', () => {
       expect(dup.body.error.code).toBe('DUPLICATE_VOUCHER');
       expect(typeof dup.body.error.details.existingVoucherId).toBe('string');
       expect(dup.body.error.details.existingVoucherId).toBe(first.body.data.id);
+    } finally { await t.close(); }
+  });
+
+  it('scopes duplicate identity to supplier + number + date', async () => {
+    const t = await buildTestApp();
+    try {
+      const first = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
+      const otherSupplier = await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, supplierName: 'OTHER SUPPLIER' }).expect(201);
+      expect(otherSupplier.body.data.warnings.map((w: { code: string }) => w.code))
+        .not.toContain('POSSIBLE_DUPLICATE_VOUCHER');
+
+      const dup = await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, supplierName: 'OTHER SUPPLIER' }).expect(409);
+      expect(dup.body.error.code).toBe('DUPLICATE_VOUCHER');
+      expect(dup.body.error.details.existingVoucherId).toBe(otherSupplier.body.data.id);
+
+      const otherDate = await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, voucherDate: '2024-04-27' }).expect(201);
+      expect(otherDate.body.data.warnings.map((w: { code: string }) => w.code))
+        .not.toContain('POSSIBLE_DUPLICATE_VOUCHER');
+
+      const detail = await request(t.app).get(`/api/v1/vouchers/${first.body.data.id}`).expect(200);
+      expect(detail.body.data.warnings.map((w: { code: string }) => w.code))
+        .not.toContain('POSSIBLE_DUPLICATE_VOUCHER');
     } finally { await t.close(); }
   });
 

@@ -48,13 +48,19 @@ export async function uploadImage(
   return body.data;
 }
 
-export async function scanImage(file: File | Blob, filename = 'receipt.jpg'): Promise<VoucherDetail> {
+export async function scanImage(
+  file: File | Blob,
+  filename = 'receipt.jpg',
+  key: string = idempotencyKey(),
+  signal?: AbortSignal,
+): Promise<VoucherDetail> {
   const fd = new FormData();
   fd.append('image', file, filename);
   const res = await fetch('/api/v1/vouchers/scan', {
     method: 'POST',
     body: fd,
-    headers: { 'Idempotency-Key': idempotencyKey() },
+    headers: { 'Idempotency-Key': key },
+    signal,
   });
   const body = await res.json();
   if (!res.ok || body?.error) {

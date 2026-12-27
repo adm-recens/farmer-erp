@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Banner, Button, Field, NumericInput, Skeleton, useToast } from '@farmer/ui';
+import { Banner, Button, Field, NumericInput, Section, Skeleton, useToast } from '@farmer/ui';
 import { apiRequest } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -15,7 +15,19 @@ const formStyle = {
   display: 'flex',
   flexDirection: 'column' as const,
   gap: 'var(--space-3)',
-  maxWidth: 480,
+};
+
+const inputStyle = {
+  width: '100%',
+  boxSizing: 'border-box' as const,
+  minHeight: '44px',
+  padding: 'var(--space-2) var(--space-3)',
+  border: '1px solid var(--color-border)',
+  borderRadius: 'var(--radius)',
+  background: 'var(--color-surface)',
+  color: 'var(--color-text)',
+  fontSize: 'var(--font-size-md)',
+  fontFamily: 'inherit',
 };
 
 const listStyle = {
@@ -80,50 +92,49 @@ export function SettingsPage(): JSX.Element {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-      <h1 style={{ margin: 0 }}>Settings</h1>
+      <Section title="Preferences" ariaLabel="Preferences" flat>
+        <form
+          style={formStyle}
+          onSubmit={(event) => {
+            event.preventDefault();
+            save.mutate();
+          }}
+        >
+          <Field label="Timezone" htmlFor="settings-timezone">
+            <input
+              id="settings-timezone"
+              type="text"
+              style={inputStyle}
+              value={timezone}
+              onChange={(event) => setTimezone(event.target.value)}
+            />
+          </Field>
+          <Field label="Currency" htmlFor="settings-currency">
+            <input
+              id="settings-currency"
+              type="text"
+              style={inputStyle}
+              value={currency}
+              onChange={(event) => setCurrency(event.target.value)}
+            />
+          </Field>
+          <Field label="Rounding tolerance (paise)" htmlFor="settings-tolerance">
+            <NumericInput
+              id="settings-tolerance"
+              value={tolerance}
+              onChange={setTolerance}
+            />
+          </Field>
+          <div>
+            <Button type="submit" loading={save.isPending}>
+              Save settings
+            </Button>
+          </div>
+          {save.isError ? <Banner tone="error">{userMessage(save.error)}</Banner> : null}
+        </form>
+      </Section>
 
-      <form
-        style={formStyle}
-        onSubmit={(event) => {
-          event.preventDefault();
-          save.mutate();
-        }}
-      >
-        <Field label="Timezone" htmlFor="settings-timezone">
-          <input
-            id="settings-timezone"
-            type="text"
-            value={timezone}
-            onChange={(event) => setTimezone(event.target.value)}
-          />
-        </Field>
-        <Field label="Currency" htmlFor="settings-currency">
-          <input
-            id="settings-currency"
-            type="text"
-            value={currency}
-            onChange={(event) => setCurrency(event.target.value)}
-          />
-        </Field>
-        <Field label="Rounding tolerance (paise)" htmlFor="settings-tolerance">
-          <NumericInput
-            id="settings-tolerance"
-            value={tolerance}
-            onChange={setTolerance}
-          />
-        </Field>
-        <div>
-          <Button type="submit" loading={save.isPending}>
-            Save settings
-          </Button>
-        </div>
-        {save.isError ? <Banner tone="error">{userMessage(save.error)}</Banner> : null}
-      </form>
-
-      <section aria-labelledby="modules-heading">
-        <h2 id="modules-heading" style={{ fontSize: '1rem', margin: '0 0 var(--space-2)' }}>
-          Enabled modules
-        </h2>
+      <Section title="Enabled modules" ariaLabel="Enabled modules" flat>
         {modules.isLoading ? (
           <div role="status" aria-live="polite">
             Loading modules…
@@ -137,10 +148,17 @@ export function SettingsPage(): JSX.Element {
             ))}
           </ul>
         )}
-      </section>
+      </Section>
 
       {me.data?.pinRequired ? (
-        <div>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            paddingTop: 'var(--space-3)',
+            borderTop: '1px solid var(--color-border)',
+          }}
+        >
           <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
             Log out
           </Button>

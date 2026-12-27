@@ -52,13 +52,14 @@ describe('VoucherForm', () => {
     expect(screen.getByTestId('net-total')).toHaveTextContent('20.00');
   });
 
-  it('warns about an unlabeled deduction', async () => {
+  it('treats an unlabeled deduction as normal without a warning', async () => {
     const user = userEvent.setup();
     renderForm();
 
     await user.click(screen.getByRole('button', { name: /add deduction/i }));
 
-    expect(await screen.findByText(/unlabeled/i)).toBeInTheDocument();
+    expect(await screen.findByPlaceholderText('Unlabeled deduction')).toBeInTheDocument();
+    expect(screen.queryByText(/add a label/i)).not.toBeInTheDocument();
   });
 
   it('disables both submit buttons when offline', () => {
@@ -80,4 +81,19 @@ describe('VoucherForm', () => {
 
     expect(screen.getByText(/already exists/i)).toBeInTheDocument();
   });
+
+  it('puts supplier before agent details', () => {
+    renderForm();
+    const supplier = screen.getByLabelText('Supplier Name');
+    const agent = screen.getByLabelText('Agent Name');
+    expect(supplier.compareDocumentPosition(agent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Supplier' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Agent details' })).toBeInTheDocument();
+  });
+
+  it('shows the receipt enlargement hint when an image is present', () => {
+    renderForm({ imageUrl: '/api/v1/images/i/content' });
+    expect(screen.getByText(/hover or tap to enlarge/i)).toBeInTheDocument();
+  });
+
 });

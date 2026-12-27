@@ -32,6 +32,7 @@ Copy `.env.example` → `.env` and edit (never commit `.env`):
 - Auth: if `APP_PIN` is set, `SESSION_SECRET` must be a random value ≥32 chars; if no PIN, leave both empty (LAN trust mode).
 - AI: `AI_PROVIDER=gemini` + `GEMINI_API_KEY` + verified `GEMINI_MODEL`; or `AI_PROVIDER=disabled` for manual-only. Verify the current model name in Google's docs before setting `GEMINI_MODEL`.
 - Uploads: `UPLOAD_MAX_BYTES` (default 10 MiB); nginx allows 12 MiB request bodies.
+- Scan rate limit: `SCAN_RATE_LIMIT_PER_MIN` (default `120` per IP) protects the scan endpoint while allowing bulk uploads (up to 25 at 2 concurrent). Raise it if you also raise the client batch limit.
 
 ## 4. Updates and rollback
 

@@ -137,9 +137,12 @@ podman port devbox-registry          # 5000/tcp -> 127.0.0.1:5000
 - `app_test` lives on the shared `app-postgres`; data persists across redeploys.
 - Migrations run at container startup against `DATABASE_URL` (checksum guard fails fast if an
   applied migration changed).
-- Uploads are written to `/data/uploads` inside the container (ephemeral for testbox unless a
-  volume is added). DB image metadata and files can diverge after container recreation; use
-  the app to re-upload or add an uploads volume if persistence is needed.
+- Uploads are written to `/data/uploads`; the testbox compose/run config mounts the named
+  volume `testbox-uploads` there so receipt images survive container recreation and redeploys.
+  If you run the container manually, include `-v testbox-uploads:/data/uploads`.
+  Missing files (e.g., data created before the volume existed) now return 404 and the UI shows
+  an “Image unavailable” placeholder instead of a 500/broken image; re-upload if the photo is
+  needed.
 
 ## 7. Rollback
 

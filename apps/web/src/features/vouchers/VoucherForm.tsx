@@ -2,9 +2,10 @@ import { useEffect } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Banner, Button, ImagePreview } from '@farmer/ui';
+import { ActionBar, Banner, Button, ImagePreview, Section } from '@farmer/ui';
 import { moneyDelta, sumMoney, subtractMoney, withinTolerance, DECIMAL_STRING_RE } from '@farmer/shared';
 import type { VoucherDetail, VoucherUpdateInput } from '../../api/types.js';
+import { useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { VoucherWarnings } from './VoucherWarnings.js';
 import {
   DeductionsEditor,
@@ -152,9 +153,6 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
   const delta = moneyDelta(grand, computed);
 
   const warnings: { code: string; message: string; field?: string }[] = [];
-  if (deductions.some((deduction) => !deduction.label?.trim())) {
-    warnings.push({ code: 'UNLABELED_DEDUCTION', message: 'Unlabeled deduction — add a label.' });
-  }
   if (items.some((item, index) => item.amount?.trim() && amountsDiffer(item.amount, itemAmounts[index] ?? '0.00'))) {
     warnings.push({
       code: 'ITEM_AMOUNT_ADJUSTED',
@@ -167,6 +165,9 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
       message: `Grand total differs from computed net by ${delta}.`,
     });
   }
+
+  const isWide = useMediaQuery('(min-width: 720px)');
+  const showAside = isWide && Boolean(imageUrl);
 
   return (
     <form
@@ -183,46 +184,110 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
         </Banner>
       ) : null}
 
-      {imageUrl ? <ImagePreview src={imageUrl} alt="Voucher receipt" /> : null}
+      <div
+        style={
+          showAside
+            ? {
+                display: 'grid',
+                gridTemplateColumns: 'minmax(0, 1fr) 260px',
+                gap: 'var(--space-6)',
+                alignItems: 'start',
+              }
+            : { display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', minWidth: 0 }}>
+          {imageUrl && !isWide ? (
+            <Section title="Original receipt" ariaLabel="Original receipt" flat>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                <ImagePreview src={imageUrl} alt="Voucher receipt" width={132} height={176} />
+                <span style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' }}>
+                  Hover or tap to enlarge and compare while you correct the values.
+                </span>
+              </div>
+            </Section>
+          ) : null}
 
-      <VoucherWarnings warnings={warnings} />
+          <VoucherWarnings warnings={warnings} />
 
-      <HeaderFields register={register} errors={errors} />
+          <HeaderFields register={register} errors={errors} />
 
-      <ItemsEditor
-        register={register}
-        control={control}
-        errors={errors}
-        fields={itemsArray.fields}
-        append={itemsArray.append}
-        remove={itemsArray.remove}
-        watch={watch}
-      />
+          <ItemsEditor
+            register={register}
+            control={control}
+            errors={errors}
+            fields={itemsArray.fields}
+            append={itemsArray.append}
+            remove={itemsArray.remove}
+            watch={watch}
+          />
 
-      <DeductionsEditor
-        register={register}
-        control={control}
-        errors={errors}
-        fields={deductionsArray.fields}
-        append={deductionsArray.append}
-        remove={deductionsArray.remove}
-      />
+          <DeductionsEditor
+            register={register}
+            control={control}
+            errors={errors}
+            fields={deductionsArray.fields}
+            append={deductionsArray.append}
+            remove={deductionsArray.remove}
+          />
 
-      <TotalsPanel
-        control={control}
-        errors={errors}
-        gross={gross}
-        deductionsTotal={deductionsTotal}
-        computed={computed}
-        delta={delta}
-        mismatch={mismatch}
-      />
+          <TotalsPanel
+            control={control}
+            errors={errors}
+            gross={gross}
+            deductionsTotal={deductionsTotal}
+            computed={computed}
+            delta={delta}
+            mismatch={mismatch}
+          />
+        </div>
 
-      <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+        {showAside ? (
+          <aside
+            style={{
+              position: 'sticky',
+              top: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-2)',
+              padding: 'var(--space-3)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 'var(--radius-lg)',
+              background: 'var(--color-surface)',
+              boxShadow: 'var(--shadow-sm)',
+            }}
+            aria-label="Original receipt"
+          >
+            <span
+              style={{
+                fontSize: 'var(--font-size-xs)',
+                letterSpacing: '0.04em',
+                textTransform: 'uppercase',
+                color: 'var(--color-muted)',
+              }}
+            >
+              Original receipt
+            </span>
+            <ImagePreview src={imageUrl ?? ''} alt="Voucher receipt" width={224} height={300} />
+            <span style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}>
+              Hover or tap to enlarge and compare.
+            </span>
+          </aside>
+        ) : null}
+      </div>
+
+      {isDirty ? (
+        <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}>
+          Unsaved changes — Save draft or Confirm &amp; Save.
+        </p>
+      ) : null}
+
+      <ActionBar sticky>
         <Button
           variant="secondary"
           disabled={!online || submitting}
           loading={submitting}
+          style={{ flex: 1 }}
           onClick={handleSubmit((values) => onSubmit(toPayload(values), 'draft'))}
         >
           Save draft
@@ -231,11 +296,12 @@ export function VoucherForm(props: VoucherFormProps): JSX.Element {
           variant="primary"
           disabled={!online || submitting}
           loading={submitting}
+          style={{ flex: 1 }}
           onClick={handleSubmit((values) => onSubmit(toPayload(values), 'confirm'))}
         >
           Confirm &amp; Save
         </Button>
-      </div>
+      </ActionBar>
     </form>
   );
 }

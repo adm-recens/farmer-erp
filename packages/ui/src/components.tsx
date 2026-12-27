@@ -14,7 +14,7 @@ import type {
   InputHTMLAttributes,
   ReactNode,
 } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import type { NavItem } from './types.js';
 
 const overlayStyle: CSSProperties = {
@@ -62,7 +62,7 @@ const buttonVariantStyles: Record<'primary' | 'secondary' | 'danger', CSSPropert
   secondary: {
     background: 'var(--color-surface)',
     color: 'var(--color-text)',
-    borderColor: 'var(--color-border)',
+    border: '1px solid var(--color-border)',
   },
   danger: {
     background: 'var(--color-danger)',
@@ -81,15 +81,73 @@ export function AppBar({ title, action }: { title: string; action?: ReactNode })
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 'var(--space-3)',
-        padding: 'var(--space-3) var(--space-4)',
+        padding: 0,
         background: 'var(--color-surface)',
         color: 'var(--color-text)',
         borderBottom: '1px solid var(--color-border)',
       }}
     >
-      <h1 style={{ margin: 0, fontSize: '1.125rem', lineHeight: 1.3 }}>{title}</h1>
-      {action ? <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>{action}</div> : null}
+      <div
+        style={{
+          width: '100%',
+          maxWidth: 760,
+          margin: '0 auto',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 'var(--space-3)',
+          padding: 'calc(var(--space-3) + env(safe-area-inset-top)) var(--space-4) var(--space-3)',
+          boxSizing: 'border-box',
+        }}
+      >
+        <h1 style={{ margin: 0, fontSize: '1.125rem', lineHeight: 1.3 }}>{title}</h1>
+        {action ? <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>{action}</div> : null}
+      </div>
     </header>
+  );
+}
+
+function NavIcon({ name }: { name: string }) {
+  const common = {
+    width: 22,
+    height: 22,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+  };
+  if (name === 'home') {
+    return (
+      <svg {...common}>
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V21h14V9.5" />
+        <path d="M9 21v-7h6v7" />
+      </svg>
+    );
+  }
+  if (name === 'receipt') {
+    return (
+      <svg {...common}>
+        <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" />
+        <path d="M9 7h6M9 11h6M9 15h4" />
+      </svg>
+    );
+  }
+  if (name === 'settings') {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21h-2v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3v-2h.05A1.7 1.7 0 0 0 4.6 11a1.7 1.7 0 0 0-.34-1.87l-.06-.06 1.42-1.42.06.06A1.7 1.7 0 0 0 7.55 8a1.7 1.7 0 0 0 1-1.55V6h2v.45A1.7 1.7 0 0 0 11.55 8a1.7 1.7 0 0 0 1.87-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 16.5 11a1.7 1.7 0 0 0 1.55 1H18v2h-.05a1.7 1.7 0 0 0-1.55 1Z" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <circle cx="12" cy="12" r="9" />
+    </svg>
   );
 }
 
@@ -100,12 +158,20 @@ export function BottomNav({ items }: { items: NavItem[] }) {
     <nav
       className="safe-bottom"
       style={{
+        position: 'fixed',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        bottom: 0,
+        width: '100%',
+        maxWidth: '720px',
+        zIndex: 30,
         display: 'flex',
         alignItems: 'stretch',
         justifyContent: 'space-around',
         gap: 'var(--space-1)',
         borderTop: '1px solid var(--color-border)',
         background: 'var(--color-surface)',
+        boxShadow: '0 -1px 0 rgba(0, 0, 0, 0.03)',
       }}
     >
       {sorted.map((item) => (
@@ -119,18 +185,16 @@ export function BottomNav({ items }: { items: NavItem[] }) {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 'var(--space-1)',
-            minHeight: '48px',
-            padding: 'var(--space-2)',
+            gap: 2,
+            minHeight: '56px',
+            padding: '6px var(--space-1)',
             textDecoration: 'none',
-            fontSize: '0.75rem',
+            fontSize: '0.6875rem',
             fontWeight: 600,
             color: isActive ? 'var(--color-primary)' : 'var(--color-muted)',
           })}
         >
-          <span aria-hidden="true" style={{ fontSize: '1.125rem', lineHeight: 1 }}>
-            {item.icon}
-          </span>
+          <NavIcon name={item.icon} />
           <span>{item.label}</span>
         </NavLink>
       ))}
@@ -148,12 +212,13 @@ export function Button({
   variant?: 'primary' | 'secondary' | 'danger';
   loading?: boolean;
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { style, ...buttonProps } = rest;
+  const { style, className, ...buttonProps } = rest;
 
   return (
     <button
       type="button"
       {...buttonProps}
+      className={['farmer-btn', className].filter(Boolean).join(' ')}
       disabled={disabled || loading}
       aria-busy={loading}
       style={{
@@ -187,10 +252,10 @@ export function Field({
   htmlFor?: string;
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', minWidth: 0 }}>
       <label
         htmlFor={htmlFor}
-        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', fontWeight: 600 }}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', fontWeight: 600, minWidth: 0 }}
       >
         <span>{label}</span>
         {children}
@@ -221,6 +286,8 @@ export const NumericInput = forwardRef<
       value={value}
       onChange={(e) => onChange(e.target.value)}
       style={{
+        width: '100%',
+        boxSizing: 'border-box',
         minHeight: '44px',
         padding: 'var(--space-2) var(--space-3)',
         border: '1px solid var(--color-border)',
@@ -303,6 +370,46 @@ export function Banner({ tone, children }: { tone: 'warning' | 'error' | 'info';
       }}
     >
       {children}
+    </div>
+  );
+}
+
+export function Progress({
+  value,
+  max,
+  label = 'Progress',
+}: {
+  value: number;
+  max: number;
+  label?: string;
+}) {
+  const safeMax = Math.max(0, max);
+  const clamped = Math.min(Math.max(value, 0), safeMax);
+  const percent = safeMax > 0 ? (clamped / safeMax) * 100 : 0;
+
+  return (
+    <div
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={safeMax}
+      aria-valuenow={clamped}
+      aria-label={label}
+      style={{
+        width: '100%',
+        height: '8px',
+        borderRadius: '999px',
+        background: 'var(--color-border)',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        className="progress-fill"
+        style={{
+          width: `${percent}%`,
+          height: '100%',
+          background: 'var(--color-primary)',
+        }}
+      />
     </div>
   );
 }
@@ -392,7 +499,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           position: 'fixed',
           left: 'var(--space-4)',
           right: 'var(--space-4)',
-          bottom: 'calc(var(--space-4) + env(safe-area-inset-bottom))',
+          bottom: 'calc(84px + var(--space-2) + env(safe-area-inset-bottom))',
           zIndex: 1000,
           display: 'flex',
           flexDirection: 'column',
@@ -470,14 +577,86 @@ export function ConfirmDialog({
   );
 }
 
-export function ImagePreview({ src, alt }: { src: string; alt: string }) {
+export function ImagePreview({
+  src,
+  alt,
+  width = 88,
+  height = 112,
+}: {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+}) {
   const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [canHover] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(hover: hover)').matches
+      : true,
+  );
+
+  if (failed) {
+    return (
+      <div
+        role="img"
+        aria-label={`${alt} unavailable`}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: width,
+          height: height,
+          padding: 'var(--space-1)',
+          boxSizing: 'border-box',
+          border: '1px dashed var(--color-border)',
+          borderRadius: 'var(--radius)',
+          background: 'var(--color-bg)',
+          color: 'var(--color-muted)',
+          fontSize: '0.75rem',
+          textAlign: 'center',
+        }}
+      >
+        Image unavailable
+      </div>
+    );
+  }
+
+  function showHover(): void {
+    if (!canHover || open) return;
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = Math.min(360, window.innerWidth - 32);
+    const left =
+      rect.right + 12 + width <= window.innerWidth
+        ? rect.right + 12
+        : Math.max(16, rect.left - width - 12);
+    const top = Math.max(16, Math.min(rect.top, window.innerHeight - 420));
+    setPosition({ top, left, width });
+    setHover(true);
+  }
+
+  function hideHover(): void {
+    setHover(false);
+  }
 
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
-        onClick={() => setOpen(true)}
+        title="Hover or tap to enlarge"
+        onClick={() => {
+          setHover(false);
+          setOpen(true);
+        }}
+        onMouseEnter={showHover}
+        onMouseLeave={hideHover}
+        onFocus={showHover}
+        onBlur={hideHover}
         aria-label={`Open image: ${alt}`}
         style={{
           padding: 0,
@@ -491,9 +670,53 @@ export function ImagePreview({ src, alt }: { src: string; alt: string }) {
         <img
           src={src}
           alt={alt}
-          style={{ display: 'block', width: '72px', height: '72px', objectFit: 'cover' }}
+          onError={() => setFailed(true)}
+          style={{ display: 'block', width: width, height: height, objectFit: 'cover' }}
         />
       </button>
+
+      {hover && position && !open ? (
+        <div
+          data-testid="image-hover-preview"
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            top: position.top,
+            left: position.left,
+            width: position.width,
+            zIndex: 2000,
+            padding: 'var(--space-2)',
+            borderRadius: 'var(--radius)',
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-surface)',
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.2)',
+            pointerEvents: 'none',
+          }}
+        >
+          <img
+            src={src}
+            alt=""
+            style={{
+              display: 'block',
+              width: '100%',
+              maxHeight: '70vh',
+              objectFit: 'contain',
+              borderRadius: 'calc(var(--radius) - 4px)',
+            }}
+          />
+          <span
+            style={{
+              display: 'block',
+              marginTop: 'var(--space-1)',
+              fontSize: '0.75rem',
+              color: 'var(--color-muted)',
+            }}
+          >
+            Original receipt
+          </span>
+        </div>
+      ) : null}
+
       {open ? (
         <div
           onClick={() => setOpen(false)}
@@ -513,6 +736,10 @@ export function ImagePreview({ src, alt }: { src: string; alt: string }) {
             <img
               src={src}
               alt={alt}
+              onError={() => {
+                setOpen(false);
+                setFailed(true);
+              }}
               style={{
                 display: 'block',
                 maxWidth: '100%',
@@ -544,5 +771,312 @@ export function ImagePreview({ src, alt }: { src: string; alt: string }) {
         </div>
       ) : null}
     </>
+  );
+}
+
+export function PageHeader({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div
+      data-page-header
+      style={{
+        display: 'flex',
+        alignItems: 'flex-start',
+        justifyContent: 'space-between',
+        gap: 'var(--space-3)',
+      }}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+        <span
+          style={{
+            fontSize: 'var(--font-size-xl)',
+            fontWeight: 'var(--font-weight-bold)',
+            lineHeight: 'var(--line-height-tight)',
+            letterSpacing: '-0.01em',
+          }}
+        >
+          {title}
+        </span>
+        {subtitle ? (
+          <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-muted)' }}>
+            {subtitle}
+          </span>
+        ) : null}
+      </div>
+      {action ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>{action}</div>
+      ) : null}
+    </div>
+  );
+}
+
+export function Section({
+  title,
+  action,
+  ariaLabel,
+  testId,
+  flat = false,
+  children,
+}: {
+  title?: string;
+  action?: ReactNode;
+  ariaLabel?: string;
+  testId?: string;
+  flat?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={ariaLabel ?? title}
+      data-testid={testId}
+      data-flat={flat ? 'true' : undefined}
+      style={
+        flat
+          ? {
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-3)',
+              paddingTop: 'var(--space-3)',
+              borderTop: '1px solid var(--color-border)',
+            }
+          : {
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-3)',
+              padding: 'var(--space-4)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 'var(--radius-lg)',
+              background: 'var(--color-surface)',
+              boxShadow: 'var(--shadow-sm)',
+            }
+      }
+    >
+      {title || action ? (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 'var(--space-2)',
+          }}
+        >
+          {title ? (
+            <h2 style={{ margin: 0, fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-semibold)' }}>
+              {title}
+            </h2>
+          ) : null}
+          {action ? <div style={{ display: 'flex', gap: 'var(--space-2)' }}>{action}</div> : null}
+        </div>
+      ) : null}
+      {children}
+    </section>
+  );
+}
+
+export function SegmentedControl({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+  disabled = false,
+}: {
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+  ariaLabel: string;
+  disabled?: boolean;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      style={{
+        display: 'inline-flex',
+        gap: 2,
+        padding: 2,
+        borderRadius: 'var(--radius-pill)',
+        border: '1px solid var(--color-border)',
+        background: 'var(--color-surface-subtle)',
+      }}
+    >
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            disabled={disabled}
+            onClick={() => onChange(option.value)}
+            style={{
+              minHeight: '44px',
+              padding: '0 var(--space-3)',
+              borderRadius: 'var(--radius-pill)',
+              border: '1px solid transparent',
+              background: active ? 'var(--color-primary)' : 'transparent',
+              color: active ? 'var(--color-primary-contrast)' : 'var(--color-muted)',
+              fontSize: 'var(--font-size-sm)',
+              fontWeight: 'var(--font-weight-semibold)',
+              cursor: disabled ? 'not-allowed' : 'pointer',
+              opacity: disabled ? 0.6 : 1,
+              fontFamily: 'inherit',
+            }}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function StatusChip({ status, label }: { status: string; label?: string }) {
+  const confirmed = status === 'confirmed';
+  return (
+    <span
+      data-status={status}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        padding: '2px 10px',
+        borderRadius: 'var(--radius-pill)',
+        fontSize: 'var(--font-size-xs)',
+        fontWeight: 'var(--font-weight-semibold)',
+        letterSpacing: '0.02em',
+        textTransform: 'capitalize',
+        background: confirmed ? 'var(--color-chip-bg)' : 'var(--color-surface-subtle)',
+        color: confirmed ? 'var(--color-chip-text)' : 'var(--color-muted)',
+        border: confirmed ? '1px solid transparent' : '1px solid var(--color-border)',
+      }}
+    >
+      {label ?? status}
+    </span>
+  );
+}
+
+export function Money({
+  value,
+  strong = false,
+  className,
+}: {
+  value: string;
+  strong?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={['tnum', className].filter(Boolean).join(' ')}
+      style={{ fontWeight: strong ? 'var(--font-weight-bold)' : 'var(--font-weight-medium)' }}
+    >
+      {value}
+    </span>
+  );
+}
+
+export function StatRow({
+  label,
+  value,
+  highlight = false,
+  testId,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+  testId?: string;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      style={{
+        display: 'flex',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+        gap: 'var(--space-2)',
+        fontSize: 'var(--font-size-md)',
+      }}
+    >
+      <span style={{ color: 'var(--color-muted)' }}>{label}</span>
+      <span
+        className="tnum"
+        style={{
+          fontWeight: 'var(--font-weight-semibold)',
+          textAlign: 'right',
+          overflowWrap: 'anywhere',
+          color: highlight ? 'var(--color-danger)' : 'var(--color-text)',
+        }}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+export function ListRow({
+  children,
+  to,
+  onClick,
+  ariaLabel,
+}: {
+  children: ReactNode;
+  to?: string;
+  onClick?: () => void;
+  ariaLabel?: string;
+}) {
+  const style: CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'var(--space-1)',
+    padding: 'var(--space-3) var(--space-4)',
+    border: '1px solid var(--color-border)',
+    borderRadius: 'var(--radius)',
+    background: 'var(--color-surface)',
+    color: 'inherit',
+    textDecoration: 'none',
+    boxShadow: 'var(--shadow-sm)',
+  };
+  if (to) {
+    return (
+      <Link to={to} aria-label={ariaLabel} style={style}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <div onClick={onClick} aria-label={ariaLabel} style={style}>
+      {children}
+    </div>
+  );
+}
+
+export function ActionBar({
+  children,
+  sticky = false,
+}: {
+  children: ReactNode;
+  sticky?: boolean;
+}) {
+  return (
+    <div
+      style={{
+        position: sticky ? 'sticky' : 'static',
+        bottom: sticky ? 'calc(84px + env(safe-area-inset-bottom))' : undefined,
+        zIndex: sticky ? 20 : undefined,
+        display: 'flex',
+        gap: 'var(--space-2)',
+        padding: 'var(--space-2)',
+        borderTop: sticky ? '1px solid var(--color-border)' : undefined,
+        background: sticky ? 'var(--color-surface)' : undefined,
+        boxShadow: sticky ? '0 -6px 16px rgba(16, 24, 20, 0.08)' : undefined,
+      }}
+    >
+      {children}
+    </div>
   );
 }

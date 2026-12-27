@@ -60,17 +60,11 @@ export async function findActiveVoucherByImage(client: DbClient, imageId: string
     `SELECT id FROM mod_vouchers.vouchers WHERE image_id = $1 AND deleted_at IS NULL LIMIT 1`, [imageId]);
   return r.rows[0];
 }
-export async function findDuplicateVoucher(client: DbClient, agentId: string, voucherNo: string, voucherDate: string, excludeId?: string): Promise<{ id: string } | undefined> {
+export async function findDuplicateVoucher(client: DbClient, supplierId: string, voucherNo: string, voucherDate: string, excludeId?: string): Promise<{ id: string } | undefined> {
   const r = await client.query<{ id: string }>(
-    `SELECT id FROM mod_vouchers.vouchers WHERE agent_id = $1 AND voucher_no = $2 AND voucher_date = $3 AND deleted_at IS NULL AND ($4::uuid IS NULL OR id <> $4) LIMIT 1`,
-    [agentId, voucherNo, voucherDate, excludeId ?? null]);
+    `SELECT id FROM mod_vouchers.vouchers WHERE supplier_id = $1 AND voucher_no = $2 AND voucher_date = $3 AND deleted_at IS NULL AND ($4::uuid IS NULL OR id <> $4) LIMIT 1`,
+    [supplierId, voucherNo, voucherDate, excludeId ?? null]);
   return r.rows[0];
-}
-export async function findPossibleDuplicates(client: DbClient, agentId: string, voucherNo: string, voucherDate: string, excludeId?: string): Promise<string[]> {
-  const r = await client.query<{ id: string }>(
-    `SELECT id FROM mod_vouchers.vouchers WHERE agent_id = $1 AND voucher_no = $2 AND voucher_date <> $3 AND deleted_at IS NULL AND ($4::uuid IS NULL OR id <> $4)`,
-    [agentId, voucherNo, voucherDate, excludeId ?? null]);
-  return r.rows.map((x) => x.id);
 }
 export async function insertVoucher(client: DbClient, row: {
   voucherNo: string; voucherDate: string; agentId: string; supplierId: string; status: 'draft' | 'confirmed'; source: 'ai' | 'manual';

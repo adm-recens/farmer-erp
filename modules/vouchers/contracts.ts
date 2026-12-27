@@ -53,7 +53,7 @@ export type VoucherUpdateInput = z.infer<typeof voucherUpdateInputSchema>;
 
 export type WarningCode =
   | 'ITEM_AMOUNT_ADJUSTED' | 'GROSS_TOTAL_MISMATCH' | 'TOTAL_QTY_MISMATCH' | 'GRAND_TOTAL_MISMATCH'
-  | 'POSSIBLE_DUPLICATE_VOUCHER' | 'DATE_AMBIGUOUS' | 'UNCERTAIN_FIELD' | 'UNLABELED_DEDUCTION';
+  | 'DATE_AMBIGUOUS' | 'UNCERTAIN_FIELD';
 export interface VoucherWarning { code: WarningCode; message: string; field?: string; }
 export interface VoucherTotals { totalQty: string; grossTotal: string; deductionsTotal: string; computedGrandTotal: string; roundingDelta: string; }
 export interface VoucherImageDto { id: string; mime: string; sizeBytes: number; width: number | null; height: number | null; sha256: string; url: string; }

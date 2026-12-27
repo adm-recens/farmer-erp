@@ -8,6 +8,15 @@ for **continuous development on a Fedora laptop**, plus test and production depl
 laptop hosts a rootless‑Podman dev/test lab (devbox agent, Postgres, local registry,
 testbox); **production is the HP ProDesk server running Docker + Compose** (no Proxmox).
 
+**Version:** `1.0.2.7` (see `VERSION` / `CHANGELOG.md`). Product versions use
+`MAJOR.MINOR.PATCH.BUILD`; v1.0.1.0 added unified single/bulk receipt scanning and v1.0.2.0 adds
+draft Approve/Reject actions in the vouchers list; v1.0.2.1 fixes testbox upload persistence and
+missing-image handling. v1.0.2.7 fixes review-field overlap and adds a reviewer workspace with the
+receipt always visible, plus flat Dashboard/Settings/Capture layouts; v1.0.2.6 makes duplicates
+supplier-scoped, drops the cross-date duplicate warning, and introduces the flat voucher ledger;
+v1.0.2.5 refreshes the voucher UI and treats unlabeled deduction rows as normal (shown as
+"Unlabeled"); v1.0.2.4 fixes mobile summary overflow; v1.0.2.3 polishes the app-wide UI; v1.0.2.2 emphasizes supplier during review and adds a hover/tap original-receipt preview.
+
 ---
 
 ## 1. What is in the app
@@ -18,7 +27,8 @@ testbox); **production is the HP ProDesk server running Docker + Compose** (no P
   (Gemini/fake/disabled), scan/create/list/summary/get/update/confirm/delete, images,
   agents/suppliers lookups.
 - **Frontend** (`apps/web`, `@farmer/ui`): mobile‑first React PWA — auth gate, dashboard,
-  capture (scan/manual), review/edit with live totals/warnings, voucher list/detail/settings.
+  capture (scan one or up to 25 receipts, or manual), review/edit with live totals/warnings,
+  voucher list/detail/settings.
 - **Fixtures**: 7 real receipt JPEGs + expected normalized JSON as contract tests.
 
 Repository layout:

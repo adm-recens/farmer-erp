@@ -265,3 +265,79 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Context: Full UUIDs dominated the mobile table.
 - Decision: Drop the Voucher ID column; search still covers voucher number, supplier name, and voucher date.
 - Impact: Cleaner mobile table; no API change.
+
+## D-049 — v1.0.1.0 iteration and product versioning model (2026-12-26, accepted)
+- Context: v1.0.0.0 (Plans 1–5) is released to testbox. The next feature iteration is the unified single/bulk receipt scan. The user requested four-part product versioning per iteration.
+- Decision: Use `MAJOR.MINOR.PATCH.BUILD` product versions. v1.0.0.0 = initial release; **this iteration = v1.0.1.0**. Represent it in root `VERSION`, `CHANGELOG.md`, README, and execution docs. Task commits continue to end with `[P6-Txx]` per AGENTS.md; no merge/tag/push until the human-approved final gate.
+- Impact: One documented version marker per iteration; no npm semver conflict (four-part version is not stored in package.json).
+
+## D-050 — Unified single/bulk scan, client-driven concurrency (2026-12-26, accepted)
+- Context: Receipts arrive as multiple WhatsApp images; scanning one at a time is high-friction. A server-side batch/worker was considered and rejected to avoid new tables, a durable queue, and restart semantics for a single-owner LAN app.
+- Decision: The existing Scan entry accepts 1–25 receipts. The browser reuses `POST /api/v1/vouchers/scan` with `BULK_CONCURRENCY=2` (server `Semaphore`/`AI_CONCURRENCY` unchanged), creating one draft per success. `BULK_MAX_ITEMS=25` is a client constant to raise later (with `SCAN_RATE_LIMIT_PER_MIN`). Adaptive UX: 1 receipt success auto-opens edit (preserves v1.0.0.0); 2+ stays on `/capture` with per-item progress and a results summary. Explicit Extract CTA, drafts-only, offline pause+manual Resume, per-item stable idempotency key, inline manual fallback, first-25-on-overflow, page copy “Scan receipts”.
+- Out of scope (backlog): WhatsApp share-target (needs HTTPS/PWA), zip ingestion, server-persisted batch jobs, cancellation, auto-confirm, dedicated batch history.
+- Impact: No API/schema change; one new UI component and pure queue utilities; existing single-scan E2E preserved.
+
+## D-051 — Scan hardening: configurable rate limit + duplicate-image race (2026-12-26, accepted)
+- Context: Bulk scanning issues several rapid scan calls (FR-10 expects a scan rate limit), and concurrent identical images can race the `images.sha256` unique index and surface a 500.
+- Decision: Add `SCAN_RATE_LIMIT_PER_MIN` (default **120**, env-only) applied to `POST /api/v1/vouchers/scan` with a `RATE_LIMITED` envelope. On `23505` in `storeImage`, re-query by sha, adopt the existing image, and return `DUPLICATE_IMAGE` with `existingVoucherId` only when it is already linked. Include `existingVoucherId` in the scan-path duplicate details.
+- Impact: Bulk stays under the limiter; concurrent duplicates are deterministic 200/409, never 500; no migration.
+
+## D-052 — P6-T03 erratum: drop `useBlocker` in-app guard (2026-12-26, accepted)
+- Context: Plan 6 Task 3 required `useBlocker` to confirm leaving `/capture` while a batch is running. React Router 6.30 data-router navigation builds a `Request` with a jsdom `AbortSignal`; under vitest/jsdom (undici) this throws `RequestInit: Expected signal to be an instance of AbortSignal`, breaking the component tests. Using `useBlocker` also forces the whole test harness onto `createMemoryRouter`.
+- Decision: Erratum (non-normative): keep `beforeunload` protection, the persistent “Keep this screen open” note, and disabled mode switching while processing; do not use `useBlocker`. Bottom-nav SPA navigation is not blocked. Addressed as P6-F7 in backlog.
+- Impact: no API/draft behavior change; tests stay on `MemoryRouter`; users leaving mid-batch stop unstarted receipts, while already-created drafts persist in Drafts.
+
+## D-053 — v1.0.2.0 draft list approve/reject actions (2026-12-26, accepted)
+- Context: Confirming drafts required opening Edit then “Confirm & Save”, which is slow for reviewing scanned drafts. The list already links to detail/edit and the backend already exposes idempotent confirm and soft delete.
+- Decision: Iteration **v1.0.2.0**. Draft cards in the Vouchers list gain one-tap **Approve** (`POST /vouchers/:id/confirm`), confirm-guarded **Reject** (`DELETE /vouchers/:id`), and a **Review** edit link. Actions render only for drafts, sit outside the card’s detail link, and invalidate list/summary/draft-count caches with a toast. No API/DB/schema change.
+- Out of scope: bulk approve/reject, reopening confirmed vouchers, inline editing, confirm-rule changes.
+- Impact: Faster draft review; destructive reject remains explicit; existing auth/audit/soft-delete behavior unchanged.
+
+## D-054 — v1.0.2.1 testbox upload persistence + missing-image handling (2026-12-26, accepted)
+- Context: Redeploying the testbox recreated the container without an uploads volume, so `/data/uploads` was empty while `mod_vouchers.images` rows persisted. Old receipts returned 500 `ENOENT` and the UI showed broken images. Bulk upload itself reproduced correctly (3 receipts → 3 drafts); the visible breakage was missing image files.
+- Decision: Patch iteration **v1.0.2.1**. Mount the named `testbox-uploads` volume at `/data/uploads` in `testbox/compose.yaml` (and manual runs). `getImageContent` maps a missing file to `404 NOT_FOUND`; `ImagePreview` renders an “Image unavailable” placeholder on load error. Legacy missing files are not fabricated.
+- Impact: New testbox uploads survive redeploys/restarts; old broken images degrade cleanly; no API/database change beyond the 404 status. The app-shell service worker also moves to network-first navigation with cache `farmer-shell-v2` so phones do not keep a stale bundle after a redeploy.
+
+## D-055 — v1.0.2.2 review supplier emphasis + receipt hover preview (2026-12-26, accepted)
+- Context: During review, the supplier is the primary accounting party but the form listed agent details first/equally. Users also need to compare extracted values against the original receipt without leaving the page.
+- Decision: UI-only iteration **v1.0.2.2**. Supplier is rendered first and emphasized in the review form, voucher cards, and detail header; agent details are secondary/muted but editable. `ImagePreview` shows a larger hover preview on `(hover: hover)` devices and keeps click/tap full-screen; the review form adds a “Hover or tap to enlarge” hint callout.
+- Impact: Faster supplier verification; original receipt available while reviewing; no API/DB/schema or security change.
+
+## D-056 — v1.0.2.3 app-wide UI/UX polish (2026-12-26, accepted)
+- Context: Visual review of all screens found text-as-icons in the bottom nav, a non-anchored nav, “Farmer App” AppBar titles, duplicate page titles, awkward form rows, inconsistent settings inputs, unstyled draft/empty links, and a table-only mobile dashboard.
+- Decision: UI-only iteration **v1.0.2.3**. Fixed/centered bottom nav with SVG icons; route-derived AppBar titles; duplicate H1s removed; footer pinned above the nav; toasts clear the nav; dashboard responsive cards + 2×2 ranges + styled links; capture compact queue + fixed extract bar; review card sections + sticky actions; settings/auth full-width inputs; detail receipt card + outlined delete; global focus/press/link styles.
+- Impact: Cohesive mobile-first UI; no API/DB/security change.
+
+## D-057 — v1.0.2.4 mobile summary overflow fix (2026-12-26, accepted)
+- Context: On narrow phones, dashboard summary KPI values could exceed their cards when amounts were long.
+- Decision: Patch **v1.0.2.4**. The KPI grid is 2 columns on mobile, KPI values scale (`clamp`) and wrap (`overflow-wrap:anywhere`), and detail total rows wrap long amounts. No API/DB change.
+- Impact: Summary values remain inside their cards at 360–430px widths.
+
+## D-058 — v1.0.2.5 unlabeled deductions are normal + voucher UX refresh (2026-12-26, accepted)
+- Context: Receipts deliberately contain an unlabeled deduction row (spec §1.3, §250, §313); the extractor stores it as `label: ""` and the UI already renders `Unlabeled` on detail. Despite this, `calculateVoucher` emitted an `UNLABELED_DEDUCTION` warning for every such voucher and the review form re-added its own copy, so detail pages printed "Deduction has no label" as if it were an anomaly. Separately, voucher pages (list/detail/review) look dated/clumsy: nested bordered cards, no type hierarchy, duplicated badges, full-size status buttons.
+- Decision (normative, UI+contract): iteration **v1.0.2.5**.
+  - Unlabeled deduction rows are treated as normal receipt data: remove `UNLABELED_DEDUCTION` from `WarningCode` and stop emitting it from `calculateVoucher`; remove the review-form copy; render empty labels as `Unlabeled` everywhere. No other warning changes.
+  - Scope is the voucher screens only: list, detail, review/edit, warnings banner, plus shared `@farmer/ui` primitives/tokens. Dashboard/Capture/Settings untouched this iteration.
+  - Visual direction: refine the existing farmer-green tokens (type scale, weights, elevation, subtle surfaces, chip tones) to a clean, minimal, high-whitespace layout; no palette replacement.
+- Addendum: `docs/superpowers/specs/2026-12-26-unlabeled-deductions-ui-addendum.md`; requirements resolution R-07.
+- Impact: API `VoucherDetailDto.warnings` no longer includes `UNLABELED_DEDUCTION`; domain/scan/api tests updated; unlabeled rows remain stored/edited normally. UI-only redesign otherwise; no schema/security change. Version docs → 1.0.2.5.
+
+## D-059 — v1.0.2.6 remove cross-date duplicate warning, supplier-scoped uniqueness, ledger UI (2026-12-26, accepted)
+- Context: On existing vouchers users still saw `UNLABELED_DEDUCTION` because the testbox runs v1.0.2.4 (warnings are computed per read, so deploying v1.0.2.5 clears it). They also saw `POSSIBLE_DUPLICATE_VOUCHER` ("Voucher number found on N other date(s)"): agents legitimately reuse voucher numbers across auction days, so correlating numbers across dates is noise. The vouchers-list/detail/Items/Deductions/Totals still use stacked bordered cards that consume mobile space.
+- Decision (normative): iteration **v1.0.2.6**.
+  - Remove `POSSIBLE_DUPLICATE_VOUCHER` from the warning vocabulary and delete `findPossibleDuplicates`/`dupWarnings`; no cross-date correlation.
+  - Duplicate identity is **supplier + voucher_no + voucher_date**, not agent-based. Same supplier/number/date on an active voucher stays `409 DUPLICATE_VOUCHER`; the same number may be issued to different suppliers on the same date (e.g. ~100 vouchers for ~100 suppliers on one auction day).
+  - Detail and review/edit present Items, Deductions, Totals as a flat ledger (hairline sections, no boxes); totals become a compact grid.
+- Migration: `modules/vouchers/migrations/m_vouchers_0002_supplier_unique.sql` replaces `vouchers_active_unique_uidx` with `(supplier_id, voucher_no, voucher_date)` where not deleted.
+- Addendum: `docs/superpowers/specs/2026-12-26-supplier-uniqueness-ledger-addendum.md`.
+- Impact: `WarningCode` no longer includes `POSSIBLE_DUPLICATE_VOUCHER`; `DUPLICATE_VOUCHER` matching changes; one forward-only migration (may fail boot if existing supplier/number/date collisions exist). UI-only layout otherwise.
+
+## D-060 — v1.0.2.7 reviewer workspace + cross-screen design audit (2026-12-26, accepted)
+- Context: On Edit voucher, grid fields overflow their columns (inputs lack `min-width:0`, so long agent/address values overlap neighbours); the original receipt is only an 88×112 thumbnail; the sticky Save/Confirm bar competes with the fixed nav; Items/Deductions are tall per-row blocks. A visual audit of Dashboard, Settings and Capture also shows box-heavy layouts (2×2 range buttons, KPI cards, carded settings/capture).
+- Decision: iteration **v1.0.2.7**.
+  - Fix the layout system: `Field` gets `min-width:0`; grids use `minmax(0,1fr)` so values never overflow.
+  - Edit/Review becomes a reviewer workspace: on wide screens the original receipt is a persistent side panel; on phones it is a prominent, larger top card (tap to zoom), never hidden. Header fields group supplier/voucher/agent cleanly; items and deductions are compact; sticky actions sit above the nav with elevation.
+  - Consistency pass: Dashboard uses a segmented range control + flat summary grid + flat draft notice + list-style mobile rows; Settings and Capture use flat sections and tokens; remove decorative boxes that consume mobile space.
+  - No API/DB/schema/security change.
+- Addendum: `docs/superpowers/specs/2026-12-26-reviewer-workspace-addendum.md`.
+- Impact: UI-only; version docs → 1.0.2.7.

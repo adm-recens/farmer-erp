@@ -19,7 +19,7 @@ describe('voucher scan', () => {
         status: 'draft', source: 'ai', totalQty: '8.00', grossTotal: '14580.00', deductionsTotal: '1956.60',
         grandTotal: '12624.00', computedGrandTotal: '12623.40', roundingDelta: '0.60',
       });
-      expect(data.warnings.map((w: { code: string }) => w.code)).toContain('UNLABELED_DEDUCTION');
+      expect(data.warnings.map((w: { code: string }) => w.code)).not.toContain('UNLABELED_DEDUCTION');
       expect(typeof data.image.id).toBe('string');
 
       const runs = await t.db.query<RunRow>('SELECT status, voucher_id, image_id, error_code FROM mod_vouchers.extraction_runs');
