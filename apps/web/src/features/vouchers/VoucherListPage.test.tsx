@@ -39,6 +39,7 @@ function listBody() {
         grandTotal: '12624.00',
         imageId: null,
         createdAt: '2024-04-26T00:00:00Z',
+        extractionConfidence: 0.91,
       },
     ],
     meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
@@ -109,6 +110,7 @@ describe('VoucherListPage', () => {
 
     expect(await screen.findByText('214')).toBeInTheDocument();
     expect(await screen.findByText(/12,624\.00/)).toBeInTheDocument();
+    expect(screen.getByText('91% AI')).toBeInTheDocument();
     expect(screen.getByTestId('voucher-supplier')).toHaveTextContent('TK');
     expect(screen.getByTestId('voucher-agent')).toHaveTextContent('Agent: A');
 

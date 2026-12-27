@@ -5,6 +5,7 @@ import { Banner, Button, Skeleton } from '@farmer/ui';
 import { userMessage } from '../../api/errors.js';
 import type { VoucherUpdateInput } from '../../api/types.js';
 import { useOnline } from '../../hooks/useOnline.js';
+import { ConfidencePanel } from './ConfidencePanel.js';
 import { VoucherForm } from './VoucherForm.js';
 import { confirmVoucher, getSettings, getVoucher, updateVoucher } from './api.js';
 
@@ -59,6 +60,7 @@ export function VoucherEditPage(): JSX.Element {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <ConfidencePanel confidence={data.confidence ?? null} source={data.source} />
       <VoucherForm
         initial={data}
         online={online}

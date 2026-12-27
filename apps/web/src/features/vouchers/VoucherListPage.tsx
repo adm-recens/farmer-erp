@@ -20,6 +20,7 @@ import { userMessage } from '../../api/errors.js';
 import type { VoucherListItem } from '../../api/types.js';
 import { formatDisplayDate, formatInr } from '../../lib/format.js';
 import { isSearchActive, MIN_SEARCH_LENGTH } from '../../lib/search.js';
+import { ConfidenceBadge } from './ConfidencePanel.js';
 import { confirmVoucher, deleteVoucher, getAgents, getSettings, getSuppliers, listVouchers } from './api.js';
 
 const STATUS_TABS = [
@@ -112,6 +113,7 @@ function VoucherCard({
           }}
         >
           <Money value={formatInr(voucher.grandTotal)} strong />
+          <ConfidenceBadge value={voucher.extractionConfidence} />
           <StatusChip status={voucher.status} />
         </div>
       </div>

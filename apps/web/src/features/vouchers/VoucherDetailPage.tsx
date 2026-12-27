@@ -17,6 +17,7 @@ import {
 import { ApiError } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import { formatDisplayDate, formatInr } from '../../lib/format.js';
+import { ConfidencePanel } from './ConfidencePanel.js';
 import { VoucherWarnings } from './VoucherWarnings.js';
 import { deleteVoucher, getSettings, getVoucher } from './api.js';
 
@@ -196,6 +197,8 @@ export function VoucherDetailPage(): JSX.Element {
           </Button>
         </div>
       </header>
+
+      <ConfidencePanel confidence={voucher.confidence ?? null} source={voucher.source} />
 
       <VoucherWarnings warnings={voucher.warnings} />
 
