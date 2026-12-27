@@ -10,6 +10,7 @@ export function baseUrl(): string {
 }
 
 export function fixturePath(name: string): string {
+  if (path.isAbsolute(name)) return name;
   return path.resolve(here, '../../../fixtures/receipts', name);
 }
 
@@ -24,9 +25,10 @@ export async function gotoCapture(page: Page): Promise<void> {
 }
 
 export async function selectReceipt(page: Page, filename: string): Promise<void> {
+  const display = path.basename(filename);
   await page.getByLabel('Take photo').setInputFiles(fixturePath(filename));
-  await expect(page.getByText(filename)).toBeVisible();
-  await expect(page.getByAltText(`Receipt ${filename}`)).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(display)).toBeVisible();
+  await expect(page.getByAltText(`Receipt ${display}`)).toBeVisible({ timeout: 20000 });
 }
 
 export async function selectReceipts(page: Page, filenames: string[]): Promise<void> {
