@@ -23,5 +23,5 @@ export interface VoucherCreateInput { voucherNo: string; voucherDate: string; ag
 export interface VoucherUpdateInput { voucherNo: string; voucherDate: string; agentName: string; agentAddress: string; agentPhone: string; supplierName: string; items: VoucherItemInput[]; deductions: VoucherDeductionInput[]; grandTotal: string; notes: string; }
 export interface AgentOption { id: string; name: string; address: string; phone: string; }
 export interface SupplierOption { id: string; name: string; phone: string; }
-export interface CoreSettings { timezone: string; currency: string; roundingTolerancePaise: number; searchEnabled: boolean; }
+export interface CoreSettings { timezone: string; currency: string; roundingTolerancePaise: number; searchEnabled: boolean; voucherMaxUploadItems: number; }
 export interface AuthMe { authenticated: boolean; pinRequired: boolean; }

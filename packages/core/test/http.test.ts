@@ -37,11 +37,16 @@ describe('core http', () => {
     expect(patched.body.data.roundingTolerancePaise).toBe(250);
     const initial = await request(app).get('/api/v1/settings');
     expect(initial.body.data.searchEnabled).toBe(true);
+    expect(initial.body.data.voucherMaxUploadItems).toBe(25);
     const searchOff = await request(app).patch('/api/v1/settings').send({ searchEnabled: false });
     expect(searchOff.body.data.searchEnabled).toBe(false);
     const invalidSearch = await request(app).patch('/api/v1/settings').send({ searchEnabled: 'no' });
     expect(invalidSearch.status).toBe(400);
     expect(invalidSearch.body.error.code).toBe('VALIDATION_ERROR');
+    const uploadCap = await request(app).patch('/api/v1/settings').send({ voucherMaxUploadItems: 100 });
+    expect(uploadCap.body.data.voucherMaxUploadItems).toBe(100);
+    const invalidCap = await request(app).patch('/api/v1/settings').send({ voucherMaxUploadItems: 101 });
+    expect(invalidCap.status).toBe(400);
     const missing = await request(app).get('/api/v1/nope');
     expect(missing.status).toBe(404); expect(missing.body.error.code).toBe('NOT_FOUND'); expect(missing.body.error.requestId).toBeTruthy();
     await t.db.close();
