@@ -362,3 +362,14 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - Changelog records the change under `[1.0.1.1] — 2026-12-27 (retroactive)` to reflect where it belonged; the deployed image is still built from the current branch and versioned by git SHA.
 - Impact: Global search preference default-on; no DB migration, API shape change beyond the settings boolean, or security change. Testbox deployed with the existing uploads volume.
 - Addendum: `docs/superpowers/specs/2026-12-27-search-toggle-addendum.md`.
+
+## D-063 — Server-side visual duplicate detection with perceptual hashes (2026-12-27, accepted)
+- Context: Multiple people may upload receipts from different devices. The queue fingerprint (`name:size:lastModified`) misses renamed/re-encoded copies, and exact SHA-256 misses visually identical photos with different bytes, so duplicates can consume AI extraction and create noise. The image table is also the natural place to accumulate dedupe metadata.
+- Decision: Iteration **v1.0.3.0** (Plan 13):
+  - Store a server-computed `dhash64-v1` perceptual hash and four 16-bit bands per image (new migration `m_vouchers_0003_image_phash.sql`), with band indexes for near-match candidates.
+  - `storeImage` checks exact SHA first, then visual distance against images on active vouchers: block `≤6`, return `POSSIBLE_DUPLICATE_IMAGE` for `7–10` with explicit override, allow above `10`. Thresholds are env-configurable (`IMAGE_PHASH_BLOCK_DISTANCE`, `IMAGE_PHASH_WARN_DISTANCE`).
+  - Duplicate details include the existing voucher summary and match kind/distance; UI links the voucher and offers `Scan anyway` only for the possible band.
+  - Hash failures are fail-open with a warning; a one-off idempotent `reindex-phash` job backfills legacy images.
+  - No per-user identity or duplicate-attempt analytics in this iteration; see `docs/execution/backlog.md`.
+- Impact: New native dependency (`sharp`, ~30 MB image growth), forward-only migration, new error code/details, upload/scan latency increases by hash computation (before AI), testbox backfill required.
+- Addendum: `docs/superpowers/specs/2026-12-27-upload-visual-dedupe-addendum.md`.
