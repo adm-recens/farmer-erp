@@ -2,6 +2,7 @@ import { ApiError } from './client.js';
 const MAP: Record<string, string> = {
   DUPLICATE_VOUCHER: 'This voucher already exists.',
   DUPLICATE_IMAGE: 'This photo is already attached to a voucher.',
+  POSSIBLE_DUPLICATE_IMAGE: 'This photo may already be attached to a voucher.',
   AI_DISABLED: 'AI is disabled. Enter manually.',
   AI_UNAVAILABLE: 'AI temporarily unavailable. Retry or enter manually.',
   AI_RATE_LIMITED: 'AI temporarily unavailable. Retry or enter manually.',

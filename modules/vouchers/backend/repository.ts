@@ -90,6 +90,22 @@ export async function findImageCandidatesByBands(
     [bands[0], bands[1], bands[2], bands[3], limit]);
   return r.rows;
 }
+export async function findClosestActiveImage(
+  client: DbClient,
+  phashHex: string,
+): Promise<(ImageCandidateRow & { distance: number }) | undefined> {
+  const r = await client.query<ImageCandidateRow & { distance: number }>(
+    `SELECT i.id AS "imageId", i.phash AS phash, v.id AS "voucherId",
+            v.voucher_no AS "voucherNo", v.voucher_date AS "voucherDate", s.name AS "supplierName",
+            bit_count(('x' || i.phash)::bit(64) # ('x' || $1)::bit(64))::int AS distance
+     FROM mod_vouchers.images i
+     JOIN mod_vouchers.vouchers v ON v.image_id = i.id AND v.deleted_at IS NULL
+     JOIN mod_vouchers.suppliers s ON s.id = v.supplier_id
+     WHERE i.phash IS NOT NULL
+     ORDER BY distance ASC, i.uploaded_at ASC LIMIT 1`,
+    [phashHex]);
+  return r.rows[0];
+}
 export async function listImagesMissingPhash(client: DbClient, limit = 50): Promise<{ id: string; storage_key: string }[]> {
   const r = await client.query<{ id: string; storage_key: string }>(
     `SELECT id, storage_key FROM mod_vouchers.images WHERE phash IS NULL ORDER BY uploaded_at ASC LIMIT $1`,

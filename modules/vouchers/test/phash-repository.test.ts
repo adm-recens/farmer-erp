@@ -101,6 +101,23 @@ describe('image phash schema and repository', () => {
     }
   });
 
+  it('computes the closest active image distance in SQL', async () => {
+    const t = await buildTestApp();
+    try {
+      const image = await insertImage(t, 'close', { hex: '000000000000000f', bands: [0, 0, 0, 15] });
+      const voucher = await insertVoucher(t, image.id, '77');
+      const closest = await repo.findClosestActiveImage(t.db, '0000000000000000');
+      expect(closest).toMatchObject({
+        imageId: image.id,
+        voucherId: voucher.id,
+        voucherNo: '77',
+        distance: 4,
+      });
+    } finally {
+      await t.close();
+    }
+  });
+
   it('returns voucher summary for an exact image lookup', async () => {
     const t = await buildTestApp();
     try {

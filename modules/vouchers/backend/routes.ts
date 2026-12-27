@@ -9,6 +9,9 @@ import type { VouchersService } from './service.js';
 import type { ReceiptExtractor } from './extraction/types.js';
 import { scanVoucher, Semaphore } from './extraction/scan.js';
 
+function allowPossibleDuplicate(req: express.Request): boolean {
+  return req.query.allowPossibleDuplicate === '1' || req.header('x-allow-possible-duplicate') === '1';
+}
 function idem<T>(ctx: KernelContext, req: express.Request, res: Response, scope: string, body: unknown, run: () => Promise<{ statusCode: number; body: unknown }>): Promise<T | unknown> {
   return ctx.idempotency.execute({ key: req.header('idempotency-key') ?? undefined, scope, requestHash: stableRequestHash(body), run })
     .then((r) => { res.status(r.statusCode).json(r.body); return r.body; });
@@ -20,7 +23,7 @@ export function createImagesRouter(ctx: KernelContext, service: VouchersService)
     upload.single('image')(req, res, (err: unknown) => {
       if (err) { next(new AppError('INVALID_IMAGE', err instanceof Error ? err.message : 'Upload failed')); return; }
       if (!req.file) { next(new AppError('INVALID_IMAGE', 'Missing multipart field image')); return; }
-      service.storeImage(req.file.buffer, req.file.originalname).then(({ image, created }) => {
+      service.storeImage(req.file.buffer, req.file.originalname, { allowPossibleDuplicate: allowPossibleDuplicate(req) }).then(({ image, created }) => {
         res.status(created ? 201 : 200).json({ data: { image } });
       }).catch(next);
     });
@@ -53,11 +56,12 @@ export function createVouchersRouter(ctx: KernelContext, service: VouchersServic
         const meta = requestMeta(res);
         const file = req.file;
         const fileHash = createHash('sha256').update(file.buffer).digest('hex');
+        const allow = allowPossibleDuplicate(req);
         const data = await ctx.idempotency.execute({
           key: req.header('idempotency-key') ?? undefined,
           scope: 'POST:/api/v1/vouchers/scan',
-          requestHash: stableRequestHash([file.size, file.originalname, fileHash]),
-          run: async () => ({ statusCode: 201, body: { data: await scanVoucher(ctx, service, scan.extractor!, file.buffer, file.originalname, meta.requestId, scan.sem!) } }),
+          requestHash: stableRequestHash([file.size, file.originalname, fileHash, allow]),
+          run: async () => ({ statusCode: 201, body: { data: await scanVoucher(ctx, service, scan.extractor!, file.buffer, file.originalname, meta.requestId, scan.sem!, { allowPossibleDuplicate: allow }) } }),
         });
         res.status(data.statusCode).json(data.body);
       } catch (e) { next(e); }
