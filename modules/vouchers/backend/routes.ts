@@ -4,7 +4,7 @@ import multer from 'multer';
 import { createHash } from 'node:crypto';
 import { AppError } from '@farmer/shared';
 import { requestMeta, stableRequestHash, type KernelContext } from '@farmer/core';
-import { voucherCreateInputSchema, voucherListQuerySchema, voucherSummaryQuerySchema, voucherUpdateInputSchema } from '../contracts.js';
+import { voucherBulkActionSchema, voucherCreateInputSchema, voucherListQuerySchema, voucherSummaryQuerySchema, voucherUpdateInputSchema } from '../contracts.js';
 import type { VouchersService } from './service.js';
 import type { ReceiptExtractor } from './extraction/types.js';
 import { scanVoucher, Semaphore } from './extraction/scan.js';
@@ -66,6 +66,17 @@ export function createVouchersRouter(ctx: KernelContext, service: VouchersServic
         res.status(data.statusCode).json(data.body);
       } catch (e) { next(e); }
     });
+  });
+  router.post('/bulk-actions', async (req, res, next) => {
+    try {
+      const input = voucherBulkActionSchema.parse(req.body);
+      const meta = requestMeta(res);
+      const { action, ...filters } = input;
+      await idem(ctx, req, res, 'POST:/api/v1/vouchers/bulk-actions', input, async () => ({
+        statusCode: 200,
+        body: { data: await service.bulkAction(action, filters, meta.requestId) },
+      }));
+    } catch (err) { next(err); }
   });
   router.get('/summary', (req, res, next) => {
     const q = voucherSummaryQuerySchema.parse(req.query);

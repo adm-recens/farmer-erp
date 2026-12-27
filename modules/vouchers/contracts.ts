@@ -40,6 +40,17 @@ export const voucherListQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(20),
 }).strict();
+export const voucherBulkActionSchema = z.object({
+  action: z.enum(['approve', 'reject']),
+  q: z.string().trim().max(100).optional(),
+  from: isoDateSchema.optional(), to: isoDateSchema.optional(),
+  agentId: z.string().uuid().optional(), supplierId: z.string().uuid().optional(),
+}).strict();
+export interface VoucherBulkActionFilters { q?: string; from?: string; to?: string; agentId?: string; supplierId?: string; }
+export interface VoucherBulkActionFailure { id: string; voucherNo: string; code: string; message: string; }
+export interface VoucherBulkActionResponse {
+  action: 'approve' | 'reject'; matched: number; succeeded: number; failed: VoucherBulkActionFailure[];
+}
 export const voucherSummaryQuerySchema = z.object({
   from: isoDateSchema.optional(), to: isoDateSchema.optional(),
   agentId: z.string().uuid().optional(), supplierId: z.string().uuid().optional(),
