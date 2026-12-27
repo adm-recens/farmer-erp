@@ -4,6 +4,7 @@
 - Scope: Unified free-text search on Dashboard and Vouchers; Dashboard summary alignment; 2-character minimum; date matching; no-match guidance.
 - Decision: `docs/execution/decisions.md` D-061.
 - Status: implemented and verified locally; testbox deploy recorded below.
+- Release: tagged `v1.0.2.8` on release commit `30197c0`; merged to local `main` (`64192e0`). Remote push handed to the human because the devbox has no credentials (TB-04).
 
 ## Changes
 
