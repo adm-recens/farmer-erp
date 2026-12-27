@@ -403,3 +403,14 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Follow-up (same iteration): batch results offer **Remove all issues** for failed/duplicate/possible items, leaving only processed drafts to review/approve; local queue only, no server deletion.
 - Impact: New API/service/UI; no schema change; `VERSION`/tag unchanged.
 - Addendum: `docs/superpowers/specs/2026-12-27-confidence-bulk-review-addendum.md`.
+
+## D-067 — Dashboard server-side pagination + filtered summary (2026-12-27, accepted)
+- Context: Dashboard loads up to 100 confirmed vouchers and filters/sorts only that client-side set; there is no pagination and the list silently caps at 100. Search and the filtered summary therefore stop representing the full range as data grows.
+- Decision: Recorded retroactively as **v1.0.2.10**:
+  - Dashboard fetches confirmed vouchers with `limit`/`page`, default page size **25**, configurable **1–100**, with Previous/Next and page count; page resets on range/search/page-size changes.
+  - Dashboard search moves server-side with the existing 2-character rule and search setting.
+  - `GET /vouchers/summary` accepts `q`; Dashboard fetches base + filtered summaries so the “Filtered to N of M” status stays range-wide.
+  - Deduction breakdown summary query filters via the same subquery.
+  - `VERSION`/tags unchanged; no schema migration.
+- Impact: Dashboard scope/UX and summary API addition; Vouchers page unchanged.
+- Addendum: `docs/superpowers/specs/2026-12-27-dashboard-pagination-addendum.md`.

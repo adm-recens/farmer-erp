@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { Banner, Button, EmptyState, ListRow, Money, SegmentedControl, Skeleton } from '@farmer/ui';
-import { sumMoney } from '@farmer/shared';
 import { apiRequest, apiRequestWithMeta } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import type { VoucherListItem, VoucherSummary } from '../../api/types.js';
@@ -22,6 +21,8 @@ type SortKey =
   | 'grandTotal';
 type SortDir = 'asc' | 'desc';
 
+const DEFAULT_PAGE_SIZE = 25;
+const MAX_PAGE_SIZE = 100;
 const NUMERIC_KEYS: SortKey[] = ['totalQty', 'grossTotal', 'deductionsTotal', 'grandTotal'];
 const COLUMNS: { key: SortKey; label: string; numeric?: boolean }[] = [
   { key: 'voucherDate', label: 'Voucher date' },
@@ -167,6 +168,9 @@ export function DashboardPage() {
   const [customFrom, setCustomFrom] = useState(initial.from);
   const [customTo, setCustomTo] = useState(initial.to);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [pageSizeText, setPageSizeText] = useState(String(DEFAULT_PAGE_SIZE));
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({
     key: 'voucherDate',
     dir: 'desc',
@@ -181,17 +185,34 @@ export function DashboardPage() {
         `/v1/vouchers/summary${from && to ? `?from=${from}&to=${to}` : ''}`,
       ),
   });
+  const searchActive = searchEnabled && isSearchActive(search);
+  const activeQ = searchActive ? search.trim() : '';
+  const filteredSummary = useQuery({
+    queryKey: ['summary', from, to, 'q', activeQ],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (from && to) { params.set('from', from); params.set('to', to); }
+      if (activeQ) params.set('q', activeQ);
+      return apiRequest<VoucherSummary>(`/v1/vouchers/summary?${params.toString()}`);
+    },
+    enabled: searchActive,
+  });
   const drafts = useQuery({
     queryKey: ['draft-count'],
     queryFn: () => apiRequestWithMeta<VoucherListItem[]>('/v1/vouchers?status=draft&limit=1'),
   });
-  const listParams = new URLSearchParams({ status: 'confirmed', limit: '100' });
+  const listParams = new URLSearchParams({
+    status: 'confirmed',
+    limit: String(pageSize),
+    page: String(page),
+  });
   if (from && to) {
     listParams.set('from', from);
     listParams.set('to', to);
   }
+  if (activeQ) listParams.set('q', activeQ);
   const vouchers = useQuery({
-    queryKey: ['dashboard-vouchers', from, to],
+    queryKey: ['dashboard-vouchers', from, to, page, pageSize, activeQ],
     queryFn: () => apiRequestWithMeta<VoucherListItem[]>(`/v1/vouchers?${listParams.toString()}`),
   });
 
@@ -240,26 +261,31 @@ export function DashboardPage() {
     if (!searchEnabled) setSearch('');
   }, [searchEnabled]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [from, to, pageSize, activeQ]);
+
+  const totalCount = Number(vouchers.data?.meta?.total ?? 0);
+  const totalPages = Math.max(1, Number(vouchers.data?.meta?.totalPages ?? 1));
+  useEffect(() => {
+    if (!vouchers.data) return;
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages, vouchers.data]);
+
+  function applyPageSize(): void {
+    const next = Number(pageSizeText);
+    if (!Number.isInteger(next) || next < 1 || next > MAX_PAGE_SIZE) {
+      setPageSizeText(String(pageSize));
+      return;
+    }
+    setPageSize(next);
+    setPageSizeText(String(next));
+  }
+
   const rows = vouchers.data?.data ?? [];
   const trimmedSearch = (searchEnabled ? search : '').trim();
-  const needle = trimmedSearch.toLowerCase();
-  const searchActive = searchEnabled && isSearchActive(search);
-  const filtered = searchActive
-    ? rows.filter((row) =>
-        [row.supplierName, row.voucherNo, row.voucherDate, formatDisplayDate(row.voucherDate)].some(
-          (value) => value.toLowerCase().includes(needle),
-        ),
-      )
-    : rows;
-  const filteredSummary = {
-    voucherCount: filtered.length,
-    totalQty: sumMoney(filtered.map((row) => row.totalQty)),
-    grossTotal: sumMoney(filtered.map((row) => row.grossTotal)),
-    deductionsTotal: sumMoney(filtered.map((row) => row.deductionsTotal)),
-    grandTotal: sumMoney(filtered.map((row) => row.grandTotal)),
-  };
-  const summaryIsFiltered = searchActive && Boolean(vouchers.data);
-  const sorted = [...filtered].sort((a, b) => {
+  const summaryIsFiltered = searchActive && Boolean(filteredSummary.data);
+  const sorted = [...rows].sort((a, b) => {
     const key = sort.key;
     const cmp = NUMERIC_KEYS.includes(key)
       ? Number(a[key]) - Number(b[key])
@@ -267,25 +293,29 @@ export function DashboardPage() {
     return sort.dir === 'asc' ? cmp : -cmp;
   });
 
+  const shownSummary = searchActive ? filteredSummary.data : summary.data;
+  const summaryLoading = summary.isLoading || (searchActive && filteredSummary.isLoading);
+  const summaryError = summary.error ?? filteredSummary.error;
+
   let body;
-  if (summary.isLoading) {
+  if (summaryLoading) {
     body = <Skeleton lines={4} />;
-  } else if (summary.isError) {
+  } else if (summaryError) {
     body = (
       <div style={cardStyle}>
-        <Banner tone="error">{userMessage(summary.error)}</Banner>
+        <Banner tone="error">{userMessage(summaryError)}</Banner>
         <div>
-          <Button variant="secondary" onClick={() => summary.refetch()}>
+          <Button variant="secondary" onClick={() => { void summary.refetch(); void filteredSummary.refetch(); }}>
             Retry
           </Button>
         </div>
       </div>
     );
-  } else if (!summary.data) {
+  } else if (!summary.data || !shownSummary) {
     body = null;
   } else {
     const data = summary.data;
-    const shown = summaryIsFiltered ? filteredSummary : data;
+    const shown = shownSummary;
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
         <section aria-label="Summary">
@@ -305,7 +335,7 @@ export function DashboardPage() {
                 role="status"
                 style={{ margin: 0, fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}
               >
-                Filtered to {filtered.length} of {data.voucherCount} voucher
+                Filtered to {shown.voucherCount} of {data.voucherCount} voucher
                 {data.voucherCount === 1 ? '' : 's'}.{' '}
                 <button
                   type="button"
@@ -367,6 +397,25 @@ export function DashboardPage() {
               }}
             >
               <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Vouchers</h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                <label htmlFor="dashboard-page-size" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}>
+                  Page size
+                </label>
+                <input
+                  id="dashboard-page-size"
+                  type="number"
+                  min={1}
+                  max={MAX_PAGE_SIZE}
+                  value={pageSizeText}
+                  onChange={(event) => setPageSizeText(event.target.value)}
+                  onBlur={applyPageSize}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') { event.preventDefault(); applyPageSize(); }
+                  }}
+                  style={{ width: '72px', minHeight: '40px', padding: 'var(--space-1) var(--space-2)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', background: 'var(--color-surface)', color: 'var(--color-text)', fontFamily: 'inherit' }}
+                />
+                <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}>1–{MAX_PAGE_SIZE}</span>
+              </div>
               {searchEnabled ? (
                 <input
                   type="search"
@@ -510,6 +559,19 @@ export function DashboardPage() {
                 </table>
               </div>
             )}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap', marginTop: 'var(--space-3)' }}>
+              <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-muted)' }}>
+                {totalCount} voucher{totalCount === 1 ? '' : 's'} · Page {page} of {totalPages}
+              </span>
+              <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+                <Button variant="secondary" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1}>
+                  Previous
+                </Button>
+                <Button variant="secondary" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={page >= totalPages}>
+                  Next
+                </Button>
+              </div>
+            </div>
           </section>
         )}
       </div>

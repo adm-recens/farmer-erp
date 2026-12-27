@@ -137,6 +137,22 @@ describe('vouchers API', () => {
     } finally { await t.close(); }
   });
 
+  it('filters the summary by free-text q when search is enabled', async () => {
+    const t = await buildTestApp();
+    try {
+      const a = await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
+      await request(t.app).post(`/api/v1/vouchers/${a.body.data.id}/confirm`).expect(200);
+      const b = await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, voucherNo: 'Q1', voucherDate: '2024-04-27', supplierName: 'OTHER SUPPLIER' })
+        .expect(201);
+      await request(t.app).post(`/api/v1/vouchers/${b.body.data.id}/confirm`).expect(200);
+
+      expect((await request(t.app).get('/api/v1/vouchers/summary')).body.data.voucherCount).toBe(2);
+      expect((await request(t.app).get('/api/v1/vouchers/summary?q=OTHER')).body.data.voucherCount).toBe(1);
+      expect((await request(t.app).get('/api/v1/vouchers/summary?q=NO-SUCH')).body.data.voucherCount).toBe(0);
+    } finally { await t.close(); }
+  });
+
   it('summarizes confirmed vouchers', async () => {
     const t = await buildTestApp();
     try {

@@ -350,6 +350,11 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
       const q = query as import('../contracts.js').VoucherSummaryQuery;
       const conditions = ['deleted_at IS NULL', q.includeDrafts ? '1=1' : "status = 'confirmed'"];
       const params: unknown[] = [];
+      const includeSearch = (await settings.getAll()).searchEnabled;
+      if (includeSearch && q.q) {
+        params.push(q.q); const p = params.length;
+        conditions.push(`(voucher_no ILIKE '%' || $${p} || '%' OR EXISTS (SELECT 1 FROM mod_vouchers.suppliers s WHERE s.id = vouchers.supplier_id AND s.name ILIKE '%' || $${p} || '%') OR to_char(voucher_date, 'DD/MM/YYYY') LIKE '%' || $${p} || '%' OR voucher_date::text LIKE '%' || $${p} || '%')`);
+      }
       if (q.from) { params.push(q.from); conditions.push(`voucher_date >= $${params.length}::date`); }
       if (q.to) { params.push(q.to); conditions.push(`voucher_date <= $${params.length}::date`); }
       if (q.agentId) { params.push(q.agentId); conditions.push(`agent_id = $${params.length}`); }
@@ -368,7 +373,8 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
          FROM mod_vouchers.vouchers WHERE ${where} GROUP BY 1 ORDER BY 1`, params);
       const byLabel = await db.query<{ label: string; total: string }>(
         `SELECT d.label, sum(d.amount)::text AS total FROM mod_vouchers.voucher_deductions d
-         JOIN mod_vouchers.vouchers v ON v.id = d.voucher_id WHERE ${where.replace(/deleted_at|status|voucher_date|agent_id|supplier_id/g, (m) => `v.${m}`)}
+         JOIN mod_vouchers.vouchers v ON v.id = d.voucher_id
+         WHERE v.id IN (SELECT id FROM mod_vouchers.vouchers WHERE ${where})
          GROUP BY d.label ORDER BY total DESC`, params);
       const t = tot.rows[0]!;
       return {
