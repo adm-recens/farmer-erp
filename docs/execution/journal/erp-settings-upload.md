@@ -3,7 +3,7 @@
 - Completed: 2026-12-27
 - Commits: `279035b..<docs>` (T01–T04)
 - Decision: D-064; addendum `docs/superpowers/specs/2026-12-27-erp-settings-upload-addendum.md`
-- Verification: root **89 passed | 1 skipped**; ui **19**; web **52**; typecheck/lint **0**; api/web builds **0**; testbox `4bdd321` health/ready 200 with `voucherMaxUploadItems:25`.
+- Verification: root **89 passed | 1 skipped**; ui **19**; web **61**; typecheck/lint **0**; api/web builds **0**; testbox `4bdd321` health/ready 200 with `voucherMaxUploadItems:25`.
 - Summary: configurable 1–100 upload cap (default 25) applied client-side; Settings rebuilt as a compact ERP page with General/Vouchers/Modules/System/About, per-section saves, curated feature history, and a cleaner sliders nav icon.
 
 ## Interfaces produced/changed
@@ -15,7 +15,7 @@
 
 ## Verification
 
-- `npm test` → 23 files / 89 passed | 1 skipped; ui 19; web 52.
+- `npm test` → 23 files / 89 passed | 1 skipped; ui 19; web 61.
 - `npm run typecheck`, `npm run lint`, api/web builds → 0.
 - Testbox `4bdd321` deployed with uploads volume; settings endpoint returns `voucherMaxUploadItems:25`.
 - Visual screenshots at 390/1280 captured in the P15 E2E pass under `docs/execution/journal/screenshots/erp-settings-mobile.png` and `erp-settings-desktop.png`.
