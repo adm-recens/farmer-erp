@@ -50,6 +50,18 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.data-row {
+  transition: background-color 120ms ease;
+}
+.data-row:hover {
+  background: var(--color-surface-subtle);
+}
+@media (prefers-reduced-motion: reduce) {
+  .data-row {
+    transition: none;
+  }
+}
+
 .progress-fill {
   transition: width 200ms ease;
 }

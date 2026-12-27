@@ -32,6 +32,8 @@ All notable changes to this project are recorded here. Product versions use
   filtering only the loaded page.
 - Dashboard summary follows filtered results range-wide; `GET /vouchers/summary` accepts `q`.
 - Rows-per-page control is integrated beside the Vouchers search box (`Rows … per page`).
+- Dashboard confirmed-voucher table modernized: compact header/rows, linked voucher numbers, hover
+  states, and a bordered surface that fits the app shell without horizontal clipping.
 
 ### Fixed
 - Deduction breakdown summary respects the same free-text filter as the totals.
