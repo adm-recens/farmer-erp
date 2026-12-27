@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { Banner, Button, EmptyState, ListRow, Money, SegmentedControl, Skeleton } from '@farmer/ui';
@@ -9,6 +9,7 @@ import type { VoucherListItem, VoucherSummary } from '../../api/types.js';
 import { formatDisplayDate, formatInr, monthRangeIso, todayIso } from '../../lib/format.js';
 import { isSearchActive, MIN_SEARCH_LENGTH } from '../../lib/search.js';
 import { useMediaQuery } from '../../hooks/useMediaQuery.js';
+import { getSettings } from '../vouchers/api.js';
 
 type RangeMode = 'all' | 'today' | 'month' | 'custom';
 type SortKey =
@@ -171,6 +172,8 @@ export function DashboardPage() {
     dir: 'desc',
   });
 
+  const settings = useQuery({ queryKey: ['settings'], queryFn: getSettings });
+  const searchEnabled = settings.data?.searchEnabled ?? true;
   const summary = useQuery({
     queryKey: ['summary', from, to],
     queryFn: () =>
@@ -233,10 +236,14 @@ export function DashboardPage() {
         : { key, dir: 'asc' },
     );
 
+  useEffect(() => {
+    if (!searchEnabled) setSearch('');
+  }, [searchEnabled]);
+
   const rows = vouchers.data?.data ?? [];
-  const trimmedSearch = search.trim();
+  const trimmedSearch = (searchEnabled ? search : '').trim();
   const needle = trimmedSearch.toLowerCase();
-  const searchActive = isSearchActive(search);
+  const searchActive = searchEnabled && isSearchActive(search);
   const filtered = searchActive
     ? rows.filter((row) =>
         [row.supplierName, row.voucherNo, row.voucherDate, formatDisplayDate(row.voucherDate)].some(
@@ -360,14 +367,16 @@ export function DashboardPage() {
               }}
             >
               <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Vouchers</h2>
-              <input
-                type="search"
-                aria-label="Search vouchers"
-                placeholder="Search supplier, voucher no, date"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                style={{ ...searchStyle, width: isMobile ? '100%' : undefined }}
-              />
+              {searchEnabled ? (
+                <input
+                  type="search"
+                  aria-label="Search vouchers"
+                  placeholder="Search supplier, voucher no, date"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  style={{ ...searchStyle, width: isMobile ? '100%' : undefined }}
+                />
+              ) : null}
             </div>
             {trimmedSearch.length > 0 && !searchActive ? (
               <p

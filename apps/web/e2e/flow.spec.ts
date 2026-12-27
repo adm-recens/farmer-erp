@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
   gotoCapture,
@@ -8,12 +9,13 @@ import {
 } from './helpers';
 
 const RECEIPT = 'IMG-20240426-WA0033.jpg';
+const APP_VERSION = readFileSync(new URL('../../../VERSION', import.meta.url), 'utf8').trim();
 
 test.describe.serial('mobile voucher flow', () => {
   test('dashboard empty state routes to capture', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('No vouchers today')).toBeVisible();
-    await expect(page.getByTestId('app-version')).toContainText('v1.0.2.7');
+    await expect(page.getByTestId('app-version')).toContainText(`v${APP_VERSION}`);
     await expect(page.getByRole('link', { name: 'Scan receipts' })).toBeVisible();
     await page.getByRole('link', { name: 'Scan receipts' }).click();
     await expect(page.getByRole('heading', { name: 'Scan receipts' })).toBeVisible();

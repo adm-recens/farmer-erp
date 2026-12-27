@@ -111,6 +111,26 @@ describe('vouchers API', () => {
     } finally { await t.close(); }
   });
 
+  it('ignores free-text q when the search setting is disabled', async () => {
+    const t = await buildTestApp();
+    try {
+      await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
+      await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, voucherNo: '215', voucherDate: '2024-04-27', supplierName: 'OTHER SUPPLIER' })
+        .expect(201);
+      const search = (q: string) =>
+        request(t.app).get('/api/v1/vouchers').query({ q }).expect(200);
+
+      await t.ctx.settings.update({ searchEnabled: false });
+      expect((await search('TK')).body.meta.total).toBe(2);
+      expect((await search('NO-SUCH')).body.meta.total).toBe(2);
+
+      await t.ctx.settings.update({ searchEnabled: true });
+      expect((await search('TK')).body.meta.total).toBe(1);
+      expect((await search('NO-SUCH')).body.meta.total).toBe(0);
+    } finally { await t.close(); }
+  });
+
   it('summarizes confirmed vouchers', async () => {
     const t = await buildTestApp();
     try {

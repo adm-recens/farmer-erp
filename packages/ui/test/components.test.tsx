@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { ActionBar, Banner, BottomNav, Button, ImagePreview, ListRow, Money, PageHeader, Progress, Section, SegmentedControl, StatRow, StatusChip, ToastProvider, useToast } from '../src/index.js';
+import { ActionBar, Banner, BottomNav, Button, ImagePreview, ListRow, Money, PageHeader, Progress, Section, SegmentedControl, StatRow, StatusChip, Switch, ToastProvider, useToast } from '../src/index.js';
 
 afterEach(cleanup);
 
@@ -155,6 +155,37 @@ describe('@farmer/ui components', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('link', { name: 'Open voucher 214' })).toHaveAttribute('href', '/vouchers/1');
+  });
+
+  it('Switch exposes switch semantics, description, and toggles', () => {
+    const changes: boolean[] = [];
+    const { rerender } = render(
+      <Switch
+        label="Enable search"
+        description="Show free-text search on Dashboard and Vouchers."
+        checked
+        onChange={(value) => changes.push(value)}
+      />,
+    );
+    const control = screen.getByRole('switch', { name: 'Enable search' });
+    expect(control).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('Show free-text search on Dashboard and Vouchers.')).toBeInTheDocument();
+    fireEvent.click(control);
+    expect(changes).toEqual([false]);
+
+    rerender(
+      <Switch label="Enable search" checked={false} onChange={(value) => changes.push(value)} />,
+    );
+    expect(screen.getByRole('switch', { name: 'Enable search' })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('Switch disabled cannot toggle', () => {
+    const changes: boolean[] = [];
+    render(<Switch label="Enable search" checked disabled onChange={(value) => changes.push(value)} />);
+    const control = screen.getByRole('switch', { name: 'Enable search' });
+    expect(control).toBeDisabled();
+    fireEvent.click(control);
+    expect(changes).toEqual([]);
   });
 
   it('ActionBar renders its children', () => {
