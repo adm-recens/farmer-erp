@@ -31,7 +31,16 @@
 
 ## Testbox deploy
 
-Pending.
+- Image `localhost:5000/farmerapp:30197c0` built/pushed; `testbox-app` recreated with the
+  `testbox-uploads` volume on `labpc-net`, `0.0.0.0:8080→3000`.
+- `/healthz` → `{"status":"ok"}`; `/readyz` → `{"status":"ready"}`; footer asset contains `1.0.2.8`.
+- API spot checks (`GET /api/v1/vouchers?q=`):
+  - `TK` → 106 (supplier)
+  - `71` → 1 (voucher number)
+  - `26/12/2026` → 1 (printed date)
+  - `2026-12-26` → 1 (ISO date)
+  - `AHMED` → 0 (agent text no longer matched)
+  - `NO-SUCH` → 0
 
 ## Known limits / follow-ups
 
