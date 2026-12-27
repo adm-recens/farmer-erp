@@ -3,7 +3,7 @@
 - Completed: 2026-12-27
 - Commits: `62bb091..b828821` (T01–T06 + review fixes) + docs follow-up
 - Decision: D-063; spec addendum `docs/superpowers/specs/2026-12-27-upload-visual-dedupe-addendum.md`
-- Verification: root **88 passed | 1 skipped**; ui **18**; web **49**; typecheck/lint **0**; api/web builds **0**; Playwright **9/9** (8 existing + re-encoded visual duplicate); testbox `b828821` health/ready 200, bundle `index-CUpcZ-jA.js`, version `1.0.3.0`.
+- Verification: root **89 passed | 1 skipped**; ui **18**; web **49**; typecheck/lint **0**; api/web builds **0**; Playwright **9/9** (8 existing + re-encoded visual duplicate); testbox `b828821` health/ready 200, bundle `index-CUpcZ-jA.js`, version `1.0.3.0`.
 - Summary: every new image gets a server-computed `dhash64-v1` hash + bands; exact SHA remains the fast path; visual matches on active vouchers are blocked at ≤6, possible at 7–10 with an explicit `allowPossibleDuplicate` override, allowed above; batch/single/manual UI links the existing voucher; legacy images are backfilled.
 
 ## Interfaces produced/changed
