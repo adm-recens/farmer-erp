@@ -3,6 +3,26 @@
 All notable changes to this project are recorded here. Product versions use
 `MAJOR.MINOR.PATCH.BUILD` (see `VERSION`).
 
+## [1.0.2.8] — 2026-12-27
+
+### Added
+- Dashboard and Vouchers free-text search both match supplier name, voucher number, and date in
+  either `DD/MM/YYYY` or `YYYY-MM-DD`. An empty result names the supported terms and offers
+  `Clear search`.
+
+### Changed
+- Both searches start at **2 characters**; one character shows `Type at least 2 characters to
+  search.` and leaves results unfiltered.
+- Dashboard Summary follows the active search: KPIs are derived from the filtered rows and a
+  `Filtered to N of M vouchers · Show all` status explains the change.
+- Vouchers free-text search no longer matches agent names or notes; agent remains a dedicated
+  filter in the filter sheet.
+
+### Fixed
+- Dashboard search no longer leaves the Summary showing unfiltered range totals beside a
+  filtered voucher list.
+- Vouchers search now finds vouchers by printed date (`DD/MM/YYYY`) as well as ISO date.
+
 ## [1.0.2.7] — 2026-12-26
 
 ### Fixed

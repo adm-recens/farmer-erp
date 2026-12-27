@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -63,6 +63,9 @@ function setupFetch() {
       return json({ data: [{ id: 's1', name: 'TK', phone: '' }] });
     }
     if (url.includes('/v1/vouchers?')) {
+      if (url.includes('q=NOPE')) {
+        return json({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 1 } });
+      }
       return json(listBody());
     }
     throw new Error(`Unexpected request: ${url}`);
@@ -122,6 +125,34 @@ describe('VoucherListPage', () => {
     await waitFor(() => {
       expect(calls.some((url) => url.includes('agentId=a1'))).toBe(true);
     });
+  });
+
+  it('requires two characters, searches the server, and guides when nothing matches', async () => {
+    const { calls } = setupFetch();
+    renderList();
+    await screen.findByText('214');
+    const search = screen.getByLabelText('Search vouchers');
+
+    fireEvent.change(search, { target: { value: 'T' } });
+    expect(await screen.findByText('Type at least 2 characters to search.')).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(calls.some((call) => call.includes('q='))).toBe(false);
+    expect(screen.getByTestId('location')).not.toHaveTextContent('q=');
+
+    fireEvent.change(search, { target: { value: 'TK' } });
+    await waitFor(() => expect(calls.some((call) => call.includes('q=TK'))).toBe(true));
+    expect(screen.getByTestId('location')).toHaveTextContent('q=TK');
+
+    fireEvent.change(search, { target: { value: 'NOPE' } });
+    expect(await screen.findByText('No vouchers match your search')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Try a supplier name, voucher number, or date \(DD\/MM\/YYYY\)/i),
+    ).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('q='));
+    expect(await screen.findByText('214')).toBeInTheDocument();
   });
 
   it('approves a draft from the list with one tap', async () => {

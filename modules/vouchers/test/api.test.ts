@@ -95,6 +95,22 @@ describe('vouchers API', () => {
     } finally { await t.close(); }
   });
 
+  it('searches vouchers by supplier, voucher number, and date', async () => {
+    const t = await buildTestApp();
+    try {
+      await request(t.app).post('/api/v1/vouchers').send(payload214).expect(201);
+      const search = (q: string) =>
+        request(t.app).get('/api/v1/vouchers').query({ q }).expect(200);
+
+      expect((await search('TK')).body.meta.total).toBe(1);
+      expect((await search('214')).body.meta.total).toBe(1);
+      expect((await search('26/04/2024')).body.meta.total).toBe(1);
+      expect((await search('2024-04-26')).body.meta.total).toBe(1);
+      expect((await search('AHMED')).body.meta.total).toBe(0);
+      expect((await search('NO-SUCH')).body.meta.total).toBe(0);
+    } finally { await t.close(); }
+  });
+
   it('summarizes confirmed vouchers', async () => {
     const t = await buildTestApp();
     try {

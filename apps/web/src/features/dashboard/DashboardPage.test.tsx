@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -191,5 +191,81 @@ describe('DashboardPage', () => {
       'aria-sort',
       'descending',
     );
+  });
+
+  it('updates summary KPIs for the search and guides when nothing matches', async () => {
+    const secondRow = {
+      ...listRow,
+      id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      voucherNo: '181',
+      voucherDate: '2024-06-15',
+      supplierName: 'ZZ',
+      totalQty: '5.00',
+      grossTotal: '200.00',
+      deductionsTotal: '20.00',
+      grandTotal: '180.00',
+    };
+    const searchableSummary = {
+      ...zeroSummary,
+      data: {
+        ...zeroSummary.data,
+        voucherCount: 2,
+        totalQty: '7.00',
+        grossTotal: '1200.00',
+        deductionsTotal: '120.00',
+        grandTotal: '1080.00',
+      },
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/v1/vouchers/summary')) return json(searchableSummary);
+      if (url.includes('/v1/vouchers?status=draft&limit=1')) return json({ data: [], meta: { total: 0 } });
+      if (url.includes('/v1/vouchers?status=confirmed&limit=100')) {
+        return json({ data: [listRow, secondRow], meta: { page: 1, limit: 100, total: 2, totalPages: 1 } });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderDashboard();
+    expect(await screen.findByText('999')).toBeInTheDocument();
+    const summary = screen.getByRole('region', { name: 'Summary' });
+    expect(within(summary).getByText('Vouchers').parentElement).toHaveTextContent('2');
+    expect(within(summary).getByText('Grand total').parentElement).toHaveTextContent('₹1,080.00');
+
+    fireEvent.change(screen.getByLabelText('Search vouchers'), { target: { value: 'T' } });
+    expect(screen.getByText('Type at least 2 characters to search.')).toBeInTheDocument();
+    expect(screen.getByText('999')).toBeInTheDocument();
+    expect(within(summary).getByText('Vouchers').parentElement).toHaveTextContent('2');
+
+    fireEvent.change(screen.getByLabelText('Search vouchers'), { target: { value: 'ZZ' } });
+    await waitFor(() => expect(screen.queryByText('999')).not.toBeInTheDocument());
+    expect(screen.getByText('181')).toBeInTheDocument();
+    expect(within(summary).getByText('Vouchers').parentElement).toHaveTextContent('1');
+    expect(within(summary).getByText('Total qty').parentElement).toHaveTextContent('5.00');
+    expect(within(summary).getByText('Gross').parentElement).toHaveTextContent('₹200.00');
+    expect(within(summary).getByText('Deductions').parentElement).toHaveTextContent('₹20.00');
+    expect(within(summary).getByText('Grand total').parentElement).toHaveTextContent('₹180.00');
+    expect(within(summary).getByRole('status')).toHaveTextContent('Filtered to 1 of 2');
+
+    fireEvent.change(screen.getByLabelText('Search vouchers'), { target: { value: '' } });
+    await waitFor(() => expect(screen.getByText('999')).toBeInTheDocument());
+    expect(within(summary).getByText('Vouchers').parentElement).toHaveTextContent('2');
+
+    fireEvent.change(screen.getByLabelText('Search vouchers'), { target: { value: '15/06/2024' } });
+    await waitFor(() => expect(screen.queryByText('999')).not.toBeInTheDocument());
+    expect(screen.getByText('181')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Search vouchers'), { target: { value: 'no-such-voucher' } });
+    expect(await screen.findByText('No vouchers match your search')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Try a supplier name, voucher number, or date \(DD\/MM\/YYYY\)/i),
+    ).toBeInTheDocument();
+    expect(within(summary).getByText('Vouchers').parentElement).toHaveTextContent('0');
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    await waitFor(() => expect(screen.getByText('999')).toBeInTheDocument());
+    expect(within(summary).getByText('Vouchers').parentElement).toHaveTextContent('2');
   });
 });
