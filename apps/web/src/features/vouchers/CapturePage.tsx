@@ -5,6 +5,7 @@ import { userMessage } from '../../api/errors.js';
 import { useOnline } from '../../hooks/useOnline.js';
 import type { VoucherUpdateInput } from '../../api/types.js';
 import { confirmVoucher, createVoucher, uploadImage } from './api.js';
+import { formatDisplayDate } from '../../lib/format.js';
 import { VoucherForm } from './VoucherForm.js';
 import { ScanQueue, type ManualFallbackPayload } from './ScanQueue.js';
 
@@ -26,6 +27,7 @@ export function CapturePage(): JSX.Element {
     code: string;
     existingVoucherId?: string;
     existingVoucherNo?: string;
+    existingVoucherDate?: string;
     existingSupplierName?: string;
   } | null>(null);
   const pendingManualRef = useRef<{ payload: VoucherUpdateInput; mode: 'draft' | 'confirm' } | null>(null);
@@ -73,6 +75,7 @@ export function CapturePage(): JSX.Element {
             details?: {
               existingVoucherId?: string;
               existingVoucherNo?: string;
+              existingVoucherDate?: string;
               existingSupplierName?: string;
             };
           };
@@ -81,6 +84,7 @@ export function CapturePage(): JSX.Element {
               code: duplicate.code,
               existingVoucherId: duplicate.details?.existingVoucherId,
               existingVoucherNo: duplicate.details?.existingVoucherNo,
+              existingVoucherDate: duplicate.details?.existingVoucherDate,
               existingSupplierName: duplicate.details?.existingSupplierName,
             });
             pendingManualRef.current = { payload, mode: submitMode };
@@ -127,7 +131,7 @@ export function CapturePage(): JSX.Element {
                 This photo {manualDuplicate.code === 'POSSIBLE_DUPLICATE_IMAGE' ? 'may already be' : 'is already'} on an
                 existing voucher
                 {manualDuplicate.existingVoucherNo
-                  ? ` (Voucher ${manualDuplicate.existingVoucherNo}${manualDuplicate.existingSupplierName ? `, ${manualDuplicate.existingSupplierName}` : ''})`
+                  ? ` (Voucher ${manualDuplicate.existingVoucherNo}${manualDuplicate.existingSupplierName ? `, ${manualDuplicate.existingSupplierName}` : ''}${manualDuplicate.existingVoucherDate ? `, ${formatDisplayDate(manualDuplicate.existingVoucherDate)}` : ''})`
                   : ''}
                 .{' '}
                 {manualDuplicate.existingVoucherId ? (

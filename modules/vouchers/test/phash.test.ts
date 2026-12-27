@@ -41,6 +41,26 @@ describe('computePhash', () => {
     expect(hammingDistanceHex(a.hex, b.hex)).toBeGreaterThanOrEqual(12);
   });
 
+  it('keeps the minimum distinct fixture distance above the block band', async () => {
+    const names = [
+      'IMG-20240426-WA0033.jpg',
+      'IMG-20240615-WA0016.jpg',
+      'IMG-20240909-WA0140.jpg',
+      'IMG-20241126-WA0117.jpg',
+      'IMG-20241207-WA0019.jpg',
+      '1758898088_3bf98d47_IMG-20241210-WA0047.jpg',
+      '1758898270_89382474_IMG-20240402-WA0015.jpg',
+    ];
+    const hashes = await Promise.all(names.map(async (name) => (await computePhash(await read(name))).hex));
+    let minimum = 64;
+    for (let i = 0; i < hashes.length; i += 1) {
+      for (let j = i + 1; j < hashes.length; j += 1) {
+        minimum = Math.min(minimum, hammingDistanceHex(hashes[i]!, hashes[j]!));
+      }
+    }
+    expect(minimum).toBeGreaterThanOrEqual(9);
+  });
+
   it('rejects unreadable bytes', async () => {
     const promise = computePhash(Buffer.from('not an image'));
     await expect(promise).rejects.toMatchObject({ code: 'INVALID_IMAGE' });

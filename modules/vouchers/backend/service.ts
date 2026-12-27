@@ -7,6 +7,7 @@ import type { VoucherCreateInput, VoucherUpdateInput, VoucherDetailDto, VoucherS
 import * as repo from './repository.js';
 import { sniffImage, sha256Hex } from './images.js';
 import { computePhash, hammingDistanceHex, PHASH_ALGO } from './phash.js';
+import { IMAGE_CANDIDATE_LIMIT } from './repository.js';
 import { decidePhash } from './duplicate.js';
 import type { ReceiptExtractor } from './extraction/types.js';
 
@@ -87,7 +88,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
     try {
       phash = await computePhash(bytes);
     } catch (err) {
-      ctx.logger.warn({ err, filename, sha }, 'perceptual hash failed; continuing without dedupe metadata');
+      ctx.logger.warn({ filename, code: (err as { code?: string }).code ?? 'PHASH_FAILED' }, 'perceptual hash failed; continuing without dedupe metadata');
     }
     if (phash) {
       const candidates = await repo.findImageCandidatesByBands(db, phash.bands);
@@ -98,7 +99,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
       }
       // Bands guarantee a hit only while a closer match could change fewer than four bands.
       // For wider distances (or a full candidate list) run the authoritative bit-distance query.
-      if (!best || best.distance > 3 || candidates.length >= 200) {
+      if (!best || best.distance > 3 || candidates.length >= IMAGE_CANDIDATE_LIMIT) {
         const closest = await repo.findClosestActiveImage(db, phash.hex);
         if (closest && (!best || closest.distance < best.distance)) best = { candidate: closest, distance: closest.distance };
       }

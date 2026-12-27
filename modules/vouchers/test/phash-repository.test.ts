@@ -89,6 +89,10 @@ describe('image phash schema and repository', () => {
         supplierName: 'Supplier A',
       });
 
+      const bySecondBand = await repo.findImageCandidatesByBands(t.db, [0xffff, 0, 0xffff, 0xffff]);
+      expect(bySecondBand.map((row) => row.imageId)).toEqual([activeImage.id]);
+      const byThirdBand = await repo.findImageCandidatesByBands(t.db, [0xffff, 0xffff, 0xbbbb, 0xffff]);
+      expect(byThirdBand.map((row) => row.imageId)).toEqual([activeImage.id]);
       const byFourthBand = await repo.findImageCandidatesByBands(t.db, [0xffff, 0xffff, 0xffff, 1]);
       expect(byFourthBand.map((row) => row.imageId)).toEqual([activeImage.id]);
 

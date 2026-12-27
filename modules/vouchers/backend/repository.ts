@@ -3,6 +3,7 @@ export interface AgentRow { id: string; name: string; address: string; phone: st
 export interface SupplierRow { id: string; name: string; phone: string; }
 export interface ImageRow { id: string; storage_key: string; mime: string; size_bytes: number; sha256: string; width: number | null; height: number | null; phash: string | null; phash_algo: string | null; phash_b0: number | null; phash_b1: number | null; phash_b2: number | null; phash_b3: number | null; phash_computed_at: Date | null; }
 const IMAGE_COLUMNS = 'id, storage_key, mime, size_bytes, sha256, width, height, phash, phash_algo, phash_b0, phash_b1, phash_b2, phash_b3, phash_computed_at';
+export const IMAGE_CANDIDATE_LIMIT = 200;
 export interface ImageCandidateRow { imageId: string; phash: string; voucherId: string; voucherNo: string; voucherDate: string; supplierName: string; }
 export interface VoucherRow {
   id: string; voucher_no: string; voucher_date: string; agent_id: string; supplier_id: string;
@@ -76,7 +77,7 @@ export async function findActiveVoucherByImage(client: DbClient, imageId: string
 export async function findImageCandidatesByBands(
   client: DbClient,
   bands: readonly [number, number, number, number],
-  limit = 200,
+  limit = IMAGE_CANDIDATE_LIMIT,
 ): Promise<ImageCandidateRow[]> {
   const r = await client.query<ImageCandidateRow>(
     `SELECT i.id AS "imageId", i.phash AS phash, v.id AS "voucherId",
@@ -106,21 +107,21 @@ export async function findClosestActiveImage(
     [phashHex]);
   return r.rows[0];
 }
-export interface MissingPhashRow { id: string; storage_key: string; uploaded_at: Date; }
+export interface MissingPhashRow { id: string; storage_key: string; uploaded_at: string; }
 export async function listImagesMissingPhash(
   client: DbClient,
   limit = 50,
-  after?: { uploadedAt: Date; id: string },
+  after?: { uploadedAt: string; id: string },
 ): Promise<MissingPhashRow[]> {
   if (!after) {
     const r = await client.query<MissingPhashRow>(
-      `SELECT id, storage_key, uploaded_at FROM mod_vouchers.images WHERE phash IS NULL
+      `SELECT id, storage_key, uploaded_at::text AS uploaded_at FROM mod_vouchers.images WHERE phash IS NULL
        ORDER BY uploaded_at ASC, id ASC LIMIT $1`, [limit]);
     return r.rows;
   }
   const r = await client.query<MissingPhashRow>(
-    `SELECT id, storage_key, uploaded_at FROM mod_vouchers.images
-     WHERE phash IS NULL AND (uploaded_at > $2 OR (uploaded_at = $2 AND id > $3::uuid))
+    `SELECT id, storage_key, uploaded_at::text AS uploaded_at FROM mod_vouchers.images
+     WHERE phash IS NULL AND (uploaded_at > $2::timestamptz OR (uploaded_at = $2::timestamptz AND id > $3::uuid))
      ORDER BY uploaded_at ASC, id ASC LIMIT $1`,
     [limit, after.uploadedAt, after.id]);
   return r.rows;

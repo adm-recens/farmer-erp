@@ -16,7 +16,7 @@ export async function backfillPhashes(
   let scanned = 0;
   let updated = 0;
   let failed = 0;
-  let after: { uploadedAt: Date; id: string } | undefined;
+  let after: { uploadedAt: string; id: string } | undefined;
 
   for (;;) {
     const rows = await repo.listImagesMissingPhash(ctx.db, batchSize, after);

@@ -50,14 +50,14 @@ describe('backfillPhashes', () => {
     const t = await buildTestApp();
     try {
       const image = await seedImage(t, 'missing', false);
-      const result = await backfillPhashes({ db: t.db, storage: t.ctx.storage, logger: t.ctx.logger });
+      const result = await backfillPhashes({ db: t.db, storage: t.ctx.storage, logger: t.ctx.logger }, { batchSize: 1 });
       expect(result).toEqual({ scanned: 1, updated: 0, failed: 1 });
 
       const row = await t.db.query<{ phash: string | null }>(
         'SELECT phash FROM mod_vouchers.images WHERE id = $1', [image.id]);
       expect(row.rows[0]?.phash).toBeNull();
 
-      const retry = await backfillPhashes({ db: t.db, storage: t.ctx.storage, logger: t.ctx.logger });
+      const retry = await backfillPhashes({ db: t.db, storage: t.ctx.storage, logger: t.ctx.logger }, { batchSize: 1 });
       expect(retry).toEqual({ scanned: 1, updated: 0, failed: 1 });
     } finally {
       await t.close();

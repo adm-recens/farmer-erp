@@ -228,6 +228,12 @@ describe('vouchers API', () => {
         match: 'visual',
       });
       expect(typeof dup.body.error.details.distance).toBe('number');
+
+      const forced = await request(t.app).post('/api/v1/images')
+        .set('X-Allow-Possible-Duplicate', '1')
+        .attach('image', variant, 'receipt-copy.jpg')
+        .expect(409);
+      expect(forced.body.error.code).toBe('DUPLICATE_IMAGE');
     } finally { await t.close(); }
   });
 
@@ -292,6 +298,27 @@ describe('vouchers API', () => {
         .expect(409);
       expect(second.body.error.code).toBe('DUPLICATE_VOUCHER');
       expect(second.body.error.details.existingVoucherId).toBe(first.body.data.id);
+    } finally { await t.close(); }
+  });
+
+  it('blocks concurrent near-identical copies without a 500', async () => {
+    const t = await buildTestApp();
+    try {
+      const original = await fixture('IMG-20240426-WA0033.jpg');
+      const upload = await request(t.app).post('/api/v1/images')
+        .attach('image', original, 'receipt.jpg')
+        .expect(201);
+      await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, imageId: upload.body.data.image.id })
+        .expect(201);
+
+      const a = await sharp(original).resize({ width: 600 }).jpeg({ quality: 70 }).toBuffer();
+      const b = await sharp(original).resize({ width: 500 }).jpeg({ quality: 60 }).toBuffer();
+      const [first, second] = await Promise.all([
+        request(t.app).post('/api/v1/images').attach('image', a, 'a.jpg'),
+        request(t.app).post('/api/v1/images').attach('image', b, 'b.jpg'),
+      ]);
+      expect([first.status, second.status]).toEqual([409, 409]);
     } finally { await t.close(); }
   });
 

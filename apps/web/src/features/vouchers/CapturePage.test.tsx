@@ -282,6 +282,7 @@ describe('CapturePage', () => {
               details: {
                 existingVoucherId: 'existing-9',
                 existingVoucherNo: '214',
+                existingVoucherDate: '2024-11-26',
                 existingSupplierName: 'TK',
                 match: 'image',
               },
@@ -309,6 +310,7 @@ describe('CapturePage', () => {
     await user.click(screen.getByRole('button', { name: /save draft/i }));
 
     expect(await screen.findByText(/is already on an existing voucher/i)).toBeInTheDocument();
+    expect(screen.getByText(/26\/11\/2024/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /open voucher/i })).toHaveAttribute('href', '/vouchers/existing-9');
   });
 
