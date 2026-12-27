@@ -31,6 +31,7 @@ All notable changes to this project are recorded here. Product versions use
 - Dashboard search now queries the server (2-character minimum, search setting respected) instead of
   filtering only the loaded page.
 - Dashboard summary follows filtered results range-wide; `GET /vouchers/summary` accepts `q`.
+- Rows-per-page control is integrated beside the Vouchers search box (`Rows … per page`).
 
 ### Fixed
 - Deduction breakdown summary respects the same free-text filter as the totals.

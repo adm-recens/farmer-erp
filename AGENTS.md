@@ -35,6 +35,7 @@ Normative references (read only what you need):
 - **Ambiguity/conflict:** precedence is Spec > Plans > Packet. Do not invent behavior. Stop, record in `docs/execution/decisions.md` (or return `NEEDS_CONTEXT`/`BLOCKED` with details). Normative changes require spec addendum + packet erratum before code.
 - **Security:** no secrets/keys in prompts, files, logs, reports, or commits. Do not expose ports publicly. Do not run destructive volume commands (`down -v`) without explicit human approval.
 - **Fresh context:** implementer reads only packet + consumed interfaces; reviewer reads only packet + report + review package. Never paste prior session history.
+- **Product history:** every major/minor improvement must update Settings → About (`apps/web/src/features/settings/featureNotes.ts`) and `CHANGELOG.md` in the same change; retroactive entries state that VERSION/tags are unchanged.
 
 ## Testbox Storage & Garbage Collection
 

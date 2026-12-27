@@ -412,5 +412,6 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - `GET /vouchers/summary` accepts `q`; Dashboard fetches base + filtered summaries so the “Filtered to N of M” status stays range-wide.
   - Deduction breakdown summary query filters via the same subquery.
   - `VERSION`/tags unchanged; no schema migration.
+- Follow-up (same iteration): page-size input relabelled/positioned beside search as `Rows … per page`; About feature history updated.
 - Impact: Dashboard scope/UX and summary API addition; Vouchers page unchanged.
 - Addendum: `docs/superpowers/specs/2026-12-27-dashboard-pagination-addendum.md`.

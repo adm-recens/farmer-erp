@@ -397,35 +397,47 @@ export function DashboardPage() {
               }}
             >
               <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Vouchers</h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                <label htmlFor="dashboard-page-size" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}>
-                  Page size
-                </label>
-                <input
-                  id="dashboard-page-size"
-                  type="number"
-                  min={1}
-                  max={MAX_PAGE_SIZE}
-                  value={pageSizeText}
-                  onChange={(event) => setPageSizeText(event.target.value)}
-                  onBlur={applyPageSize}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') { event.preventDefault(); applyPageSize(); }
-                  }}
-                  style={{ width: '72px', minHeight: '40px', padding: 'var(--space-1) var(--space-2)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', background: 'var(--color-surface)', color: 'var(--color-text)', fontFamily: 'inherit' }}
-                />
-                <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}>1–{MAX_PAGE_SIZE}</span>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 'var(--space-2)',
+                  flex: 1,
+                  minWidth: 0,
+                  width: isMobile ? '100%' : undefined,
+                }}
+              >
+                {searchEnabled ? (
+                  <input
+                    type="search"
+                    aria-label="Search vouchers"
+                    placeholder="Search supplier, voucher no, date"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    style={{ ...searchStyle, flex: 1, minWidth: 0 }}
+                  />
+                ) : null}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                  <label htmlFor="dashboard-rows-per-page" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}>
+                    Rows
+                  </label>
+                  <input
+                    id="dashboard-rows-per-page"
+                    aria-label="Rows per page"
+                    type="number"
+                    min={1}
+                    max={MAX_PAGE_SIZE}
+                    value={pageSizeText}
+                    onChange={(event) => setPageSizeText(event.target.value)}
+                    onBlur={applyPageSize}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') { event.preventDefault(); applyPageSize(); }
+                    }}
+                    style={{ width: '56px', minHeight: '40px', padding: 'var(--space-1)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', background: 'var(--color-surface)', color: 'var(--color-text)', fontFamily: 'inherit', textAlign: 'right' }}
+                  />
+                  <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}>per page</span>
+                </div>
               </div>
-              {searchEnabled ? (
-                <input
-                  type="search"
-                  aria-label="Search vouchers"
-                  placeholder="Search supplier, voucher no, date"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  style={{ ...searchStyle, width: isMobile ? '100%' : undefined }}
-                />
-              ) : null}
             </div>
             {trimmedSearch.length > 0 && !searchActive ? (
               <p

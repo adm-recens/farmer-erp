@@ -19,6 +19,7 @@
 - Full gates/E2E green.
 - Testbox `37c2e5d`: health/ready 200; bundle `index-Cbv2gfCj.js`; `/vouchers?status=confirmed&limit=25&page=1` returned 25 rows, total 148, 6 pages; `summary?q=TK` returned 129.
 - Cleanup: host images 7.046 GB → 3.293 GB; registry 390.6 MB → 319.4 MB; retained `37c2e5d`, `f275c1e`, `fedddab`; volumes untouched.
+- Rows-per-page control sits beside the Vouchers search box (`Rows … per page`); About feature history includes 1.0.2.10.
 - Sorting remains page-local; the page size is a Dashboard control, not a persisted global setting.
 
 ## Concerns

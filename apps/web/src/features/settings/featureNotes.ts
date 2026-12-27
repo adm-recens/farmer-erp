@@ -19,6 +19,15 @@ export const FEATURE_NOTES: FeatureNote[] = [
     ],
   },
   {
+    version: '1.0.2.10',
+    title: 'Dashboard pagination',
+    status: 'retroactive',
+    notes: [
+      'Latest 25 confirmed vouchers load first with server-side Previous/Next pages.',
+      'Rows-per-page control (1–100) sits beside search; search and summary are range-wide.',
+    ],
+  },
+  {
     version: '1.0.2.9',
     title: 'Confidence, bulk review and batch cleanup',
     status: 'retroactive',
