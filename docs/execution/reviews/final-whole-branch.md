@@ -42,3 +42,58 @@
 **APPROVED_WITH_CONCERNS — release-ready pending human approval.**
 
 No merge to `main` has been performed (per protocol). Human approval is requested after optionally re-running the exact Compose/E2E/backup commands and a 390×844 browser smoke on a Docker host.
+
+---
+
+# Final Whole-Branch Review Addendum — Plans 6–12 (`v1.0.1.0` → `v1.0.2.7`)
+
+- **Scope:** `fdcc069..841a3d7` (55 commits, Plans 6–12). Review package regenerable:
+  `node tools/agent/review-package.mjs fdcc069 841a3d7` (output gitignored).
+- **Merge status:** the human merged `build/v1` into `main` as `42d1b0e`; the resulting tree is
+  **identical** to `841a3d7` (`git diff --quiet build/v1 main`). This addendum was written after
+  the merge to close traceability — a documented process deviation (the refreshed final review
+  should normally precede the merge).
+- **Task ledger:** `validate-state` OK — 50/50 tasks `done`.
+- **Requirements:** FR-03/05/10/11/13..17, BR-03/07, IR-04, QR-01/03/04/05, ER-01; deltas
+  D-043..D-060 and R-07..R-09 recorded with addenda.
+
+## Spec compliance by plan
+- **P6 (v1.0.1.0) bulk scan:** client queue (cap 25, concurrency 2), `Progress`, unified
+  scan/manual capture, rate limit + duplicate-image race handling; no new endpoint/table. PASS
+- **P7 (v1.0.2.0/2.1):** draft Approve/Reject/Review in the list; uploads volume + missing-image
+  404/placeholder + network-first shell. PASS
+- **P8 (v1.0.2.2):** supplier-first review/cards/detail; receipt hover preview + footer version. PASS
+- **P9 (v1.0.2.3/2.4):** app-wide mobile polish; summary overflow fix. PASS
+- **P10 (v1.0.2.5):** unlabeled deductions are normal (warning removed); ledger list/detail/review +
+  `@farmer/ui` primitives. PASS
+- **P11 (v1.0.2.6):** supplier-scoped duplicate identity (migration), cross-date warning removed,
+  flat ledger. PASS
+- **P12 (v1.0.2.7):** grid overflow fix, reviewer workspace with always-visible receipt,
+  flat Dashboard/Settings/Capture. PASS
+
+## Verification evidence (latest, D-011 adapter)
+- Lint 0; strict typecheck 0 (6 workspaces).
+- Root **63 passed | 1 skipped**; `@farmer/ui` **16**; `@farmer/web` **43**.
+- API + web production builds 0; PWA assets emitted.
+- Playwright E2E (390×844, fake AI, fresh DB): **8/8**, including receipt-visible-on-review,
+  `Unlabeled`, no cross-date note, supplier-scoped 409, and `v1.0.2.7`.
+- Fixture contracts: 7 receipts + counts green; deltas −0.40..+0.80 preserved.
+- Testbox: `localhost:5000/farmerapp:c82280f` deployed; `/healthz` + `/readyz` 200; migration
+  `m_vouchers_0002_supplier_unique` applied with **0** pre-existing collision groups (17 active
+  vouchers); existing voucher details return `warnings: []`.
+- Secrets: no `.env` tracked or merged (`git show --name-only 42d1b0e` clean).
+
+## Findings
+- No Critical or Important findings across P6–P12.
+- Minor/open items remain in `docs/execution/backlog.md`; none are release blockers.
+
+## Open concerns
+1. Exact `docker compose --profile e2e` topology was never run in the devbox (D-011); equivalent
+   real-server topology + Playwright container used throughout. Re-run on a Compose v2.24+ host.
+2. ARM64: Playwright image is amd64-only.
+3. Manual 390×844 device/service-worker smoke remains a host check.
+4. At review time `origin/build/v1` was stale (`3ab3503`) and no release tag existed; only `main`
+   (`42d1b0e`) was pushed. Push/tag steps follow in the completion runbook.
+
+## Verdict
+**APPROVED_WITH_CONCERNS — merged to `main` by the human owner at `42d1b0e`.**
