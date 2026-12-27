@@ -23,30 +23,28 @@ function LocationSpy() {
   );
 }
 
-function listBody() {
+function listBody(count = 1) {
   return {
-    data: [
-      {
-        id: 'v1',
-        voucherNo: '214',
-        voucherDate: '2024-04-26',
-        status: 'draft',
-        source: 'manual',
-        agentName: 'A',
-        supplierName: 'TK',
-        totalQty: '8.00',
-        grossTotal: '14580.00',
-        grandTotal: '12624.00',
-        imageId: null,
-        createdAt: '2024-04-26T00:00:00Z',
-        extractionConfidence: 0.91,
-      },
-    ],
-    meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+    data: Array.from({ length: count }, (_, index) => ({
+      id: index === 0 ? 'v1' : `v${index + 1}`,
+      voucherNo: String(214 + index),
+      voucherDate: '2024-04-26',
+      status: 'draft',
+      source: 'manual',
+      agentName: 'A',
+      supplierName: 'TK',
+      totalQty: '8.00',
+      grossTotal: '14580.00',
+      grandTotal: '12624.00',
+      imageId: null,
+      createdAt: '2024-04-26T00:00:00Z',
+      extractionConfidence: 0.91,
+    })),
+    meta: { page: 1, limit: 20, total: count, totalPages: 1 },
   };
 }
 
-function setupFetch(searchEnabled = true, bulkFailures = false, bulkCapError = false) {
+function setupFetch(searchEnabled = true, bulkFailures = false, bulkCapError = false, draftCount = 1) {
   const calls: string[] = [];
   const bulkBodies: { action: string; [key: string]: unknown }[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -61,8 +59,8 @@ function setupFetch(searchEnabled = true, bulkFailures = false, bulkCapError = f
       return json({
         data: {
           action: body.action,
-          matched: 1,
-          succeeded: bulkFailures ? 0 : 1,
+          matched: draftCount,
+          succeeded: bulkFailures ? 0 : draftCount,
           failed: bulkFailures
             ? [{ id: 'v1', voucherNo: '214', code: 'UNPROCESSABLE_VOUCHER', message: 'Cannot confirm voucher with no items' }]
             : [],
@@ -88,7 +86,7 @@ function setupFetch(searchEnabled = true, bulkFailures = false, bulkCapError = f
       if (url.includes('q=NOPE')) {
         return json({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 1 } });
       }
-      return json(listBody());
+      return json(listBody(draftCount));
     }
     throw new Error(`Unexpected request: ${url}`);
   });
@@ -224,55 +222,55 @@ describe('VoucherListPage', () => {
   });
 
   it('approves all filtered drafts from the Drafts toolbar', async () => {
-    const { bulkBodies } = setupFetch();
+    const { bulkBodies } = setupFetch(true, false, false, 2);
     renderList('/vouchers?status=draft&supplierId=s1');
     expect(await screen.findByText('214')).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /approve all 1/i }));
+    await user.click(screen.getByRole('button', { name: /approve all 2/i }));
     const dialog = await screen.findByRole('alertdialog');
     await user.click(within(dialog).getByRole('button', { name: 'Approve all' }));
 
     await waitFor(() => expect(bulkBodies).toHaveLength(1));
     expect(bulkBodies[0]).toMatchObject({ action: 'approve', supplierId: 's1' });
-    expect(await screen.findByText(/Approved 1 of 1 drafts/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Approved 2 of 2 drafts/i)).toBeInTheDocument();
   });
 
   it('rejects all drafts only after the destructive confirmation', async () => {
-    const { bulkBodies } = setupFetch();
+    const { bulkBodies } = setupFetch(true, false, false, 2);
     renderList('/vouchers?status=draft');
     expect(await screen.findByText('214')).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /reject all 1/i }));
+    await user.click(screen.getByRole('button', { name: /reject all 2/i }));
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent(/soft-deleted/i);
     await user.click(within(dialog).getByRole('button', { name: 'Reject all' }));
 
     await waitFor(() => expect(bulkBodies).toHaveLength(1));
     expect(bulkBodies[0]).toMatchObject({ action: 'reject' });
-    expect(await screen.findByText(/Rejected 1 of 1 drafts/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Rejected 2 of 2 drafts/i)).toBeInTheDocument();
   });
 
   it('reports bulk failures with voucher numbers', async () => {
-    setupFetch(true, true);
+    setupFetch(true, true, false, 2);
     renderList('/vouchers?status=draft');
     expect(await screen.findByText('214')).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /approve all 1/i }));
+    await user.click(screen.getByRole('button', { name: /approve all 2/i }));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Approve all' }));
 
     expect(await screen.findByText(/214 \(UNPROCESSABLE_VOUCHER\)/i)).toBeInTheDocument();
   });
 
   it('shows the server message when the bulk filter is too broad', async () => {
-    setupFetch(true, false, true);
+    setupFetch(true, false, true, 2);
     renderList('/vouchers?status=draft');
     expect(await screen.findByText('214')).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /approve all 1/i }));
+    await user.click(screen.getByRole('button', { name: /approve all 2/i }));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Approve all' }));
     expect(await screen.findByText(/Too many drafts match \(201\)/i)).toBeInTheDocument();
   });

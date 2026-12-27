@@ -146,7 +146,7 @@ describe('VoucherDetailPage', () => {
     expect(screen.getByText(/Captured at extraction/i)).toBeInTheDocument();
   });
 
-  it('shows the manual-entry message without confidence', async () => {
+  it('does not render an empty confidence card for manual vouchers', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/v1/settings')) {
@@ -158,6 +158,8 @@ describe('VoucherDetailPage', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderDetail();
-    expect(await screen.findByText(/Entered manually — no AI confidence/i)).toBeInTheDocument();
+    expect(await screen.findByText('214')).toBeInTheDocument();
+    expect(screen.queryByText(/Entered manually/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/AI confidence unavailable/i)).not.toBeInTheDocument();
   });
 });
