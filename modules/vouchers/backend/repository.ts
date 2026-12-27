@@ -115,12 +115,12 @@ export async function listImagesMissingPhash(
 ): Promise<MissingPhashRow[]> {
   if (!after) {
     const r = await client.query<MissingPhashRow>(
-      `SELECT id, storage_key, uploaded_at::text AS uploaded_at FROM mod_vouchers.images WHERE phash IS NULL
+      `SELECT id, storage_key, to_char(uploaded_at, 'YYYY-MM-DD"T"HH24:MI:SS.USOF') AS uploaded_at FROM mod_vouchers.images WHERE phash IS NULL
        ORDER BY uploaded_at ASC, id ASC LIMIT $1`, [limit]);
     return r.rows;
   }
   const r = await client.query<MissingPhashRow>(
-    `SELECT id, storage_key, uploaded_at::text AS uploaded_at FROM mod_vouchers.images
+    `SELECT id, storage_key, to_char(uploaded_at, 'YYYY-MM-DD"T"HH24:MI:SS.USOF') AS uploaded_at FROM mod_vouchers.images
      WHERE phash IS NULL AND (uploaded_at > $2::timestamptz OR (uploaded_at = $2::timestamptz AND id > $3::uuid))
      ORDER BY uploaded_at ASC, id ASC LIMIT $1`,
     [limit, after.uploadedAt, after.id]);

@@ -268,6 +268,24 @@ describe('vouchers API', () => {
     } finally { await t.close(); }
   });
 
+  it('allows the header override for a possible duplicate', async () => {
+    const t = await buildTestApp();
+    try {
+      const original = await fixture('IMG-20240426-WA0033.jpg');
+      const upload = await request(t.app).post('/api/v1/images')
+        .attach('image', original, 'receipt.jpg')
+        .expect(201);
+      await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, imageId: upload.body.data.image.id })
+        .expect(201);
+
+      await request(t.app).post('/api/v1/images')
+        .set('X-Allow-Possible-Duplicate', '1')
+        .attach('image', await fixture('IMG-20241126-WA0117.jpg'), 'other.jpg')
+        .expect(201);
+    } finally { await t.close(); }
+  });
+
   it('ignores visual matches on soft-deleted vouchers', async () => {
     const t = await buildTestApp();
     try {

@@ -341,7 +341,7 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
   const failed = items.filter((item) => item.status === 'failed');
   const duplicates = items.filter((item) => item.status === 'duplicate');
   const possible = items.filter((item) => item.status === 'possible-duplicate');
-  const terminal = succeeded.length + failed.length + duplicates.length + possible.length;
+  const terminal = succeeded.length + failed.length + duplicates.length;
   const queued = items.filter((item) => item.status === 'queued').length;
 
   return (
@@ -548,7 +548,7 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
             <span role="status" aria-live="polite" aria-atomic="true">
               {phase === 'paused'
                 ? `No connection — paused. ${queued} left.`
-                : `${terminal} of ${total} processed`}
+                : `${terminal} of ${total} processed${possible.length > 0 ? ` · ${possible.length} need review` : ''}`}
             </span>
             {phase === 'paused' ? (
               <Button variant="secondary" onClick={resume} disabled={!online}>

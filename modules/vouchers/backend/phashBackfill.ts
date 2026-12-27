@@ -36,7 +36,7 @@ export async function backfillPhashes(
         updated += 1;
       } catch (err) {
         failed += 1;
-        ctx.logger.error({ err, imageId: row.id, storageKey: row.storage_key }, 'phash backfill failed');
+        ctx.logger.error({ imageId: row.id, storageKey: row.storage_key, code: (err as { code?: string }).code ?? 'BACKFILL_FAILED' }, 'phash backfill failed');
       }
       after = { uploadedAt: row.uploaded_at, id: row.id };
     }
