@@ -40,4 +40,24 @@
 
 ## Testbox deploy
 
-Pending.
+- Image `localhost:5000/farmerapp:fb9ec2d` built from `Dockerfile.testbox`, pushed to the loopback
+  registry, and deployed by recreating `testbox-app` on `labpc-net` (`0.0.0.0:8080->3000`) with
+  `--env-file /workspace/testbox/app.env` and `-v testbox-uploads:/data/uploads`.
+- `/healthz` -> 200, `/readyz` -> `{"status":"ready"}`; served bundle `index-BMTDX3jA.js`
+  (footer still `v1.0.2.8`, no version bump/tag).
+- `GET /settings` -> `searchEnabled:true`. API check: all 117, `q=TK` 106, `q=NO-SUCH` 0;
+  PATCH `searchEnabled:false` -> all three totals 117; restored `true` -> `q=NO-SUCH` 0.
+- Rotated-key smoke: real Gemini scan of `IMG-20241126-WA0117.jpg` -> 201 voucher `240` (then
+  deleted; `GET` -> 404). The rotated credential is functional; no value was printed.
+
+## Cleanup (D-062 wrap-up)
+
+- Host images: 436 images / 26.18 GB (25.67 GB reclaimable) -> 44 images / 3.22 GB after removing
+  obsolete app tags, E2E/sanity/gate images, dangling layers and unused base images.
+- Retained local tags: `fb9ec2d` (current), `30197c0` (1.0.2.8), `c82280f` (1.0.2.7).
+- Registry: 22 tags -> 3 retained tags; `garbage-collect --delete-untagged` reduced
+  `/var/lib/registry` from ~1.4 GB to 288.7 MB.
+- Volumes were **not** pruned (`devbox_pgdata`, `testbox-uploads`, `devbox_registrydata` intact).
+- App-data audit: 0 orphan images; 29 soft-deleted vouchers and 22 legacy missing files retained
+  by policy. Secret hygiene: `chmod 600 /workspace/devbox/.env`; labpc repo committed
+  `154d396` (uploads volume + executable host helper).
