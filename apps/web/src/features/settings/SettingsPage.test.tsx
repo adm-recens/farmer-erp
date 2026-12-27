@@ -148,4 +148,17 @@ describe('SettingsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Vouchers' }));
     expect(await screen.findByLabelText(/max receipts per upload/i)).toHaveValue('90');
   });
+
+  it('shows the About feature history', async () => {
+    setupFetch();
+    renderSettings();
+    expect(await screen.findByText('Vouchers')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'About' }));
+    expect(await screen.findByText('Feature history')).toBeInTheDocument();
+    expect(await screen.findByText(/v1\.0\.3\.0 · Visual duplicate detection/)).toBeInTheDocument();
+    expect(await screen.findByText(/v1\.0\.1\.2 · ERP settings/)).toBeInTheDocument();
+    expect(await screen.findByText(/Retroactive entries are recorded/)).toBeInTheDocument();
+  });
 });

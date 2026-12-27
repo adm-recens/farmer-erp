@@ -381,6 +381,7 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - `voucherMaxUploadItems` core setting (1–100, default 25, `voucher_max_upload_items`); client-only batch cap; server remains one image/request with the existing scan rate limit.
   - Settings rebuilt as General/Vouchers/Modules/System with a compact sidebar on wide screens and segmented tabs on phones; per-section Save for General and Vouchers; read-only Modules/System.
   - `VERSION`/`APP_VERSION` stay `1.0.3.0`; no tag.
+- Follow-up (same iteration): Settings adds an **About** section with a curated feature-history list (`featureNotes.ts`) and a clearer sliders nav icon.
 - Impact: No DB migration; Capture reads the setting (fallback 25). Settings UI/JSX and tests change; server limits unchanged.
 - Addendum: `docs/superpowers/specs/2026-12-27-erp-settings-upload-addendum.md`.
 

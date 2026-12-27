@@ -4,7 +4,7 @@
 - Commits: `279035b..<docs>` (T01–T04)
 - Decision: D-064; addendum `docs/superpowers/specs/2026-12-27-erp-settings-upload-addendum.md`
 - Verification: root **89 passed | 1 skipped**; ui **19**; web **52**; typecheck/lint **0**; api/web builds **0**; testbox `4bdd321` health/ready 200 with `voucherMaxUploadItems:25`.
-- Summary: configurable 1–100 upload cap (default 25) applied client-side; Settings rebuilt as a compact ERP page with General/Vouchers/Modules/System and per-section saves.
+- Summary: configurable 1–100 upload cap (default 25) applied client-side; Settings rebuilt as a compact ERP page with General/Vouchers/Modules/System/About, per-section saves, curated feature history, and a cleaner sliders nav icon.
 
 ## Interfaces produced/changed
 
@@ -19,6 +19,12 @@
 - `npm run typecheck`, `npm run lint`, api/web builds → 0.
 - Testbox `4bdd321` deployed with uploads volume; settings endpoint returns `voucherMaxUploadItems:25`.
 - Visual screenshots at 390/1280 captured in the P15 E2E pass under `docs/execution/journal/screenshots/erp-settings-mobile.png` and `erp-settings-desktop.png`.
+
+## Follow-up additions
+
+- About panel lists the high-level feature history for every product line (current, released, retroactive), sourced from `apps/web/src/features/settings/featureNotes.ts`.
+- Settings nav icon changed from the crowded gear path to a simpler sliders glyph; desktop/mobile screenshots refreshed.
+- `VERSION`/tag unchanged.
 
 ## Concerns
 

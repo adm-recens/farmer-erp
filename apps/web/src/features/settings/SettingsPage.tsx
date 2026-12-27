@@ -8,7 +8,6 @@ import {
   NumericInput,
   PageHeader,
   Section,
-  SegmentedControl,
   SettingRow,
   Skeleton,
   StatusChip,
@@ -20,6 +19,7 @@ import { userMessage } from '../../api/errors.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { getSettings, updateSettings } from '../vouchers/api.js';
+import { FEATURE_NOTES, statusLabel } from './featureNotes.js';
 
 interface ModuleInfo {
   id: string;
@@ -32,6 +32,7 @@ const SECTIONS = [
   { value: 'vouchers', label: 'Vouchers' },
   { value: 'modules', label: 'Modules' },
   { value: 'system', label: 'System' },
+  { value: 'about', label: 'About' },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]['value'];
@@ -292,6 +293,56 @@ export function SettingsPage(): JSX.Element {
         )}
       </Section>
     );
+  } else if (section === 'about') {
+    panel = (
+      <Section title="About" ariaLabel="About">
+        <SettingRow
+          label="Application"
+          description="Farmer voucher digitization and ERP workspace."
+          control={<span style={readOnlyStyle}>Farmer App</span>}
+        />
+        <SettingRow
+          label="Current version"
+          description="Version recorded in VERSION and the app footer."
+          control={<span style={readOnlyStyle}>v{APP_VERSION}</span>}
+        />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', paddingTop: 'var(--space-3)' }}>
+          <h3 style={{ margin: 0, fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-semibold)' }}>
+            Feature history
+          </h3>
+          {FEATURE_NOTES.map((note) => (
+            <article
+              key={note.version}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--space-1)',
+                paddingTop: 'var(--space-3)',
+                borderTop: '1px solid var(--color-border)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+                <strong style={{ fontSize: 'var(--font-size-md)' }}>
+                  v{note.version} · {note.title}
+                </strong>
+                <StatusChip
+                  status={note.status === 'current' ? 'confirmed' : 'unknown'}
+                  label={statusLabel(note.status)}
+                />
+              </div>
+              <ul style={{ margin: 0, paddingLeft: 'var(--space-4)', color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' }}>
+                {note.notes.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </article>
+          ))}
+          <p style={{ margin: 'var(--space-2) 0 0', color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}>
+            Retroactive entries are recorded in CHANGELOG.md without changing VERSION or creating a tag.
+          </p>
+        </div>
+      </Section>
+    );
   } else {
     panel = (
       <Section title="System" ariaLabel="System">
@@ -345,12 +396,44 @@ export function SettingsPage(): JSX.Element {
       >
         <nav aria-label="Settings sections">
           {narrow ? (
-            <SegmentedControl
-              ariaLabel="Settings sections"
-              options={SECTIONS.map((item) => ({ value: item.value, label: item.label }))}
-              value={section}
-              onChange={selectSection}
-            />
+            <div
+              aria-label="Settings sections"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                gap: 4,
+                padding: 4,
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius)',
+                background: 'var(--color-surface-subtle)',
+              }}
+            >
+              {SECTIONS.map((item) => {
+                const active = item.value === section;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => selectSection(item.value)}
+                    style={{
+                      minHeight: '44px',
+                      padding: '0 6px',
+                      borderRadius: 'var(--radius-pill)',
+                      border: '1px solid transparent',
+                      background: active ? 'var(--color-primary)' : 'transparent',
+                      color: active ? 'var(--color-primary-contrast)' : 'var(--color-muted)',
+                      fontSize: 'var(--font-size-sm)',
+                      fontWeight: 'var(--font-weight-semibold)',
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
           ) : (
             <div
               style={{
