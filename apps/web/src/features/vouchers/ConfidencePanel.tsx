@@ -65,22 +65,11 @@ export function ConfidencePanel({
   source: 'ai' | 'manual';
 }): JSX.Element {
   if (!confidence) {
+    if (source === 'manual') return <></>;
     return (
-      <div
-        role="status"
-        style={{
-          padding: 'var(--space-3)',
-          border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius)',
-          background: 'var(--color-surface)',
-          color: 'var(--color-muted)',
-          fontSize: 'var(--font-size-sm)',
-        }}
-      >
-        {source === 'manual'
-          ? 'Entered manually — no AI confidence.'
-          : 'No AI confidence available for this voucher.'}
-      </div>
+      <p role="status" style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}>
+        AI confidence unavailable for this legacy voucher.
+      </p>
     );
   }
 

@@ -425,3 +425,12 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - `VERSION`/tags unchanged.
 - Impact: one forward migration, GIN index, backfill; 64-bit columns retained for compatibility. Visual false positives should disappear without spending extra AI tokens on distinct receipts.
 - Addendum: `docs/superpowers/specs/2026-12-27-image-phash256-addendum.md`.
+
+## D-069 — Voucher UI cleanup (2026-12-27, accepted)
+- Context: The review UI showed a full bordered “Entered manually — no AI confidence.” / “No AI confidence” panel for every manual and legacy voucher, and the Drafts bulk toolbar duplicated per-card actions when only one draft matched.
+- Decision: Under the current `1.0.2.10` line:
+  - Manual vouchers render no confidence panel; legacy AI vouchers show one compact muted line instead of an empty card.
+  - The Drafts Approve all/Reject all toolbar appears only when more than one draft matches; per-card actions remain for a single draft.
+  - No API/schema change.
+- Impact: Cleaner voucher list/detail/edit surfaces; `VERSION`/tags unchanged.
+- Addendum: none.

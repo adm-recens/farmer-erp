@@ -453,7 +453,7 @@ export function VoucherListPage(): JSX.Element {
         </div>
       ) : null}
 
-      {status === 'draft' && total > 0 && !vouchers.isLoading ? (
+      {status === 'draft' && total > 1 && !vouchers.isLoading ? (
         <div
           style={{
             display: 'flex',
