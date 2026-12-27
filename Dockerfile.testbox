@@ -4,6 +4,7 @@ COPY . .
 RUN npm ci --no-audit --no-fund
 RUN npm run build -w @farmer/api \
  && BUILD_ENTRY=src/server-single-port.ts BUILD_OUTFILE=dist/server-single-port.js npm run build -w @farmer/api \
+ && BUILD_ENTRY=src/reindex-phash.ts BUILD_OUTFILE=dist/reindex-phash.js npm run build -w @farmer/api \
  && npm run build -w @farmer/web
 
 FROM node:20-alpine AS runtime

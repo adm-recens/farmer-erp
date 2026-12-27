@@ -106,10 +106,23 @@ export async function findClosestActiveImage(
     [phashHex]);
   return r.rows[0];
 }
-export async function listImagesMissingPhash(client: DbClient, limit = 50): Promise<{ id: string; storage_key: string }[]> {
-  const r = await client.query<{ id: string; storage_key: string }>(
-    `SELECT id, storage_key FROM mod_vouchers.images WHERE phash IS NULL ORDER BY uploaded_at ASC LIMIT $1`,
-    [limit]);
+export interface MissingPhashRow { id: string; storage_key: string; uploaded_at: Date; }
+export async function listImagesMissingPhash(
+  client: DbClient,
+  limit = 50,
+  after?: { uploadedAt: Date; id: string },
+): Promise<MissingPhashRow[]> {
+  if (!after) {
+    const r = await client.query<MissingPhashRow>(
+      `SELECT id, storage_key, uploaded_at FROM mod_vouchers.images WHERE phash IS NULL
+       ORDER BY uploaded_at ASC, id ASC LIMIT $1`, [limit]);
+    return r.rows;
+  }
+  const r = await client.query<MissingPhashRow>(
+    `SELECT id, storage_key, uploaded_at FROM mod_vouchers.images
+     WHERE phash IS NULL AND (uploaded_at > $2 OR (uploaded_at = $2 AND id > $3::uuid))
+     ORDER BY uploaded_at ASC, id ASC LIMIT $1`,
+    [limit, after.uploadedAt, after.id]);
   return r.rows;
 }
 export async function findDuplicateVoucher(client: DbClient, supplierId: string, voucherNo: string, voucherDate: string, excludeId?: string): Promise<{ id: string } | undefined> {

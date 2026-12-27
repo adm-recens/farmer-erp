@@ -23,3 +23,4 @@ export function createVouchersModule(opts: VouchersModuleOptions = {}): ModuleMa
   };
 }
 export const vouchersModule = createVouchersModule();
+export { backfillPhashes } from './phashBackfill.js';
