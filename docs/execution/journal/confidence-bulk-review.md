@@ -5,7 +5,7 @@
 - Decisions: D-065 (confidence), D-066 (bulk actions)
 - Addendum: `docs/superpowers/specs/2026-12-27-confidence-bulk-review-addendum.md`
 - Verification: root **99 passed | 1 skipped**; ui **19**; web **59**; typecheck/lint **0**; api/web builds **0**; Playwright **11/11**; testbox `a8e7fff` health/ready 200, version `1.0.3.0`, bundle `index-D3P3G84E.js`.
-- Summary: calibrated per-field AI confidence stored on voucher meta and shown in review/detail/list; Drafts tab Approve all/Reject all for current filters with partial-failure reporting and soft-delete reject.
+- Summary: calibrated per-field AI confidence stored on voucher meta and shown in review/detail/list; Drafts tab Approve all/Reject all for current filters with partial-failure reporting and soft-delete reject; batch results Remove all issues clears failed/duplicate/possible items so only processed drafts reach review.
 
 ## Interfaces produced/changed
 
@@ -33,6 +33,7 @@
 - Bulk errors now show the server message (e.g. >200 “narrow the filters”) instead of the generic validation copy; UI test added.
 - Settings hydrate local state once, so saving General no longer resets unsaved Vouchers input; cross-panel test added.
 - Bulk success invalidates `['voucher']` detail queries; System shows “Unavailable” when the modules query fails; only `VALIDATION_ERROR` bypasses the friendly copy; `DEFAULT_BULK_MAX_ITEMS` exported.
+- Follow-up: `Remove all issues (N)` in batch results clears failed/duplicate/possible items locally; a batch of only issues returns to the add screen.
 
 ## Concerns
 
