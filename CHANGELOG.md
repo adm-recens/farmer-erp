@@ -107,6 +107,19 @@ All notable changes to this project are recorded here. Product versions use
 ### Changed
 - Draft confirmation no longer requires opening the edit page; the existing edit flow remains available.
 
+## [1.0.1.1] — 2026-12-27 (retroactive)
+
+### Added
+- Global **Search** preference under Settings → Preferences, enabled by default, so the
+  installation can turn in-app free-text search on or off.
+- `@farmer/ui` `Switch` primitive with accessible `role="switch"` semantics.
+
+### Changed
+- When search is disabled, Dashboard and Vouchers hide their search boxes; a `?q=` on the
+  Vouchers URL is removed and `GET /vouchers?q=` ignores free-text filtering.
+- Recorded retroactively in the 1.0.1 line where it belonged; `VERSION` stays `1.0.2.8` and no
+  release tag is created for this entry.
+
 ## [1.0.1.0] — 2026-12-26
 
 ### Added

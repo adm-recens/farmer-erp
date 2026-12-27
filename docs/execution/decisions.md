@@ -351,3 +351,14 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - No-match `EmptyState` on both screens lists the supported fields and offers `Clear search`.
   - No DB/schema/security change. `GET /vouchers?q` gains date matching and drops notes/agent text matching.
 - Impact: Search behavior and hints are consistent across Dashboard and Vouchers; summary and visible list agree during search. Search/summary remain bounded by the dashboard's 100-row client-side set (TB-01).
+
+## D-062 — Global search toggle, enabled by default (2026-12-27, accepted)
+- Context: Free-text search exists on Dashboard and Vouchers and is useful by default, but an installation should be able to turn it off (policy or workflow preference) without editing code. Settings is the established global configuration surface.
+- Decision: Iteration recorded retroactively as **v1.0.1.1** (no `VERSION` bump, no tag):
+  - Add `CoreSettings.searchEnabled` (default **true**), persisted as `core.settings.search_enabled` JSONB, exposed by `GET/PATCH /api/v1/settings`; PATCH validates a boolean.
+  - Settings → Preferences gets an accessible `Switch` (`@farmer/ui`) saved with the existing form.
+  - When disabled: Dashboard and Vouchers hide their search boxes, Vouchers removes `q` from the URL and omits it from list requests, and `GET /vouchers` ignores `q` server-side.
+  - Summary endpoints are unchanged (they have no free-text `q`).
+  - Changelog records the change under `[1.0.1.1] — 2026-12-27 (retroactive)` to reflect where it belonged; the deployed image is still built from the current branch and versioned by git SHA.
+- Impact: Global search preference default-on; no DB migration, API shape change beyond the settings boolean, or security change. Testbox deployed with the existing uploads volume.
+- Addendum: `docs/superpowers/specs/2026-12-27-search-toggle-addendum.md`.
