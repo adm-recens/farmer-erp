@@ -17,8 +17,9 @@
 
 - Web suite: 62 passed; root 102 passed | 1 skipped; typecheck/lint/build green.
 - Detail tests cover manual/no-card and AI confidence; list tests cover multi-draft bulk actions.
-- Testbox `48a3a8c`: health/ready 200, bundle `index-z3ICb-L5.js`; browser screenshots at 390 confirm the cleaned list/detail/edit (`docs/execution/journal/screenshots/voucher-ui-{list,detail,edit}.png`).
-- Cleanup: host images 3.293 GB; registry 319.1 MB; retained `48a3a8c`, `2917afa`, `6bf8b45`; volumes untouched.
+- Testbox `a2eefa9`: health/ready 200, bundle `index-hx2OcDOs.js`; browser screenshots at 390 confirm the cleaned list/detail/edit (`docs/execution/journal/screenshots/voucher-ui-{list,detail,edit}.png`).
+- Live audit after deploy: list/search/status/Filters/Approve/Reject/Load more controls are 44px; detail Edit/Delete are 44px; no horizontal overflow or console errors.
+- Cleanup: host images 3.293 GB; registry 319.1 MB; retained `a2eefa9`, `48a3a8c`, `2917afa`; volumes untouched.
 
 ## Notes
 
