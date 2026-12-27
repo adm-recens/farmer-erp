@@ -22,9 +22,9 @@ retention, data audits, and secret-safe inspection.
 Keep the **current** image plus the **previous two release tags** (three total). Example after a
 new deploy `<SHA>`:
 
-- `localhost:5000/farmerapp:<SHA>` (current, in use by `testbox-app`)
+- `localhost:5000/farmerapp:69df8a1` (v1.0.3.0, current)
+- `localhost:5000/farmerapp:fb9ec2d` (search toggle iteration)
 - `localhost:5000/farmerapp:30197c0` (v1.0.2.8)
-- `localhost:5000/farmerapp:c82280f` (v1.0.2.7)
 
 Everything older may be removed from host storage and the registry. Rollback beyond the retained
 set requires rebuilding the image from git.
