@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -6,10 +6,8 @@ import {
   Button,
   ConfirmDialog,
   EmptyState,
-  ListRow,
+  Field,
   Money,
-  PageHeader,
-  Section,
   SegmentedControl,
   Sheet,
   Skeleton,
@@ -21,9 +19,16 @@ import { userMessage } from '../../api/errors.js';
 import type { VoucherListItem } from '../../api/types.js';
 import type { BulkActionResult } from './api.js';
 import { formatDisplayDate, formatInr } from '../../lib/format.js';
-import { isSearchActive, MIN_SEARCH_LENGTH } from '../../lib/search.js';
+import { useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { ConfidenceBadge } from './ConfidencePanel.js';
-import { bulkAction, confirmVoucher, deleteVoucher, getAgents, getSettings, getSuppliers, listVouchers } from './api.js';
+import { SupplierPicker } from './SupplierPicker.js';
+import {
+  bulkAction,
+  confirmVoucher,
+  deleteVoucher,
+  getSuppliers,
+  listVouchers,
+} from './api.js';
 
 const STATUS_TABS = [
   { label: 'All', value: 'all' },
@@ -31,40 +36,36 @@ const STATUS_TABS = [
   { label: 'Confirmed', value: 'confirmed' },
 ] as const;
 
-const inputStyle = {
-  width: '100%',
-  minHeight: '44px',
-  padding: 'var(--space-2) var(--space-3)',
+const mutedStyle = { color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' };
+
+const chipButtonStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 'var(--space-1)',
+  minHeight: '32px',
+  padding: '0 var(--space-2)',
+  borderRadius: 'var(--radius-pill)',
   border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius)',
-  background: 'var(--color-surface-subtle)',
+  background: 'var(--color-surface)',
   color: 'var(--color-text)',
-  fontSize: 'var(--font-size-md)',
+  fontSize: 'var(--font-size-xs)',
+  fontWeight: 'var(--font-weight-semibold)' as const,
+  cursor: 'pointer',
   fontFamily: 'inherit',
 };
 
-const mutedStyle = { color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' };
 
-const metaStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 'var(--space-2)',
-  flexWrap: 'wrap',
-  color: 'var(--color-muted)',
-  fontSize: 'var(--font-size-sm)',
-};
-
-function fieldLabelStyle() {
-  return {
-    display: 'flex',
-    flexDirection: 'column' as const,
-    gap: 'var(--space-1)',
-    fontSize: 'var(--font-size-sm)',
-    fontWeight: 'var(--font-weight-semibold)' as const,
-  };
+function groupByDate(items: VoucherListItem[]): { date: string; items: VoucherListItem[] }[] {
+  const groups = new Map<string, VoucherListItem[]>();
+  for (const item of items) {
+    const rows = groups.get(item.voucherDate) ?? [];
+    rows.push(item);
+    groups.set(item.voucherDate, rows);
+  }
+  return [...groups.entries()].map(([date, rows]) => ({ date, items: rows }));
 }
 
-function VoucherCard({
+function LedgerRow({
   voucher,
   pendingAction,
   onApprove,
@@ -76,15 +77,31 @@ function VoucherCard({
   onReject: (voucher: VoucherListItem) => void;
 }) {
   return (
-    <ListRow>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
+    <div
+      role="listitem"
+      className="ledger-row"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-1)',
+        padding: 'var(--space-3) 0',
+        borderBottom: '1px solid var(--color-border)',
+      }}
+    >
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1fr) auto',
+          alignItems: 'start',
+          gap: 'var(--space-3)',
+        }}
+      >
         <Link
           to={'/vouchers/' + voucher.id}
           style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: 'var(--space-1)',
-            flex: 1,
+            gap: '2px',
             minWidth: 0,
             textDecoration: 'none',
             color: 'inherit',
@@ -92,35 +109,67 @@ function VoucherCard({
         >
           <span
             data-testid="voucher-supplier"
-            style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-semibold)', lineHeight: 'var(--line-height-tight)' }}
+            style={{
+              fontSize: 'var(--font-size-lg)',
+              fontWeight: 'var(--font-weight-semibold)',
+              lineHeight: 'var(--line-height-tight)',
+              overflowWrap: 'anywhere',
+            }}
           >
             {voucher.supplierName}
           </span>
-          <span data-testid="voucher-agent" style={mutedStyle}>
-            Agent: {voucher.agentName}
-          </span>
-          <span style={metaStyle}>
-            <span>{voucher.voucherNo}</span>
+          <span
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-1)',
+              flexWrap: 'wrap',
+              color: 'var(--color-muted)',
+              fontSize: 'var(--font-size-sm)',
+              minWidth: 0,
+            }}
+          >
+            <span className="tnum">{voucher.voucherNo}</span>
             <span aria-hidden="true">·</span>
-            <span>{formatDisplayDate(voucher.voucherDate)}</span>
+            <span data-testid="voucher-agent">Agent: {voucher.agentName}</span>
           </span>
         </Link>
+
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'flex-end',
-            gap: 'var(--space-1)',
+            gap: '2px',
             textAlign: 'right',
           }}
         >
           <Money value={formatInr(voucher.grandTotal)} strong />
-          <ConfidenceBadge value={voucher.extractionConfidence} />
-          <StatusChip status={voucher.status} />
+          <span
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: 'var(--space-1)',
+              flexWrap: 'wrap',
+            }}
+          >
+            <ConfidenceBadge value={voucher.extractionConfidence} />
+            <StatusChip status={voucher.status} />
+          </span>
         </div>
       </div>
+
       {voucher.status === 'draft' ? (
-        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginTop: 'var(--space-2)' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-2)',
+            flexWrap: 'wrap',
+            marginTop: 'var(--space-1)',
+          }}
+        >
           <Link
             to={'/vouchers/' + voucher.id + '/edit'}
             style={{
@@ -129,7 +178,7 @@ function VoucherCard({
               justifyContent: 'center',
               boxSizing: 'border-box',
               minHeight: '44px',
-              padding: 'var(--space-2) var(--space-3)',
+              padding: '0 var(--space-3)',
               borderRadius: 'var(--radius)',
               border: '1px solid var(--color-border)',
               background: 'transparent',
@@ -142,6 +191,7 @@ function VoucherCard({
             Review
           </Link>
           <Button
+            style={{ minHeight: '44px', padding: '0 var(--space-3)' }}
             onClick={() => onApprove(voucher)}
             loading={pendingAction === 'approve'}
             disabled={pendingAction !== null}
@@ -151,6 +201,7 @@ function VoucherCard({
           </Button>
           <Button
             variant="danger"
+            style={{ minHeight: '44px', padding: '0 var(--space-3)' }}
             onClick={() => onReject(voucher)}
             loading={pendingAction === 'reject'}
             disabled={pendingAction !== null}
@@ -160,35 +211,25 @@ function VoucherCard({
           </Button>
         </div>
       ) : null}
-    </ListRow>
+    </div>
   );
 }
 
 export function VoucherListPage(): JSX.Element {
   const [params, setParams] = useSearchParams();
+  const isWide = useMediaQuery('(min-width: 44rem)');
 
   const status = params.get('status') ?? 'all';
-  const q = params.get('q') ?? '';
   const from = params.get('from') ?? '';
   const to = params.get('to') ?? '';
-  const agentId = params.get('agentId') ?? '';
   const supplierId = params.get('supplierId') ?? '';
 
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [search, setSearch] = useState(q);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<VoucherListItem | null>(null);
   const [bulkTarget, setBulkTarget] = useState<'approve' | 'reject' | null>(null);
   const [bulkFailures, setBulkFailures] = useState<BulkActionResult['failed']>([]);
-  const syncedRef = useRef(q);
-  const settings = useQuery({ queryKey: ['settings'], queryFn: getSettings });
-  const searchReady = settings.isSuccess || settings.isError;
-  const searchEnabled = settings.data?.searchEnabled ?? true;
-  const allowSearch = searchReady && searchEnabled;
-  const trimmedSearch = (allowSearch ? search : '').trim();
-  const searchActive = allowSearch && isSearchActive(search);
-  const activeQ = allowSearch && isSearchActive(q) ? q.trim() : '';
 
   const action = useMutation({
     mutationFn: async (vars: { id: string; action: 'approve' | 'reject'; voucherNo: string }) => {
@@ -213,13 +254,11 @@ export function VoucherListPage(): JSX.Element {
   });
 
   const bulk = useMutation({
-    mutationFn: (action: 'approve' | 'reject') =>
+    mutationFn: (next: 'approve' | 'reject') =>
       bulkAction({
-        action,
-        ...(activeQ ? { q: activeQ } : {}),
+        action: next,
         ...(from ? { from } : {}),
         ...(to ? { to } : {}),
-        ...(agentId ? { agentId } : {}),
         ...(supplierId ? { supplierId } : {}),
       }),
     onSuccess: (result) => {
@@ -253,43 +292,12 @@ export function VoucherListPage(): JSX.Element {
     });
   }
 
-  useEffect(() => {
-    if (!searchReady || searchEnabled) return;
-    setSearch('');
-    syncedRef.current = '';
-    setParams((current) => {
-      const next = new URLSearchParams(current);
-      next.delete('q');
-      return next;
-    }, { replace: true });
-  }, [searchReady, searchEnabled, setParams]);
-
-  useEffect(() => {
-    if (!allowSearch) return;
-    const handle = setTimeout(() => {
-      const trimmed = search.trim();
-      const nextQ = trimmed.length >= MIN_SEARCH_LENGTH ? trimmed : '';
-      if (nextQ === syncedRef.current) return;
-      syncedRef.current = nextQ;
-      setParams((current) => {
-        const next = new URLSearchParams(current);
-        if (nextQ) next.set('q', nextQ);
-        else next.delete('q');
-        return next;
-      }, { replace: true });
-    }, 300);
-    return () => clearTimeout(handle);
-  }, [search, setParams, allowSearch]);
-
-  const agents = useQuery({ queryKey: ['agents'], queryFn: getAgents });
   const suppliers = useQuery({ queryKey: ['suppliers'], queryFn: getSuppliers });
 
   const baseQuery = new URLSearchParams();
   if (status !== 'all') baseQuery.set('status', status);
-  if (activeQ) baseQuery.set('q', activeQ);
   if (from) baseQuery.set('from', from);
   if (to) baseQuery.set('to', to);
-  if (agentId) baseQuery.set('agentId', agentId);
   if (supplierId) baseQuery.set('supplierId', supplierId);
   baseQuery.set('limit', '20');
   const paramsString = baseQuery.toString();
@@ -312,60 +320,83 @@ export function VoucherListPage(): JSX.Element {
   const total = Number(vouchers.data?.pages[0]?.meta.total ?? items.length);
 
   function clearFilters() {
-    setSearch('');
-    syncedRef.current = '';
     setParams((current) => {
       const next = new URLSearchParams(current);
-      for (const key of ['q', 'from', 'to', 'agentId', 'supplierId']) next.delete(key);
+      for (const key of ['from', 'to', 'supplierId']) next.delete(key);
       return next;
     });
-    setSheetOpen(false);
   }
 
-  function clearSearch() {
-    setSearch('');
-    syncedRef.current = '';
-    setParams((current) => {
-      const next = new URLSearchParams(current);
-      next.delete('q');
-      return next;
-    }, { replace: true });
+  const hasFilters = Boolean(from || to || supplierId);
+
+  const filterChips: { key: string; label: string }[] = [];
+  if (from) filterChips.push({ key: 'from', label: `From ${formatDisplayDate(from)}` });
+  if (to) filterChips.push({ key: 'to', label: `To ${formatDisplayDate(to)}` });
+  if (supplierId) {
+    const name = suppliers.data?.find((supplier) => supplier.id === supplierId)?.name ?? 'Supplier';
+    filterChips.push({ key: 'supplierId', label: name });
   }
+
+  const filterPanel = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <div className="filter-grid">
+        <Field label="Supplier">
+          <SupplierPicker
+            suppliers={suppliers.data ?? []}
+            value={supplierId}
+            onChange={(id) => setParam('supplierId', id)}
+          />
+        </Field>
+        <Field label="From">
+          <input
+            type="date"
+            aria-label="From date"
+            value={from}
+            onChange={(event) => setParam('from', event.target.value)}
+            className="input"
+          />
+        </Field>
+        <Field label="To">
+          <input
+            type="date"
+            aria-label="To date"
+            value={to}
+            onChange={(event) => setParam('to', event.target.value)}
+            className="input"
+          />
+        </Field>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+        <Button variant="secondary" onClick={clearFilters}>
+          Clear filters
+        </Button>
+        <Button onClick={() => setFiltersOpen(false)}>Done</Button>
+      </div>
+    </div>
+  );
 
   let body;
   if (vouchers.isLoading) {
     body = <Skeleton lines={6} />;
   } else if (vouchers.isError) {
     body = (
-      <Section ariaLabel="Voucher list error">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
         <Banner tone="error">{userMessage(vouchers.error)}</Banner>
         <div>
           <Button variant="secondary" onClick={() => vouchers.refetch()}>
             Retry
           </Button>
         </div>
-      </Section>
+      </div>
     );
   } else if (items.length === 0) {
-    body = activeQ ? (
+    body = hasFilters ? (
       <EmptyState
-        title="No vouchers match your search"
+        title="No vouchers match these filters"
         action={
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 'var(--space-2)',
-            }}
-          >
-            <p style={{ margin: 0, fontSize: 'var(--font-size-sm)' }}>
-              Try a supplier name, voucher number, or date (DD/MM/YYYY).
-            </p>
-            <Button variant="secondary" onClick={clearSearch}>
-              Clear search
-            </Button>
-          </div>
+          <Button variant="secondary" onClick={clearFilters}>
+            Clear filters
+          </Button>
         }
       />
     ) : (
@@ -375,22 +406,36 @@ export function VoucherListPage(): JSX.Element {
       />
     );
   } else {
+    const groups = groupByDate(items);
     body = (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-        {items.map((voucher) => (
-          <VoucherCard
-            key={voucher.id}
-            voucher={voucher}
-            pendingAction={pendingActionFor(voucher.id)}
-            onApprove={(target) =>
-              action.mutate({ id: target.id, action: 'approve', voucherNo: target.voucherNo })
-            }
-            onReject={(target) => setRejectTarget(target)}
-          />
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        {groups.map((group) => (
+          <section key={group.date} aria-label={`Vouchers on ${formatDisplayDate(group.date)}`}>
+            <div className="date-head">
+              <span className="eyebrow">{formatDisplayDate(group.date)}</span>
+              <span className="meta">
+                {group.items.length} voucher{group.items.length === 1 ? '' : 's'}
+              </span>
+            </div>
+            <div role="list">
+              {group.items.map((voucher) => (
+                <LedgerRow
+                  key={voucher.id}
+                  voucher={voucher}
+                  pendingAction={pendingActionFor(voucher.id)}
+                  onApprove={(target) =>
+                    action.mutate({ id: target.id, action: 'approve', voucherNo: target.voucherNo })
+                  }
+                  onReject={(target) => setRejectTarget(target)}
+                />
+              ))}
+            </div>
+          </section>
         ))}
         {vouchers.hasNextPage ? (
           <Button
             variant="secondary"
+            style={{ marginTop: 'var(--space-3)' }}
             onClick={() => vouchers.fetchNextPage()}
             loading={vouchers.isFetchingNextPage}
           >
@@ -401,56 +446,68 @@ export function VoucherListPage(): JSX.Element {
     );
   }
 
-  const hasFilters = Boolean(activeQ || from || to || agentId || supplierId);
   const statusLabel = status === 'draft' ? 'drafts' : status === 'confirmed' ? 'confirmed' : 'vouchers';
-  const countLabel = vouchers.isLoading ? 'Loading vouchers' : `${total} ${statusLabel}`;
+  const subtitle = vouchers.isLoading
+    ? 'Loading…'
+    : hasFilters
+      ? `${total} matching`
+      : `${total} ${statusLabel} · Newest first`;
 
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <PageHeader
-        title={countLabel}
-        subtitle={hasFilters ? 'Filtered results' : 'Newest first'}
-        action={
-          <Button variant="secondary" onClick={() => setSheetOpen(true)}>
-            Filters
-          </Button>
-        }
-      />
+    <section
+      className="page list-measure"
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 'var(--space-3)',
+        }}
+      >
+        <span className="subtitle">{subtitle}</span>
+        <Button variant="secondary" onClick={() => setFiltersOpen((open) => !open)}>
+          Filters
+        </Button>
+      </div>
 
-      <SegmentedControl
-        ariaLabel="Status"
-        options={STATUS_TABS.map((tab) => ({ value: tab.value, label: tab.label }))}
-        value={status}
-        onChange={(value) => setParam('status', value === 'all' ? '' : value)}
-      />
+      <div style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+        <SegmentedControl
+          ariaLabel="Status"
+          options={STATUS_TABS.map((tab) => ({ value: tab.value, label: tab.label }))}
+          value={status}
+          onChange={(value) => setParam('status', value === 'all' ? '' : value)}
+        />
+      </div>
 
-      {allowSearch ? (
-        <>
-          <input
-            type="search"
-            aria-label="Search vouchers"
-            placeholder="Search supplier, voucher no, date"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            style={inputStyle}
-          />
-
-          {trimmedSearch.length > 0 && !searchActive ? (
-            <p
-              role="status"
-              style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}
-            >
-              Type at least {MIN_SEARCH_LENGTH} characters to search.
-            </p>
-          ) : null}
-        </>
+      {isWide && filtersOpen ? (
+        <div className="card" style={{ padding: 'var(--space-3)' }}>
+          {filterPanel}
+        </div>
       ) : null}
 
-      {hasFilters ? (
-        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-          <Button variant="secondary" onClick={clearFilters}>
-            Clear filters
-          </Button>
+      <Sheet open={!isWide && filtersOpen} title="Filters" onClose={() => setFiltersOpen(false)}>
+        {filterPanel}
+      </Sheet>
+
+      {filterChips.length > 0 ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2)' }}>
+          {filterChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={() => setParam(chip.key, '')}
+              style={chipButtonStyle}
+              aria-label={`Remove ${chip.label} filter`}
+            >
+              {chip.label}
+              <span aria-hidden="true">×</span>
+            </button>
+          ))}
+          <button type="button" onClick={clearFilters} style={{ ...chipButtonStyle, borderColor: 'transparent', background: 'transparent', textDecoration: 'underline' }}>
+            Clear all
+          </button>
         </div>
       ) : null}
 
@@ -462,13 +519,12 @@ export function VoucherListPage(): JSX.Element {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 'var(--space-2)',
-            padding: 'var(--space-3)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius)',
-            background: 'var(--color-surface)',
+            padding: 'var(--space-2) 0',
+            borderTop: '1px solid var(--color-border)',
+            borderBottom: '1px solid var(--color-border)',
           }}
         >
-          <span style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' }}>
+          <span style={mutedStyle}>
             {total} draft{total === 1 ? '' : 's'}{hasFilters ? ' matching filters' : ''}
           </span>
           <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
@@ -498,70 +554,6 @@ export function VoucherListPage(): JSX.Element {
           {bulkFailures.length > 5 ? '…' : ''}
         </Banner>
       ) : null}
-
-      <Sheet open={sheetOpen} title="Filters" onClose={() => setSheetOpen(false)}>
-        <div style={fieldLabelStyle()}>
-          <label htmlFor="filter-from">From</label>
-          <input
-            id="filter-from"
-            type="date"
-            aria-label="From date"
-            value={from}
-            onChange={(event) => setParam('from', event.target.value)}
-            style={inputStyle}
-          />
-        </div>
-        <div style={fieldLabelStyle()}>
-          <label htmlFor="filter-to">To</label>
-          <input
-            id="filter-to"
-            type="date"
-            aria-label="To date"
-            value={to}
-            onChange={(event) => setParam('to', event.target.value)}
-            style={inputStyle}
-          />
-        </div>
-        <div style={fieldLabelStyle()}>
-          <label htmlFor="filter-agent">Agent</label>
-          <select
-            id="filter-agent"
-            aria-label="Agent"
-            value={agentId}
-            onChange={(event) => setParam('agentId', event.target.value)}
-            style={inputStyle}
-          >
-            <option value="">All agents</option>
-            {(agents.data ?? []).map((agent) => (
-              <option key={agent.id} value={agent.id}>
-                {agent.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div style={fieldLabelStyle()}>
-          <label htmlFor="filter-supplier">Supplier</label>
-          <select
-            id="filter-supplier"
-            aria-label="Supplier"
-            value={supplierId}
-            onChange={(event) => setParam('supplierId', event.target.value)}
-            style={inputStyle}
-          >
-            <option value="">All suppliers</option>
-            {(suppliers.data ?? []).map((supplier) => (
-              <option key={supplier.id} value={supplier.id}>
-                {supplier.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <Button variant="secondary" onClick={clearFilters}>
-            Clear filters
-          </Button>
-        </div>
-      </Sheet>
 
       {action.isError ? <Banner tone="error">{userMessage(action.error)}</Banner> : null}
       {bulk.isError ? (

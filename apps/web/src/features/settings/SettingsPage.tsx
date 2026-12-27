@@ -6,8 +6,8 @@ import {
   Banner,
   Button,
   NumericInput,
-  PageHeader,
   Section,
+  SegmentedControl,
   SettingRow,
   Skeleton,
   StatusChip,
@@ -18,6 +18,7 @@ import { apiRequest } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useMediaQuery } from '../../hooks/useMediaQuery.js';
+import { useTheme, type ThemePreference } from '../../hooks/useTheme.js';
 import { getSettings, updateSettings } from '../vouchers/api.js';
 import { FEATURE_NOTES, statusLabel } from './featureNotes.js';
 
@@ -42,18 +43,6 @@ const formStyle = {
   flexDirection: 'column' as const,
 };
 
-const inputStyle = {
-  width: '100%',
-  boxSizing: 'border-box' as const,
-  minHeight: '44px',
-  padding: 'var(--space-2) var(--space-3)',
-  border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius)',
-  background: 'var(--color-surface)',
-  color: 'var(--color-text)',
-  fontSize: 'var(--font-size-md)',
-  fontFamily: 'inherit',
-};
 
 const saveRowStyle = {
   display: 'flex',
@@ -76,7 +65,8 @@ export function SettingsPage(): JSX.Element {
   const queryClient = useQueryClient();
   const { me, logout } = useAuth();
   const [params, setParams] = useSearchParams();
-  const narrow = useMediaQuery('(max-width: 720px)');
+  const narrow = useMediaQuery('(max-width: 44rem)');
+  const { preference: themePreference, setPreference: setThemePreference } = useTheme();
   const requested = params.get('section');
   const section: SectionId = isSection(requested) ? requested : 'general';
 
@@ -175,7 +165,7 @@ export function SettingsPage(): JSX.Element {
               <input
                 id="settings-timezone"
                 type="text"
-                style={{ ...inputStyle, width: narrow ? '100%' : '220px' }}
+                className="input" style={{ maxWidth: narrow ? '100%' : '20rem' }}
                 value={timezone}
                 onChange={(event) => setTimezone(event.target.value)}
               />
@@ -190,7 +180,7 @@ export function SettingsPage(): JSX.Element {
               <input
                 id="settings-currency"
                 type="text"
-                style={{ ...inputStyle, width: narrow ? '100%' : '220px' }}
+                className="input" style={{ maxWidth: narrow ? '100%' : '20rem' }}
                 value={currency}
                 onChange={(event) => setCurrency(event.target.value)}
               />
@@ -202,7 +192,7 @@ export function SettingsPage(): JSX.Element {
             htmlFor="settings-tolerance"
             stacked={narrow}
             control={
-              <div style={{ width: narrow ? '100%' : '220px' }}>
+              <div style={{ width: '100%', maxInlineSize: '20rem' }}>
                 <NumericInput
                   id="settings-tolerance"
                   value={tolerance}
@@ -214,9 +204,26 @@ export function SettingsPage(): JSX.Element {
           <Switch
             id="settings-search"
             label="Enable search"
-            description="Show free-text search on Dashboard and Vouchers."
+            description="Show free-text search on the Dashboard."
             checked={searchEnabled}
             onChange={setSearchEnabled}
+          />
+          <SettingRow
+            label="Theme"
+            description="Light, dark, or follow this device."
+            stacked={narrow}
+            control={
+              <SegmentedControl
+                ariaLabel="Theme"
+                options={[
+                  { value: 'system', label: 'System' },
+                  { value: 'light', label: 'Light' },
+                  { value: 'dark', label: 'Dark' },
+                ]}
+                value={themePreference}
+                onChange={(value) => setThemePreference(value as ThemePreference)}
+              />
+            }
           />
           <div style={saveRowStyle}>
             <Button type="submit" loading={saveGeneral.isPending}>
@@ -250,7 +257,7 @@ export function SettingsPage(): JSX.Element {
             htmlFor="settings-max-uploads"
             stacked={narrow}
             control={
-              <div style={{ width: narrow ? '100%' : '220px' }}>
+              <div style={{ width: '100%', maxInlineSize: '20rem' }}>
                 <NumericInput
                   id="settings-max-uploads"
                   value={maxUploads}
@@ -381,99 +388,41 @@ export function SettingsPage(): JSX.Element {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-      <PageHeader
-        title="Application Settings"
-        subtitle="Manage workspace preferences, voucher capture limits, modules and system information."
-      />
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: narrow ? '1fr' : '168px minmax(0, 1fr)',
-          gap: 'var(--space-4)',
-          alignItems: 'start',
-        }}
-      >
-        <nav aria-label="Settings sections">
-          {narrow ? (
-            <div
-              aria-label="Settings sections"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                gap: 4,
-                padding: 4,
-                border: '1px solid var(--color-border)',
-                borderRadius: 'var(--radius)',
-                background: 'var(--color-surface-subtle)',
-              }}
-            >
-              {SECTIONS.map((item) => {
-                const active = item.value === section;
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => selectSection(item.value)}
-                    style={{
-                      minHeight: '44px',
-                      padding: '0 6px',
-                      borderRadius: 'var(--radius-pill)',
-                      border: '1px solid transparent',
-                      background: active ? 'var(--color-primary)' : 'transparent',
-                      color: active ? 'var(--color-primary-contrast)' : 'var(--color-muted)',
-                      fontSize: 'var(--font-size-sm)',
-                      fontWeight: 'var(--font-weight-semibold)',
-                      cursor: 'pointer',
-                      fontFamily: 'inherit',
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 2,
-                padding: 4,
-                border: '1px solid var(--color-border)',
-                borderRadius: 'var(--radius)',
-                background: 'var(--color-surface)',
-              }}
-            >
-              {SECTIONS.map((item) => {
-                const active = item.value === section;
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => selectSection(item.value)}
-                    style={{
-                      minHeight: '44px',
-                      padding: '0 var(--space-3)',
-                      borderRadius: 'var(--radius-sm)',
-                      border: '1px solid transparent',
-                      background: active ? 'var(--color-chip-bg)' : 'transparent',
-                      color: active ? 'var(--color-chip-text)' : 'var(--color-text)',
-                      fontWeight: active ? 'var(--font-weight-semibold)' : 'var(--font-weight-medium)',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      fontFamily: 'inherit',
-                      fontSize: 'var(--font-size-md)',
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+    <div className="page">
+      <div className="intro">
+        <span className="subtitle">
+          Manage workspace preferences, voucher capture limits, modules and system information.
+        </span>
+      </div>
+      <div className="settings-layout">
+        <nav aria-label="Settings sections" className="settings-nav">
+          {SECTIONS.map((item) => {
+            const active = item.value === section;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => selectSection(item.value)}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 var(--space-3)',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid transparent',
+                  background: active ? 'var(--color-chip-bg)' : 'transparent',
+                  color: active ? 'var(--color-chip-text)' : 'var(--color-text)',
+                  fontWeight: active ? 'var(--font-weight-semibold)' : 'var(--font-weight-medium)',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  fontSize: 'var(--font-size-md)',
+                  flex: '0 0 auto',
+                }}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </nav>
         <div>{panel}</div>
       </div>

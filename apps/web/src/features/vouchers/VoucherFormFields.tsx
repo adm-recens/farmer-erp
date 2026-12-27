@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Controller } from 'react-hook-form';
 import type {
   Control,
@@ -10,19 +10,8 @@ import type {
 import { Button, Field, NumericInput, Section, StatRow } from '@farmer/ui';
 import { multiplyMoney } from '@farmer/shared';
 import type { VoucherFormValues } from './VoucherForm.js';
+import { SourceReceipt } from './SourceReceipt.js';
 
-const inputStyle: CSSProperties = {
-  width: '100%',
-  boxSizing: 'border-box',
-  minHeight: '44px',
-  padding: 'var(--space-2) var(--space-3)',
-  border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius)',
-  background: 'var(--color-surface)',
-  color: 'var(--color-text)',
-  fontSize: 'var(--font-size-md)',
-  fontFamily: 'inherit',
-};
 
 const sectionLabelStyle: CSSProperties = {
   margin: 0,
@@ -58,6 +47,49 @@ export function itemAmount(qty: string, price: string): string {
   }
 }
 
+export function VoucherFields({
+  receiptUrl,
+  children,
+}: {
+  receiptUrl?: string | null;
+  children: ReactNode;
+}) {
+  const columnStyle: CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'var(--space-3)',
+    minWidth: 0,
+  };
+
+  const fields = (
+    <div
+      className="card"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-3)',
+        padding: 'var(--space-4)',
+        minWidth: 0,
+      }}
+    >
+      {children}
+    </div>
+  );
+
+  if (!receiptUrl) {
+    return <div style={columnStyle}>{fields}</div>;
+  }
+
+  return (
+    <div className="workspace">
+      <aside className="receipt-rail" aria-label="Source receipt">
+        <SourceReceipt url={receiptUrl} alt="Voucher receipt" />
+      </aside>
+      <div style={columnStyle}>{fields}</div>
+    </div>
+  );
+}
+
 export function HeaderFields({
   register,
   errors,
@@ -72,7 +104,7 @@ export function HeaderFields({
         <Field label="Supplier Name" htmlFor="supplierName" error={errors.supplierName?.message}>
           <input
             id="supplierName"
-            style={{ ...inputStyle, fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-semibold)' }}
+            className="input" style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-semibold)' }}
             {...register('supplierName')}
           />
         </Field>
@@ -80,10 +112,10 @@ export function HeaderFields({
 
       <div style={fieldGridStyle}>
         <Field label="Voucher No" htmlFor="voucherNo" error={errors.voucherNo?.message}>
-          <input id="voucherNo" style={inputStyle} {...register('voucherNo')} />
+          <input id="voucherNo" className="input" {...register('voucherNo')} />
         </Field>
         <Field label="Voucher Date" htmlFor="voucherDate" error={errors.voucherDate?.message}>
-          <input id="voucherDate" type="date" style={inputStyle} {...register('voucherDate')} />
+          <input id="voucherDate" type="date" className="input" {...register('voucherDate')} />
         </Field>
       </div>
 
@@ -91,19 +123,19 @@ export function HeaderFields({
         <h2 style={sectionLabelStyle}>Agent details</h2>
         <div style={fieldGridStyle}>
           <Field label="Agent Name" htmlFor="agentName" error={errors.agentName?.message}>
-            <input id="agentName" style={inputStyle} {...register('agentName')} />
+            <input id="agentName" className="input" {...register('agentName')} />
           </Field>
           <Field label="Agent Address" htmlFor="agentAddress">
-            <input id="agentAddress" style={inputStyle} {...register('agentAddress')} />
+            <input id="agentAddress" className="input" {...register('agentAddress')} />
           </Field>
           <Field label="Agent Phone" htmlFor="agentPhone">
-            <input id="agentPhone" style={inputStyle} {...register('agentPhone')} />
+            <input id="agentPhone" className="input" {...register('agentPhone')} />
           </Field>
         </div>
       </section>
 
       <Field label="Notes" htmlFor="notes">
-        <textarea id="notes" style={{ ...inputStyle, minHeight: '72px' }} {...register('notes')} />
+        <textarea id="notes" className="input" style={{ minHeight: '72px' }} {...register('notes')} />
       </Field>
     </Section>
   );
@@ -232,7 +264,7 @@ export function DeductionsEditor({
           </div>
           <Field label="Label">
             <input
-              style={inputStyle}
+              className="input"
               placeholder="Unlabeled deduction"
               aria-label="Deduction label"
               {...register(`deductions.${index}.label`)}
@@ -241,7 +273,7 @@ export function DeductionsEditor({
           <div style={fieldGridStyle}>
             <Field label="Rate %">
               <input
-                style={inputStyle}
+                className="input"
                 aria-label="Deduction rate"
                 {...register(`deductions.${index}.ratePercent`)}
               />

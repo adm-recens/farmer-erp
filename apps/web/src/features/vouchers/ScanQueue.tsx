@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Banner, Button, Progress } from '@farmer/ui';
+import { ActionBar, Banner, Button, Progress } from '@farmer/ui';
 import { idempotencyKey } from '../../api/client.js';
 import type { VoucherDetail } from '../../api/types.js';
 import { scanImage } from './api.js';
@@ -54,12 +54,6 @@ export interface ScanQueueProps {
   onBusyChange?(busy: boolean): void;
 }
 
-const cardStyle = {
-  border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius)',
-  background: 'var(--color-surface)',
-  padding: 'var(--space-3)',
-};
 
 const mutedStyle = { color: 'var(--color-muted)', fontSize: '0.875rem' };
 
@@ -368,14 +362,15 @@ export function ScanQueue({ online, onManualFallback, onBusyChange, maxItems = B
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
       {phase === 'idle' ? (
         <div
+          className="card"
           onDragOver={(event) => event.preventDefault()}
           onDrop={onDrop}
           style={{
             display: 'flex',
             flexDirection: 'column',
             gap: 'var(--space-3)',
-            paddingTop: 'var(--space-3)',
-            borderTop: '1px solid var(--color-border)',
+            padding: 'var(--space-4)',
+            borderStyle: 'dashed',
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
@@ -460,7 +455,7 @@ export function ScanQueue({ online, onManualFallback, onBusyChange, maxItems = B
                 <li
                   key={item.id}
                   role={item.status === 'failed' ? 'alert' : undefined}
-                  style={{ ...cardStyle, display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-start' }}
+                  className="card" style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-start', padding: 'var(--space-3)' }}
                 >
                   {item.previewUrl ? (
                     <img
@@ -563,7 +558,7 @@ export function ScanQueue({ online, onManualFallback, onBusyChange, maxItems = B
       ) : null}
 
       {phase === 'running' || phase === 'paused' || phase === 'done' ? (
-        <section style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', padding: 'var(--space-3)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
             <span role="status" aria-live="polite" aria-atomic="true">
               {phase === 'paused'
@@ -584,7 +579,7 @@ export function ScanQueue({ online, onManualFallback, onBusyChange, maxItems = B
       ) : null}
 
       {phase === 'done' && total > 0 ? (
-        <section style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', padding: 'var(--space-3)' }}>
           <strong>{total} receipt{total === 1 ? '' : 's'} processed</strong>
           <span style={mutedStyle}>
             {succeeded.length} draft{succeeded.length === 1 ? '' : 's'} ready ·{' '}
@@ -615,38 +610,17 @@ export function ScanQueue({ online, onManualFallback, onBusyChange, maxItems = B
       ) : null}
 
       {phase === 'idle' && total > 0 ? (
-        <>
-          <div aria-hidden="true" style={{ height: 96 }} />
-          <div
-            style={{
-              position: 'fixed',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              bottom: 'calc(84px + env(safe-area-inset-bottom))',
-              width: 'calc(100% - 32px)',
-              maxWidth: '688px',
-              zIndex: 20,
-              display: 'flex',
-              gap: 'var(--space-2)',
-              alignItems: 'center',
-              padding: 'var(--space-2)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius)',
-              background: 'var(--color-surface)',
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
-            }}
+        <ActionBar sticky>
+          <Button
+            onClick={() => void runBatch(itemsRef.current.filter((item) => item.status === 'queued'))}
+            disabled={!online || queued === 0}
+            loading={false}
+            style={{ flex: 1 }}
           >
-            <Button
-              onClick={() => void runBatch(itemsRef.current.filter((item) => item.status === 'queued'))}
-              disabled={!online || queued === 0}
-              loading={false}
-              style={{ flex: 1 }}
-            >
-              Extract {total === 1 ? 'receipt' : `${total} receipts`}
-            </Button>
-            {!online ? <span style={mutedStyle}>No connection.</span> : null}
-          </div>
-        </>
+            Extract {total === 1 ? 'receipt' : `${total} receipts`}
+          </Button>
+          {!online ? <span style={mutedStyle}>No connection.</span> : null}
+        </ActionBar>
       ) : null}
     </div>
   );

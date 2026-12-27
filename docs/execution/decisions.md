@@ -435,3 +435,45 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Follow-up: `Button` uses `box-sizing:border-box`; Review/Edit links are border-box; Remove item/deduction controls are 44px. This removes stretched 62px action rows and undersized 36px controls.
 - Impact: Cleaner voucher list/detail/edit surfaces; `VERSION`/tags unchanged.
 - Addendum: none.
+
+## D-070 — Vouchers ledger UI redesign + source-of-truth receipt (2026-12-27, accepted)
+- Context: The Vouchers list was a stack of bordered cards with ~6 full-width blocks before content and heavy per-draft action rows; the detail/review surfaces treated the uploaded receipt as a small bottom thumbnail even though the receipt is the module's only source of truth.
+- Decision: UI-only redesign under the current `1.0.3.0` line:
+  - `/vouchers` becomes a flat ledger: compact title/search/status toolbar, dismissible filter chips, sticky-free date-group headers with hairline dividers, quiet status/confidence, compact draft Review/Approve/Reject cluster (44px targets).
+  - Slim totals strip uses existing `GET /vouchers/summary`; shown on All (`includeDrafts`) and Confirmed, hidden on Drafts because the summary query cannot scope drafts-only.
+  - Detail and review/edit place the receipt as a structural anchor via a shared `SourceReceipt`: left sticky column on wide screens, hero card on phones, with upload date and pixel dimensions.
+  - No API/DB/schema/security change; no search or behavior change.
+- Impact: Voucher list/detail/review/edit surfaces; `VERSION`/tags unchanged; test hooks and copy preserved.
+- Addendum: `docs/superpowers/specs/2026-12-27-vouchers-ledger-ui-addendum.md`.
+
+## D-071 — Vouchers list: filters-only, count-only header (2026-12-27, accepted)
+- Context: the vouchers list carried a money totals strip, a free-text search box with a 2-character rule, a global search setting gate, an agent filter, and a separate filter sheet — more surface than the ledger needs at this stage and the search/filter split felt inconsistent.
+- Decision: UI-only, under the current `1.0.3.0` line:
+  - The header shows only the voucher count (`N vouchers · Newest first`); the gross/deductions/grand totals strip and its `/summary` query are removed. Per-voucher row amounts remain.
+  - Free-text search, the `q` URL param, and the `searchEnabled` gate are removed from this page (Dashboard search is unchanged; the global setting still governs Dashboard).
+  - One filter surface (bottom sheet on phones, inline panel on desktop) with a searchable **Supplier** combobox (typeahead + full supplier list + “All suppliers”) and **From/To** date range. The Agent filter is removed.
+  - Uses existing `GET /vouchers?supplierId&from&to`; bulk actions send only those filters. No API/schema change.
+- Impact: `VoucherListPage`, new `SupplierPicker`, list tests; `VERSION`/tags unchanged.
+- Addendum: `docs/superpowers/specs/2026-12-27-vouchers-ledger-ui-addendum.md`.
+
+## D-072 — Warm editorial vouchers UI + fluid/container-aware layout (2026-12-27, accepted)
+- Context: voucher detail/review still read as boxy, fixed-width screens (720px shell, fixed 280/320px columns and fixed-size receipt thumbnails), which looks dated and does not adapt to different canvases (side panels, ultrawide, phones).
+- Decision: UI-only, under the current `1.0.3.0` line:
+  - Fluid shell tokens: `--app-content-max: clamp(42rem, 92vw, 96rem)`, `--app-gutter: clamp(1rem, 4vw, 3rem)` applied to AppBar and main (no fixed 720/960).
+  - Voucher pages use `container-type: inline-size`; detail/review switch to two columns with `@container (min-width: 44rem)` and `grid-template-columns: minmax(0, 32%) minmax(0, 1fr)`. Receipt column is a percentage, data is `minmax(0,1fr)`.
+  - `ImagePreview` gains a `fluid` mode (`width:100%; aspect-ratio:3/4; object-fit:cover`); `SourceReceipt` is fluid and used by detail and review/edit.
+  - Scoped `vouchers.css` supplies a warm editorial palette (bone canvas, ink, hairlines, pale green/red), serif display accents for supplier/grand total, `clamp()` type/spacing, and restrained motion. Dashboard/Capture/Settings keep existing global tokens.
+- Impact: detail/review surfaces, shared AppBar/ImagePreview, fluid app shell, responsive screenshots; `VERSION`/tags unchanged.
+- Addendum: `docs/superpowers/specs/2026-12-27-vouchers-ledger-ui-addendum.md`.
+
+## D-073 — App-wide UI structure: global editorial tokens, fluid layout, dark mode (2026-12-27, accepted)
+- Context: the voucher rewrap introduced a warm editorial layer, but it was scoped to vouchers. Other routes still used older inline styles, rigid widths (688/380/220/168/720), duplicated input/card styles, and a raw NotFound; the operator also asked for a whole-app rewrap with dark mode in the same build.
+- Decision: UI-only, under the current `1.0.3.0` line (no version bump):
+  - Promote the warm palette/radii/shadows/display font to `:root` in `packages/ui/src/tokens.css`; make spacing fluid with `clamp()`; add global utilities (`.page`, `.intro`, `.card`, `.input`, `.eyebrow`, `.display`, `.total`, `.meta`, `.workspace`, `.receipt-rail`, `.receipt-media`, `.combobox*`, `.ledger-row`, `.reveal`). Delete `vouchers.css` and the `.vouchers-surface` color overrides.
+  - Fluid shell: `--app-content-max: clamp(42rem, 92vw, 96rem)`, `--app-gutter: clamp(1rem, 4vw, 3rem)` applied to AppBar/main; container queries drive the receipt/form split at 44rem; list uses a `100ch` reading measure; inputs/cards stop using per-page fixed widths.
+  - Dark mode: `:root[data-theme='dark']` token set; `useTheme` (`system|light|dark`, localStorage `farmer-theme`, system listener) + first-paint script in `index.html` and `theme-color` updates; Settings → General theme segmented control. Hardcoded overlay/shadow colors tokenized; `color-scheme` follows the theme.
+  - Route structure: Dashboard gets an editorial summary hero (count + serif grand total) while keeping the `Summary` region/labels/behavior; Capture uses the shared card + sticky `ActionBar` (no fixed 688px bar/spacer); Settings gets one responsive nav, fluid grid, shared inputs, fixed copy, theme control; Auth and NotFound use the shared card/empty-state; serif is limited to identity/money moments.
+  - Shared `NumericInput` uses `.input`; duplicated `inputStyle`/`cardStyle`/`searchStyle`/`cellStyle` and unused CSS classes removed.
+- Impact: all web routes, `@farmer/ui` tokens/components, `index.html`, manifest, Settings theme; no API/DB/schema/security change.
+- Verification: web tests 62/62 (incl. `resolveTheme`), build, eslint; typecheck keeps only the two pre-existing fixture errors. Preview image deployed and screenshots captured light/dark at multiple widths.
+- Addendum: `docs/superpowers/specs/2026-12-27-app-wide-ui-rewrap-addendum.md`.

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { withinTolerance } from '@farmer/shared';
@@ -7,9 +8,7 @@ import {
   Button,
   ConfirmDialog,
   EmptyState,
-  ImagePreview,
   Money,
-  Section,
   Skeleton,
   StatusChip,
   useToast,
@@ -18,8 +17,16 @@ import { ApiError } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import { formatDisplayDate, formatInr } from '../../lib/format.js';
 import { ConfidencePanel } from './ConfidencePanel.js';
+import { SourceReceipt } from './SourceReceipt.js';
 import { VoucherWarnings } from './VoucherWarnings.js';
 import { deleteVoucher, getSettings, getVoucher } from './api.js';
+
+const columnStyle = {
+  display: 'flex',
+  flexDirection: 'column' as const,
+  gap: 'var(--space-3)',
+  minWidth: 0,
+};
 
 const tableStyle = {
   width: '100%',
@@ -27,20 +34,11 @@ const tableStyle = {
   fontSize: 'var(--font-size-md)',
 };
 
-const linkButtonStyle = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  boxSizing: 'border-box' as const,
-  minHeight: '44px',
-  padding: 'var(--space-2) var(--space-5)',
-  borderRadius: 'var(--radius)',
-  border: '1px solid var(--color-border)',
-  background: 'var(--color-surface)',
-  color: 'var(--color-text)',
-  fontSize: 'var(--font-size-md)',
-  fontWeight: 'var(--font-weight-semibold)' as const,
-  textDecoration: 'none',
+const segmentLabelStyle = {
+  fontSize: 'var(--font-size-xs)',
+  letterSpacing: '0.04em',
+  textTransform: 'uppercase' as const,
+  color: 'var(--color-muted)',
 };
 
 function formatTimestamp(value: string | null, timeZone?: string): string {
@@ -59,6 +57,34 @@ function formatTimestamp(value: string | null, timeZone?: string): string {
   } catch {
     return date.toLocaleString('en-IN');
   }
+}
+
+function LedgerBlock({
+  title,
+  first = false,
+  children,
+}: {
+  title: string;
+  first?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={title}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-2)',
+        paddingTop: first ? 0 : 'var(--space-3)',
+        borderTop: first ? 'none' : '1px solid var(--color-border)',
+      }}
+    >
+      <h2 className="eyebrow" style={{ margin: 0 }}>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
 }
 
 export function VoucherDetailPage(): JSX.Element {
@@ -97,14 +123,14 @@ export function VoucherDetailPage(): JSX.Element {
       );
     }
     return (
-      <Section ariaLabel="Voucher error">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
         <Banner tone="error">{userMessage(detail.error)}</Banner>
         <div>
           <Button variant="secondary" onClick={() => detail.refetch()}>
             Retry
           </Button>
         </div>
-      </Section>
+      </div>
     );
   }
 
@@ -115,98 +141,22 @@ export function VoucherDetailPage(): JSX.Element {
   const deltaBeyondTolerance = settings.data
     ? !withinTolerance(voucher.roundingDelta, '0', settings.data.roundingTolerancePaise)
     : false;
+  const hasReceipt = Boolean(voucher.image);
 
-  return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-      <header
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-3)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-4)' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', minWidth: 0 }}>
-            <span
-              style={{
-                fontSize: 'var(--font-size-xs)',
-                letterSpacing: '0.04em',
-                textTransform: 'uppercase',
-                color: 'var(--color-muted)',
-              }}
-            >
-              Supplier
-            </span>
-            <strong
-              data-testid="detail-supplier"
-              style={{
-                fontSize: 'var(--font-size-2xl)',
-                fontWeight: 'var(--font-weight-bold)',
-                lineHeight: 'var(--line-height-tight)',
-                overflowWrap: 'anywhere',
-              }}
-            >
-              {voucher.supplier.name}
-            </strong>
-            <span data-testid="detail-agent" style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' }}>
-              Agent: {voucher.agent.name}
-            </span>
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-end',
-              gap: 'var(--space-1)',
-              textAlign: 'right',
-            }}
-          >
-            <span style={{ fontSize: 'var(--font-size-xl)' }}>
-              <Money value={formatInr(voucher.grandTotal)} strong />
-            </span>
-            <StatusChip status={voucher.status} />
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'var(--space-2)',
-            flexWrap: 'wrap',
-            color: 'var(--color-muted)',
-            fontSize: 'var(--font-size-sm)',
-          }}
-        >
-          <span data-testid="detail-voucher-no">{voucher.voucherNo}</span>
-          <span aria-hidden="true">·</span>
-          <span>{formatDisplayDate(voucher.voucherDate)}</span>
-          <span aria-hidden="true">·</span>
-          <span>{voucher.source}</span>
-        </div>
-
-        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-          <Link to={'/vouchers/' + id + '/edit'} style={linkButtonStyle}>
-            Edit
-          </Link>
-          <Button
-            variant="secondary"
-            style={{ color: 'var(--color-danger)', borderColor: 'var(--color-danger)' }}
-            onClick={() => setConfirmOpen(true)}
-          >
-            Delete
-          </Button>
-        </div>
-      </header>
-
-      <ConfidencePanel confidence={voucher.confidence ?? null} source={voucher.source} />
-
-      <VoucherWarnings warnings={voucher.warnings} />
-
-      <Section title="Items" ariaLabel="Items" flat>
+  const ledger = (
+    <div
+      className="card"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-3)',
+        padding: 'var(--space-4)',
+      }}
+    >
+      <LedgerBlock title="Items" first>
         <table style={tableStyle}>
           <thead>
-            <tr style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)', textTransform: 'uppercase' }}>
+            <tr style={segmentLabelStyle}>
               <th style={{ textAlign: 'right', paddingBottom: 'var(--space-1)' }}>Qty</th>
               <th style={{ textAlign: 'right', paddingBottom: 'var(--space-1)' }}>Price</th>
               <th style={{ textAlign: 'right', paddingBottom: 'var(--space-1)' }}>Amount</th>
@@ -214,7 +164,7 @@ export function VoucherDetailPage(): JSX.Element {
           </thead>
           <tbody>
             {voucher.items.map((item) => (
-              <tr key={item.position} style={{ borderTop: '1px solid var(--color-border)' }}>
+              <tr key={item.position} className="ledger-row" style={{ borderTop: '1px solid var(--color-border)' }}>
                 <td className="tnum" style={{ textAlign: 'right', padding: 'var(--space-2) 0' }}>{item.qty}</td>
                 <td className="tnum" style={{ textAlign: 'right', padding: 'var(--space-2) 0' }}>{formatInr(item.price)}</td>
                 <td className="tnum" style={{ textAlign: 'right', padding: 'var(--space-2) 0', fontWeight: 'var(--font-weight-semibold)' }}>
@@ -224,11 +174,11 @@ export function VoucherDetailPage(): JSX.Element {
             ))}
           </tbody>
         </table>
-      </Section>
+      </LedgerBlock>
 
-      <Section title="Deductions" ariaLabel="Deductions" flat>
+      <LedgerBlock title="Deductions">
         {voucher.deductions.length === 0 ? (
-          <p style={{ margin: 0, color: 'var(--color-muted)' }}>No deductions</p>
+          <p className="meta" style={{ margin: 0 }}>No deductions</p>
         ) : (
           <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {voucher.deductions.map((deduction) => (
@@ -248,20 +198,20 @@ export function VoucherDetailPage(): JSX.Element {
                     <span style={{ color: 'var(--color-muted)' }}> ({deduction.ratePercent}%)</span>
                   ) : null}
                 </span>
-                <span className="tnum" style={{ fontWeight: 'var(--font-weight-semibold)' }}>
+                <span className="tnum" style={{ fontWeight: 'var(--font-weight-semibold)', color: 'var(--color-danger)' }}>
                   −{formatInr(deduction.amount)}
                 </span>
               </li>
             ))}
           </ul>
         )}
-      </Section>
+      </LedgerBlock>
 
-      <Section title="Totals" ariaLabel="Totals" flat>
+      <LedgerBlock title="Totals">
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 8rem), 1fr))',
             gap: 'var(--space-3)',
           }}
         >
@@ -269,11 +219,10 @@ export function VoucherDetailPage(): JSX.Element {
             { label: 'Gross', value: formatInr(voucher.grossTotal) },
             { label: 'Deductions', value: formatInr(voucher.deductionsTotal) },
             { label: 'Computed', value: formatInr(voucher.computedGrandTotal) },
-            { label: 'Grand total', value: formatInr(voucher.grandTotal) },
             { label: 'Delta', value: formatInr(voucher.roundingDelta), highlight: deltaBeyondTolerance },
           ].map((cell) => (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
-              <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}>{cell.label}</span>
+            <div key={cell.label} style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+              <span className="eyebrow">{cell.label}</span>
               <span
                 className="tnum"
                 style={{
@@ -288,34 +237,113 @@ export function VoucherDetailPage(): JSX.Element {
             </div>
           ))}
         </div>
-      </Section>
+        <div className="hero-total">
+          <span className="eyebrow" style={{ color: 'inherit' }}>Grand total</span>
+          <span className="tnum total">{formatInr(voucher.grandTotal)}</span>
+        </div>
+      </LedgerBlock>
+    </div>
+  );
 
-      {voucher.image ? (
-        <Section title="Original receipt" ariaLabel="Original receipt" flat action={<span style={{ color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}>Hover or tap to enlarge</span>}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-            <ImagePreview src={voucher.image.url} alt={`Voucher ${voucher.voucherNo}`} />
-            <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-sm)' }}>
-              Compare extracted values against the printed receipt.
-            </p>
+  const mainColumn = (
+    <div style={columnStyle}>
+      <header style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: 'var(--space-4)',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', minWidth: 0 }}>
+            <span className="eyebrow">Supplier</span>
+            <strong data-testid="detail-supplier" className="display">
+              {voucher.supplier.name}
+            </strong>
           </div>
-        </Section>
-      ) : null}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end',
+              gap: 'var(--space-1)',
+              textAlign: 'right',
+            }}
+          >
+            <span className="total">
+              <Money value={formatInr(voucher.grandTotal)} strong />
+            </span>
+            <StatusChip status={voucher.status} />
+          </div>
+        </div>
+
+        <div
+          className="meta"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-2)',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span className="tnum" data-testid="detail-voucher-no">{voucher.voucherNo}</span>
+          <span aria-hidden="true">·</span>
+          <span>{formatDisplayDate(voucher.voucherDate)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{voucher.source}</span>
+          <span aria-hidden="true">·</span>
+          <span data-testid="detail-agent">Agent: {voucher.agent.name}</span>
+        </div>
+
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+          <Link
+            to={'/vouchers/' + id + '/edit'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxSizing: 'border-box',
+              minHeight: '44px',
+              padding: '0 var(--space-4)',
+              borderRadius: 'var(--radius)',
+              border: '1px solid var(--color-primary-bg)',
+              background: 'var(--color-primary-bg)',
+              color: 'var(--color-primary-contrast)',
+              fontSize: 'var(--font-size-md)',
+              fontWeight: 'var(--font-weight-semibold)',
+              textDecoration: 'none',
+            }}
+          >
+            Edit
+          </Link>
+          <Button
+            variant="secondary"
+            style={{ color: 'var(--color-danger)', borderColor: 'color-mix(in srgb, var(--color-danger) 35%, var(--color-border))' }}
+            onClick={() => setConfirmOpen(true)}
+          >
+            Delete
+          </Button>
+        </div>
+      </header>
+
+      <ConfidencePanel confidence={voucher.confidence ?? null} source={voucher.source} />
+
+      <VoucherWarnings warnings={voucher.warnings} />
+
+      {ledger}
 
       {voucher.notes ? (
-        <Section title="Notes" ariaLabel="Notes" flat>
-          <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{voucher.notes}</p>
-        </Section>
+        <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{voucher.notes}</p>
       ) : null}
 
-      {remove.isError ? <Banner tone="error">{userMessage(remove.error)}</Banner> : null}
-
       <footer
+        className="meta"
         style={{
           display: 'flex',
           flexDirection: 'column',
           gap: 'var(--space-1)',
-          color: 'var(--color-muted)',
-          fontSize: 'var(--font-size-xs)',
           paddingTop: 'var(--space-2)',
           borderTop: '1px solid var(--color-border)',
         }}
@@ -324,6 +352,37 @@ export function VoucherDetailPage(): JSX.Element {
         <span>Updated {formatTimestamp(voucher.updatedAt, timeZone)}</span>
         {voucher.confirmedAt ? <span>Confirmed {formatTimestamp(voucher.confirmedAt, timeZone)}</span> : null}
       </footer>
+    </div>
+  );
+
+  const receipt = voucher.image ? (
+    <SourceReceipt
+      url={voucher.image.url}
+      alt={`Voucher ${voucher.voucherNo}`}
+      voucherNo={voucher.voucherNo}
+      width={voucher.image.width}
+      height={voucher.image.height}
+      uploadedAt={voucher.createdAt}
+    />
+  ) : null;
+
+  return (
+    <section
+      className="page reveal"
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+    >
+      {hasReceipt ? (
+        <div className="workspace">
+          <aside className="receipt-rail" aria-label="Source receipt">
+            {receipt}
+          </aside>
+          {mainColumn}
+        </div>
+      ) : (
+        mainColumn
+      )}
+
+      {remove.isError ? <Banner tone="error">{userMessage(remove.error)}</Banner> : null}
 
       <ConfirmDialog
         open={confirmOpen}
