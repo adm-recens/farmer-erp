@@ -36,15 +36,27 @@ export const getSettings = () => apiRequest<CoreSettings>('/v1/settings');
 export const updateSettings = (patch: Partial<CoreSettings>) =>
   apiRequest<CoreSettings>('/v1/settings', { method: 'PATCH', body: patch });
 
+export interface DuplicatePhotoOptions {
+  allowPossibleDuplicate?: boolean;
+}
+
 export async function uploadImage(
   file: File | Blob,
   filename = 'receipt.jpg',
+  opts: DuplicatePhotoOptions = {},
 ): Promise<{ image: { id: string; url: string } }> {
   const fd = new FormData();
   fd.append('image', file, filename);
-  const res = await fetch('/api/v1/images', { method: 'POST', body: fd });
+  const url = opts.allowPossibleDuplicate ? '/api/v1/images?allowPossibleDuplicate=1' : '/api/v1/images';
+  const res = await fetch(url, { method: 'POST', body: fd });
   const body = await res.json();
-  if (!res.ok || body?.error) throw new Error(body?.error?.message ?? 'Upload failed');
+  if (!res.ok || body?.error) {
+    const e = body?.error ?? {};
+    const err = new Error(e.message ?? 'Upload failed') as Error & { code?: string; details?: unknown };
+    err.code = e.code;
+    err.details = e.details;
+    throw err;
+  }
   return body.data;
 }
 
@@ -53,10 +65,14 @@ export async function scanImage(
   filename = 'receipt.jpg',
   key: string = idempotencyKey(),
   signal?: AbortSignal,
+  opts: DuplicatePhotoOptions = {},
 ): Promise<VoucherDetail> {
   const fd = new FormData();
   fd.append('image', file, filename);
-  const res = await fetch('/api/v1/vouchers/scan', {
+  const url = opts.allowPossibleDuplicate
+    ? '/api/v1/vouchers/scan?allowPossibleDuplicate=1'
+    : '/api/v1/vouchers/scan';
+  const res = await fetch(url, {
     method: 'POST',
     body: fd,
     headers: { 'Idempotency-Key': key },

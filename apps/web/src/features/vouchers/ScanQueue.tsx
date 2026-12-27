@@ -7,6 +7,7 @@ import { idempotencyKey } from '../../api/client.js';
 import type { VoucherDetail } from '../../api/types.js';
 import { scanImage } from './api.js';
 import { prepareImage } from './image.js';
+import { formatDisplayDate } from '../../lib/format.js';
 import { BULK_ACCEPT, BULK_CONCURRENCY, BULK_MAX_ITEMS } from './bulkConfig.js';
 import {
   classifySelection,
@@ -31,11 +32,16 @@ interface ScanItem {
   previewUrl?: string;
   blob?: Blob;
   voucher?: { id: string; voucherNo: string };
+  allowPossibleDuplicate?: boolean;
   error?: {
     code?: string;
     message: string;
     imageId?: string;
     existingVoucherId?: string;
+    existingVoucherNo?: string;
+    existingVoucherDate?: string;
+    existingSupplierName?: string;
+    distance?: number;
   };
 }
 
@@ -183,6 +189,7 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
         item.file.name,
         item.idempotencyKey,
         controller.signal,
+        { allowPossibleDuplicate: item.allowPossibleDuplicate },
       );
       clearTimeout(timer);
       update(item.id, {
@@ -200,19 +207,30 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
         code?: string;
         name?: string;
         message?: string;
-        details?: { imageId?: string; existingVoucherId?: string };
+        details?: {
+          imageId?: string;
+          existingVoucherId?: string;
+          existingVoucherNo?: string;
+          existingVoucherDate?: string;
+          existingSupplierName?: string;
+          distance?: number;
+        };
       };
       const code = error.code;
       const details = error.details;
       const timedOut = error.name === 'AbortError';
       if (code === 'AI_DISABLED') aiDisabledRef.current = true;
-      if (code === 'DUPLICATE_IMAGE' || code === 'DUPLICATE_VOUCHER') {
+      if (code === 'DUPLICATE_IMAGE' || code === 'DUPLICATE_VOUCHER' || code === 'POSSIBLE_DUPLICATE_IMAGE') {
         update(item.id, {
-          status: 'duplicate',
+          status: code === 'POSSIBLE_DUPLICATE_IMAGE' ? 'possible-duplicate' : 'duplicate',
           error: {
             code,
             message: bulkMessage(code),
             existingVoucherId: details?.existingVoucherId,
+            existingVoucherNo: details?.existingVoucherNo,
+            existingVoucherDate: details?.existingVoucherDate,
+            existingSupplierName: details?.existingSupplierName,
+            distance: details?.distance,
           },
         });
         return;
@@ -250,6 +268,17 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
       const remaining = itemsRef.current.filter((item) => item.status === 'queued').length;
       setPhase(pausedRef.current && remaining > 0 ? 'paused' : 'done');
     }
+  }
+
+  function scanAnyway(item: ScanItem): void {
+    update(item.id, {
+      status: 'queued',
+      error: undefined,
+      allowPossibleDuplicate: true,
+      idempotencyKey: idempotencyKey(),
+    });
+    const target = itemsRef.current.find((candidate) => candidate.id === item.id);
+    if (target) void runBatch([target]);
   }
 
   function retry(item: ScanItem): void {
@@ -311,7 +340,8 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
   const succeeded = items.filter((item) => item.status === 'succeeded');
   const failed = items.filter((item) => item.status === 'failed');
   const duplicates = items.filter((item) => item.status === 'duplicate');
-  const terminal = succeeded.length + failed.length + duplicates.length;
+  const possible = items.filter((item) => item.status === 'possible-duplicate');
+  const terminal = succeeded.length + failed.length + duplicates.length + possible.length;
   const queued = items.filter((item) => item.status === 'queued').length;
 
   return (
@@ -402,7 +432,10 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {items.map((item) => {
               const canRemove =
-                item.status === 'queued' || item.status === 'failed' || item.status === 'duplicate';
+                item.status === 'queued' ||
+                item.status === 'failed' ||
+                item.status === 'duplicate' ||
+                item.status === 'possible-duplicate';
               return (
                 <li
                   key={item.id}
@@ -460,7 +493,10 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
                         {item.error.message}
                       </span>
                     ) : null}
-                    {item.status === 'succeeded' || (item.status === 'duplicate' && item.error?.existingVoucherId) || item.status === 'failed' ? (
+                    {item.status === 'succeeded' ||
+                    (item.status === 'duplicate' && item.error?.existingVoucherId) ||
+                    item.status === 'possible-duplicate' ||
+                    item.status === 'failed' ? (
                       <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
                         {item.status === 'succeeded' && item.voucher ? (
                           <Link className="text-link" to={'/vouchers/' + item.voucher.id + '/edit?created=1'}>
@@ -471,6 +507,20 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
                           <Link className="text-link" to={'/vouchers/' + item.error.existingVoucherId}>
                             Open voucher
                           </Link>
+                        ) : null}
+                        {item.status === 'possible-duplicate' && item.error?.existingVoucherId ? (
+                          <>
+                            <Link className="text-link" to={'/vouchers/' + item.error.existingVoucherId}>
+                              Open voucher
+                            </Link>
+                            <Button
+                              variant="secondary"
+                              onClick={() => scanAnyway(item)}
+                              disabled={!online || busy}
+                            >
+                              Scan anyway
+                            </Button>
+                          </>
                         ) : null}
                         {item.status === 'failed' ? (
                           <>
@@ -519,6 +569,7 @@ export function ScanQueue({ online, onManualFallback, onBusyChange }: ScanQueueP
           <span style={mutedStyle}>
             {succeeded.length} draft{succeeded.length === 1 ? '' : 's'} ready ·{' '}
             {failed.length} need attention · {duplicates.length} already added
+            {possible.length > 0 ? ` · ${possible.length} need review` : ''}
           </span>
           <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
             {succeeded.length > 0 ? (
@@ -595,14 +646,20 @@ function statusLabel(item: ScanItem): string {
     case 'failed':
       return 'Needs attention';
     case 'duplicate':
-      return 'Already added';
+      return item.error?.existingVoucherNo
+        ? `Already added · Voucher ${item.error.existingVoucherNo}`
+        : 'Already added';
+    case 'possible-duplicate':
+      return item.error?.existingVoucherNo
+        ? `Possible duplicate · Voucher ${item.error.existingVoucherNo}${item.error.existingSupplierName ? ` · ${item.error.existingSupplierName}` : ''}${item.error.existingVoucherDate ? ` · ${formatDisplayDate(item.error.existingVoucherDate)}` : ''}`
+        : 'Possible duplicate';
   }
 }
 
 function statusColor(status: BulkItemStatus): string {
   if (status === 'succeeded') return 'var(--color-primary)';
   if (status === 'failed') return 'var(--color-danger)';
-  if (status === 'duplicate') return 'var(--color-warning)';
+  if (status === 'duplicate' || status === 'possible-duplicate') return 'var(--color-warning)';
   return 'var(--color-muted)';
 }
 
@@ -612,6 +669,8 @@ function bulkMessage(code?: string, fallback?: string): string {
       return 'Already added — this photo is on an existing voucher.';
     case 'DUPLICATE_VOUCHER':
       return 'Already added — same voucher number and date.';
+    case 'POSSIBLE_DUPLICATE_IMAGE':
+      return 'Looks like an existing receipt. Open the voucher or scan anyway.';
     case 'AI_UNAVAILABLE':
     case 'AI_RATE_LIMITED':
       return 'AI temporarily unavailable. Retry or enter manually.';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Banner, SegmentedControl } from '@farmer/ui';
+import { Link, useNavigate } from 'react-router-dom';
+import { Banner, Button, SegmentedControl } from '@farmer/ui';
 import { userMessage } from '../../api/errors.js';
 import { useOnline } from '../../hooks/useOnline.js';
 import type { VoucherUpdateInput } from '../../api/types.js';
@@ -22,6 +22,13 @@ export function CapturePage(): JSX.Element {
   const [manualBlob, setManualBlob] = useState<Blob | null>(null);
   const [manualFilename, setManualFilename] = useState('receipt.jpg');
   const [manualPreviewUrl, setManualPreviewUrl] = useState<string | null>(null);
+  const [manualDuplicate, setManualDuplicate] = useState<{
+    code: string;
+    existingVoucherId?: string;
+    existingVoucherNo?: string;
+    existingSupplierName?: string;
+  } | null>(null);
+  const pendingManualRef = useRef<{ payload: VoucherUpdateInput; mode: 'draft' | 'confirm' } | null>(null);
   const previewRef = useRef<string | null>(null);
 
   useEffect(
@@ -49,14 +56,38 @@ export function CapturePage(): JSX.Element {
   async function handleManualSubmit(
     payload: VoucherUpdateInput,
     submitMode: 'draft' | 'confirm',
+    allowPossibleDuplicate = false,
   ): Promise<void> {
     setPending(true);
     setError(null);
+    setManualDuplicate(null);
     try {
       let imageId = manualImageId;
       if (!imageId && manualBlob) {
-        const uploaded = await uploadImage(manualBlob, manualFilename).catch(() => null);
-        imageId = uploaded?.image.id ?? null;
+        try {
+          const uploaded = await uploadImage(manualBlob, manualFilename, { allowPossibleDuplicate });
+          imageId = uploaded.image.id;
+        } catch (err) {
+          const duplicate = err as {
+            code?: string;
+            details?: {
+              existingVoucherId?: string;
+              existingVoucherNo?: string;
+              existingSupplierName?: string;
+            };
+          };
+          if (duplicate.code === 'DUPLICATE_IMAGE' || duplicate.code === 'POSSIBLE_DUPLICATE_IMAGE') {
+            setManualDuplicate({
+              code: duplicate.code,
+              existingVoucherId: duplicate.details?.existingVoucherId,
+              existingVoucherNo: duplicate.details?.existingVoucherNo,
+              existingSupplierName: duplicate.details?.existingSupplierName,
+            });
+            pendingManualRef.current = { payload, mode: submitMode };
+            return;
+          }
+          throw err;
+        }
       }
       const created = await createVoucher({ ...payload, imageId: imageId ?? undefined });
       if (submitMode === 'confirm') await confirmVoucher(created.id);
@@ -90,6 +121,35 @@ export function CapturePage(): JSX.Element {
 
       {mode === 'manual' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+          {manualDuplicate ? (
+            <Banner tone="error">
+              <span>
+                This photo {manualDuplicate.code === 'POSSIBLE_DUPLICATE_IMAGE' ? 'may already be' : 'is already'} on an
+                existing voucher
+                {manualDuplicate.existingVoucherNo
+                  ? ` (Voucher ${manualDuplicate.existingVoucherNo}${manualDuplicate.existingSupplierName ? `, ${manualDuplicate.existingSupplierName}` : ''})`
+                  : ''}
+                .{' '}
+                {manualDuplicate.existingVoucherId ? (
+                  <Link className="text-link" to={'/vouchers/' + manualDuplicate.existingVoucherId}>
+                    Open voucher
+                  </Link>
+                ) : null}
+                {manualDuplicate.code === 'POSSIBLE_DUPLICATE_IMAGE' && pendingManualRef.current ? (
+                  <Button
+                    variant="secondary"
+                    style={{ marginLeft: 'var(--space-2)' }}
+                    onClick={() => {
+                      const pendingManual = pendingManualRef.current;
+                      if (pendingManual) void handleManualSubmit(pendingManual.payload, pendingManual.mode, true);
+                    }}
+                  >
+                    Use photo anyway
+                  </Button>
+                ) : null}
+              </span>
+            </Banner>
+          ) : null}
           {error ? <Banner tone="error">{error}</Banner> : null}
           {pending ? <Banner tone="info">Saving voucher…</Banner> : null}
           <VoucherForm
