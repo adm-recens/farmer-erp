@@ -70,6 +70,24 @@ describe('image phash schema and repository', () => {
     }
   });
 
+  it('adds nullable extraction-confidence columns', async () => {
+    const t = await buildTestApp();
+    try {
+      const columns = await t.db.query<{ column_name: string; is_nullable: string }>(
+        `SELECT column_name, is_nullable FROM information_schema.columns
+         WHERE table_schema = 'mod_vouchers' AND table_name = 'vouchers'
+           AND column_name = ANY($1) ORDER BY column_name`,
+        [['extraction_confidence', 'field_confidence']],
+      );
+      expect(columns.rows).toEqual([
+        { column_name: 'extraction_confidence', is_nullable: 'YES' },
+        { column_name: 'field_confidence', is_nullable: 'YES' },
+      ]);
+    } finally {
+      await t.close();
+    }
+  });
+
   it('finds active-voucher candidates by any band and ignores soft-deleted or null hashes', async () => {
     const t = await buildTestApp();
     try {

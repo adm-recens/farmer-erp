@@ -57,6 +57,7 @@ export type WarningCode =
 export interface VoucherWarning { code: WarningCode; message: string; field?: string; }
 export interface VoucherTotals { totalQty: string; grossTotal: string; deductionsTotal: string; computedGrandTotal: string; roundingDelta: string; }
 export interface VoucherImageDto { id: string; mime: string; sizeBytes: number; width: number | null; height: number | null; sha256: string; url: string; }
+export interface VoucherConfidenceDto { overall: number; fields: Record<string, number>; }
 export interface VoucherDetailDto {
   id: string; voucherNo: string; voucherDate: string; status: 'draft' | 'confirmed'; source: 'ai' | 'manual';
   agent: { id: string; name: string; address: string; phone: string };
@@ -64,13 +65,13 @@ export interface VoucherDetailDto {
   items: { position: number; qty: string; price: string; amount: string }[];
   deductions: { position: number; label: string; ratePercent: string | null; amount: string }[];
   totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string; computedGrandTotal: string; roundingDelta: string;
-  notes: string; image: VoucherImageDto | null; warnings: VoucherWarning[];
+  notes: string; image: VoucherImageDto | null; warnings: VoucherWarning[]; confidence: VoucherConfidenceDto | null;
   createdAt: string; updatedAt: string; confirmedAt: string | null;
 }
 
 export interface VoucherListQuery { status: 'all' | 'draft' | 'confirmed'; from?: string; to?: string; agentId?: string; supplierId?: string; q?: string; page: number; limit: number; }
 export interface VoucherAgentOption { id: string; name: string; address: string; phone: string; }
 export interface VoucherSupplierOption { id: string; name: string; phone: string; }
-export interface VoucherListItemDto { id: string; voucherNo: string; voucherDate: string; status: 'draft' | 'confirmed'; source: 'ai' | 'manual'; agentName: string; supplierName: string; totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string; imageId: string | null; createdAt: string; }
+export interface VoucherListItemDto { id: string; voucherNo: string; voucherDate: string; status: 'draft' | 'confirmed'; source: 'ai' | 'manual'; agentName: string; supplierName: string; totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string; imageId: string | null; createdAt: string; extractionConfidence: number | null; }
 export interface VoucherSummaryResponse { voucherCount: number; totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string; computedGrandTotal: string; roundingDeltaTotal: string; deductionsByLabel: { label: string; total: string }[]; daily: { date: string; count: number; grossTotal: string; grandTotal: string }[]; monthly: { month: string; count: number; grossTotal: string; grandTotal: string }[]; }
 export interface VoucherSummaryQuery { from?: string; to?: string; agentId?: string; supplierId?: string; includeDrafts: boolean; }

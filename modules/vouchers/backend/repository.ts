@@ -11,6 +11,7 @@ export interface VoucherRow {
   total_qty: string; gross_total: string; deductions_total: string; grand_total: string;
   computed_grand_total: string; rounding_delta: string; created_at: Date; updated_at: Date;
   confirmed_at: Date | null; deleted_at: Date | null;
+  extraction_confidence: string | null; field_confidence: Record<string, number> | null;
 }
 export interface ItemRow { position: number; qty: string; price: string; amount: string; }
 export interface DeductionRow { position: number; label: string; rate_percent: string | null; amount: string; }
@@ -137,15 +138,18 @@ export async function insertVoucher(client: DbClient, row: {
   imageId: string | null; notes: string; totals: { totalQty: string; grossTotal: string; deductionsTotal: string; computedGrandTotal: string; grandTotal: string; roundingDelta: string };
   items: { qty: string; price: string; amount: string }[];
   deductions: { label: string; ratePercent: string | null; amount: string }[];
+  confidence?: { overall: number; fields: Record<string, number> } | null;
 }): Promise<VoucherRow> {
   const v = await client.query<VoucherRow>(
     `INSERT INTO mod_vouchers.vouchers (voucher_no, voucher_date, agent_id, supplier_id, status, source, image_id, notes,
-       total_qty, gross_total, deductions_total, grand_total, computed_grand_total, rounding_delta, confirmed_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+       total_qty, gross_total, deductions_total, grand_total, computed_grand_total, rounding_delta, confirmed_at,
+       extraction_confidence, field_confidence)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb)
      RETURNING *`,
     [row.voucherNo, row.voucherDate, row.agentId, row.supplierId, row.status, row.source, row.imageId, row.notes,
      row.totals.totalQty, row.totals.grossTotal, row.totals.deductionsTotal, row.totals.grandTotal,
-     row.totals.computedGrandTotal, row.totals.roundingDelta, row.status === 'confirmed' ? new Date() : null]);
+     row.totals.computedGrandTotal, row.totals.roundingDelta, row.status === 'confirmed' ? new Date() : null,
+     row.confidence?.overall ?? null, row.confidence ? JSON.stringify(row.confidence.fields) : null]);
   await replaceChildren(client, v.rows[0]!.id, row.items, row.deductions);
   return v.rows[0]!;
 }
