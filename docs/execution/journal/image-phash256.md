@@ -22,7 +22,7 @@ being marked “already present” before AI. dHash64 is too coarse for this dom
 ## Verification
 
 - Targeted: 47 tests passed; full root **102 passed | 1 skipped**, ui 19, web 62; typecheck/lint/builds green.
-- Testbox `2917afa`: health/ready 200; bundle `index-BMiY-ZKE.js`; migration 0005 columns present.
+- Testbox `2917afa`: health/ready 200; bundle `index-CnE2WJdc.js`; migration 0005 columns present.
 - Backfill: scanned 186, updated 164, failed 22 (known missing legacy files); 152 active images now have 256-bit hashes.
 - Live calibration after backfill: **zero distinct pairs at distance ≤15**; minimum distinct distance **25**. Same-photo fixture variants measure 5–9 on dHash256.
 - Smoke: a distinct fixture scan succeeded (voucher 202, confidence 0.999) and was deleted; a distinct existing fixture reached AI and returned `DUPLICATE_VOUCHER` (no visual false block). A heavily resized copy of an existing stored image measured distance 23 and was allowed pre-AI (exact SHA and post-AI identity remain the fallback); this is the accepted safety trade-off to avoid false blocks.
