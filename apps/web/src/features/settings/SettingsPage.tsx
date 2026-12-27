@@ -1,20 +1,44 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Banner, Button, Field, NumericInput, Section, Skeleton, Switch, useToast } from '@farmer/ui';
+import { useSearchParams } from 'react-router-dom';
+import { APP_VERSION } from '@farmer/shared';
+import {
+  Banner,
+  Button,
+  NumericInput,
+  PageHeader,
+  Section,
+  SegmentedControl,
+  SettingRow,
+  Skeleton,
+  StatusChip,
+  Switch,
+  useToast,
+} from '@farmer/ui';
 import { apiRequest } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { getSettings, updateSettings } from '../vouchers/api.js';
 
 interface ModuleInfo {
   id: string;
   name: string;
+  version?: string;
 }
+
+const SECTIONS = [
+  { value: 'general', label: 'General' },
+  { value: 'vouchers', label: 'Vouchers' },
+  { value: 'modules', label: 'Modules' },
+  { value: 'system', label: 'System' },
+] as const;
+
+type SectionId = (typeof SECTIONS)[number]['value'];
 
 const formStyle = {
   display: 'flex',
   flexDirection: 'column' as const,
-  gap: 'var(--space-3)',
 };
 
 const inputStyle = {
@@ -30,16 +54,30 @@ const inputStyle = {
   fontFamily: 'inherit',
 };
 
-const listStyle = {
-  margin: 0,
-  paddingLeft: 'var(--space-4)',
-  color: 'var(--color-muted)',
+const saveRowStyle = {
+  display: 'flex',
+  justifyContent: 'flex-end',
+  paddingTop: 'var(--space-3)',
 };
+
+const readOnlyStyle = {
+  fontSize: 'var(--font-size-md)',
+  color: 'var(--color-text)',
+  fontVariantNumeric: 'tabular-nums',
+};
+
+function isSection(value: string | null): value is SectionId {
+  return SECTIONS.some((section) => section.value === value);
+}
 
 export function SettingsPage(): JSX.Element {
   const toast = useToast();
   const queryClient = useQueryClient();
   const { me, logout } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const narrow = useMediaQuery('(max-width: 720px)');
+  const requested = params.get('section');
+  const section: SectionId = isSection(requested) ? requested : 'general';
 
   const settings = useQuery({ queryKey: ['settings'], queryFn: getSettings });
   const modules = useQuery({
@@ -51,6 +89,7 @@ export function SettingsPage(): JSX.Element {
   const [currency, setCurrency] = useState('');
   const [tolerance, setTolerance] = useState('');
   const [searchEnabled, setSearchEnabled] = useState(true);
+  const [maxUploads, setMaxUploads] = useState('25');
 
   useEffect(() => {
     if (!settings.data) return;
@@ -58,9 +97,18 @@ export function SettingsPage(): JSX.Element {
     setCurrency(settings.data.currency);
     setTolerance(String(settings.data.roundingTolerancePaise));
     setSearchEnabled(settings.data.searchEnabled);
+    setMaxUploads(String(settings.data.voucherMaxUploadItems));
   }, [settings.data]);
 
-  const save = useMutation({
+  const selectSection = (value: string) => {
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('section', value);
+      return next;
+    }, { replace: true });
+  };
+
+  const saveGeneral = useMutation({
     mutationFn: () =>
       updateSettings({
         timezone,
@@ -69,7 +117,15 @@ export function SettingsPage(): JSX.Element {
         searchEnabled,
       }),
     onSuccess: () => {
-      toast.show('Settings saved');
+      toast.show('General settings saved');
+      queryClient.invalidateQueries({ queryKey: ['settings'] });
+    },
+  });
+
+  const saveVouchers = useMutation({
+    mutationFn: () => updateSettings({ voucherMaxUploadItems: Number(maxUploads) }),
+    onSuccess: () => {
+      toast.show('Voucher settings saved');
       queryClient.invalidateQueries({ queryKey: ['settings'] });
     },
   });
@@ -93,41 +149,65 @@ export function SettingsPage(): JSX.Element {
     );
   }
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-      <Section title="Preferences" ariaLabel="Preferences" flat>
+  const moduleCount = modules.data?.modules.length ?? 0;
+  const voucherModule = modules.data?.modules.find((module) => module.id === 'vouchers');
+
+  let panel;
+  if (section === 'general') {
+    panel = (
+      <Section title="General" ariaLabel="General settings">
         <form
           style={formStyle}
           onSubmit={(event) => {
             event.preventDefault();
-            save.mutate();
+            saveGeneral.mutate();
           }}
         >
-          <Field label="Timezone" htmlFor="settings-timezone">
-            <input
-              id="settings-timezone"
-              type="text"
-              style={inputStyle}
-              value={timezone}
-              onChange={(event) => setTimezone(event.target.value)}
-            />
-          </Field>
-          <Field label="Currency" htmlFor="settings-currency">
-            <input
-              id="settings-currency"
-              type="text"
-              style={inputStyle}
-              value={currency}
-              onChange={(event) => setCurrency(event.target.value)}
-            />
-          </Field>
-          <Field label="Rounding tolerance (paise)" htmlFor="settings-tolerance">
-            <NumericInput
-              id="settings-tolerance"
-              value={tolerance}
-              onChange={setTolerance}
-            />
-          </Field>
+          <SettingRow
+            label="Timezone"
+            description="Display and date formatting timezone."
+            htmlFor="settings-timezone"
+            stacked={narrow}
+            control={
+              <input
+                id="settings-timezone"
+                type="text"
+                style={{ ...inputStyle, width: narrow ? '100%' : '220px' }}
+                value={timezone}
+                onChange={(event) => setTimezone(event.target.value)}
+              />
+            }
+          />
+          <SettingRow
+            label="Currency"
+            description="Three-letter currency code used across totals."
+            htmlFor="settings-currency"
+            stacked={narrow}
+            control={
+              <input
+                id="settings-currency"
+                type="text"
+                style={{ ...inputStyle, width: narrow ? '100%' : '220px' }}
+                value={currency}
+                onChange={(event) => setCurrency(event.target.value)}
+              />
+            }
+          />
+          <SettingRow
+            label="Rounding tolerance (paise)"
+            description="Allowed difference between printed and computed totals."
+            htmlFor="settings-tolerance"
+            stacked={narrow}
+            control={
+              <div style={{ width: narrow ? '100%' : '220px' }}>
+                <NumericInput
+                  id="settings-tolerance"
+                  value={tolerance}
+                  onChange={setTolerance}
+                />
+              </div>
+            }
+          />
           <Switch
             id="settings-search"
             label="Enable search"
@@ -135,45 +215,183 @@ export function SettingsPage(): JSX.Element {
             checked={searchEnabled}
             onChange={setSearchEnabled}
           />
-          <div>
-            <Button type="submit" loading={save.isPending}>
+          <div style={saveRowStyle}>
+            <Button type="submit" loading={saveGeneral.isPending}>
               Save settings
             </Button>
           </div>
-          {save.isError ? <Banner tone="error">{userMessage(save.error)}</Banner> : null}
+          {saveGeneral.isError ? (
+            <Banner tone="error">{userMessage(saveGeneral.error)}</Banner>
+          ) : null}
         </form>
       </Section>
-
-      <Section title="Enabled modules" ariaLabel="Enabled modules" flat>
-        {modules.isLoading ? (
-          <div role="status" aria-live="polite">
-            Loading modules…
-          </div>
-        ) : modules.isError ? (
-          <Banner tone="error">Could not load modules. {userMessage(modules.error)}</Banner>
-        ) : (
-          <ul style={listStyle}>
-            {(modules.data?.modules ?? []).map((module) => (
-              <li key={module.id}>{module.name}</li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      {me.data?.pinRequired ? (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            paddingTop: 'var(--space-3)',
-            borderTop: '1px solid var(--color-border)',
+    );
+  } else if (section === 'vouchers') {
+    panel = (
+      <Section title="Vouchers" ariaLabel="Voucher settings">
+        <form
+          style={formStyle}
+          onSubmit={(event) => {
+            event.preventDefault();
+            saveVouchers.mutate();
           }}
         >
-          <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
-            Log out
-          </Button>
-        </div>
-      ) : null}
+          <SettingRow
+            label="Module"
+            description={voucherModule ? `${voucherModule.id} · v${voucherModule.version ?? '1.0.0'}` : 'Voucher module'}
+            control={<StatusChip status={voucherModule ? 'confirmed' : 'unknown'} label={voucherModule ? 'Enabled' : 'Not loaded'} />}
+          />
+          <SettingRow
+            label="Max receipts per upload"
+            description="1–100 receipts per capture batch. The server still scans one photo per request."
+            htmlFor="settings-max-uploads"
+            stacked={narrow}
+            control={
+              <div style={{ width: narrow ? '100%' : '220px' }}>
+                <NumericInput
+                  id="settings-max-uploads"
+                  value={maxUploads}
+                  onChange={setMaxUploads}
+                />
+              </div>
+            }
+          />
+          <div style={saveRowStyle}>
+            <Button type="submit" loading={saveVouchers.isPending}>
+              Save vouchers
+            </Button>
+          </div>
+          {saveVouchers.isError ? (
+            <Banner tone="error">{userMessage(saveVouchers.error)}</Banner>
+          ) : null}
+        </form>
+      </Section>
+    );
+  } else if (section === 'modules') {
+    panel = (
+      <Section title="Modules" ariaLabel="Modules">
+        {modules.isLoading ? (
+          <div role="status" aria-live="polite">Loading modules…</div>
+        ) : modules.isError ? (
+          <Banner tone="error">Could not load modules. {userMessage(modules.error)}</Banner>
+        ) : (modules.data?.modules ?? []).length === 0 ? (
+          <p style={{ margin: 0, color: 'var(--color-muted)' }}>No modules enabled.</p>
+        ) : (
+          <div>
+            {(modules.data?.modules ?? []).map((module) => (
+              <SettingRow
+                key={module.id}
+                label={module.name}
+                description={`${module.id} · v${module.version ?? '1.0.0'}`}
+                control={<StatusChip status="confirmed" label="Enabled" />}
+              />
+            ))}
+          </div>
+        )}
+      </Section>
+    );
+  } else {
+    panel = (
+      <Section title="System" ariaLabel="System">
+        <SettingRow
+          label="Application version"
+          description="Running web application version."
+          control={<span style={readOnlyStyle}>v{APP_VERSION}</span>}
+        />
+        <SettingRow
+          label="Authentication"
+          description="How this installation protects the API."
+          control={
+            <span style={readOnlyStyle}>
+              {me.isLoading ? 'Loading…' : me.data?.pinRequired ? 'PIN required' : 'LAN trust'}
+            </span>
+          }
+        />
+        <SettingRow
+          label="Enabled modules"
+          description="Active modules exposed by the server."
+          control={<span style={readOnlyStyle}>{modules.isLoading ? '…' : moduleCount}</span>}
+        />
+        {me.data?.pinRequired ? (
+          <div style={{ ...saveRowStyle, justifyContent: 'flex-start' }}>
+            <Button
+              variant="secondary"
+              loading={logout.isPending}
+              onClick={() => logout.mutate()}
+            >
+              Log out
+            </Button>
+          </div>
+        ) : null}
+      </Section>
+    );
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+      <PageHeader
+        title="Application Settings"
+        subtitle="Manage workspace preferences, voucher capture limits, modules and system information."
+      />
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: narrow ? '1fr' : '168px minmax(0, 1fr)',
+          gap: 'var(--space-4)',
+          alignItems: 'start',
+        }}
+      >
+        <nav aria-label="Settings sections">
+          {narrow ? (
+            <SegmentedControl
+              ariaLabel="Settings sections"
+              options={SECTIONS.map((item) => ({ value: item.value, label: item.label }))}
+              value={section}
+              onChange={selectSection}
+            />
+          ) : (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+                padding: 4,
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius)',
+                background: 'var(--color-surface)',
+              }}
+            >
+              {SECTIONS.map((item) => {
+                const active = item.value === section;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => selectSection(item.value)}
+                    style={{
+                      minHeight: '44px',
+                      padding: '0 var(--space-3)',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1px solid transparent',
+                      background: active ? 'var(--color-chip-bg)' : 'transparent',
+                      color: active ? 'var(--color-chip-text)' : 'var(--color-text)',
+                      fontWeight: active ? 'var(--font-weight-semibold)' : 'var(--font-weight-medium)',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      fontSize: 'var(--font-size-md)',
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </nav>
+        <div>{panel}</div>
+      </div>
     </div>
   );
 }

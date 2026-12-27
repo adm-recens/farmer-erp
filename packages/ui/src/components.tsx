@@ -1184,3 +1184,73 @@ export function Switch({
     </div>
   );
 }
+
+export function SettingRow({
+  label,
+  description,
+  htmlFor,
+  control,
+  stacked = false,
+}: {
+  label: string;
+  description?: string;
+  htmlFor?: string;
+  control: ReactNode;
+  stacked?: boolean;
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: stacked ? 'column' : 'row',
+        alignItems: stacked ? 'stretch' : 'center',
+        justifyContent: 'space-between',
+        gap: stacked ? 'var(--space-2)' : 'var(--space-4)',
+        padding: 'var(--space-3) 0',
+        borderBottom: '1px solid var(--color-border)',
+      }}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+        {htmlFor ? (
+          <label
+            htmlFor={htmlFor}
+            style={{
+              fontSize: 'var(--font-size-md)',
+              fontWeight: 'var(--font-weight-semibold)',
+              color: 'var(--color-text)',
+            }}
+          >
+            {label}
+          </label>
+        ) : (
+          <span
+            style={{
+              fontSize: 'var(--font-size-md)',
+              fontWeight: 'var(--font-weight-semibold)',
+              color: 'var(--color-text)',
+            }}
+          >
+            {label}
+          </span>
+        )}
+        {description ? (
+          <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-muted)' }}>
+            {description}
+          </span>
+        ) : null}
+      </div>
+      <div
+        style={{
+          flexShrink: 0,
+          minWidth: stacked ? 0 : '160px',
+          width: stacked ? '100%' : undefined,
+          display: 'flex',
+          justifyContent: stacked ? 'flex-start' : 'flex-end',
+        }}
+      >
+        {control}
+      </div>
+    </div>
+  );
+}
+
