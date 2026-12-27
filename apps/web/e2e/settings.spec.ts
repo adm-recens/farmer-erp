@@ -13,6 +13,10 @@ test('ERP settings page changes the upload cap', async ({ page }) => {
   await expect(page.getByText('Application Settings')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Settings sections' })).toBeVisible();
 
+  await page.getByRole('button', { name: 'About' }).click();
+  await expect(page.getByText('Feature history')).toBeVisible();
+  await expect(page.getByText(/v1\.0\.1\.2 · ERP settings/)).toBeVisible();
+
   await page.getByRole('button', { name: 'Vouchers' }).click();
   await expect(page.getByLabel('Max receipts per upload')).toBeVisible();
   await page.getByLabel('Max receipts per upload').fill('3');

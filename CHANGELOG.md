@@ -150,6 +150,9 @@ All notable changes to this project are recorded here. Product versions use
 - ERP-style Application Settings page: General / Vouchers / Modules / System with a compact
   section rail on wide screens and segmented navigation on phones.
 - `@farmer/ui` `SettingRow` for dense label/description/control rows.
+- Settings **About** section with a curated, versioned feature history (current/released/retroactive)
+  for structural product development.
+- Simpler sliders glyph for the Settings navigation icon.
 
 ### Changed
 - Settings saves are per section (General, Vouchers); Modules and System are read-only, with app
