@@ -108,16 +108,18 @@ export function CapturePage(): JSX.Element {
   }
 
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+    <section className="page list-measure">
       {!online ? <Banner tone="error">No connection — actions disabled</Banner> : null}
 
-      <SegmentedControl
-        ariaLabel="Capture mode"
-        options={[{ value: 'scan', label: 'Scan with AI' }, { value: 'manual', label: 'Manual entry' }]}
-        value={mode}
-        onChange={(value) => setMode(value as CaptureMode)}
-        disabled={pending || scanBusy}
-      />
+      <div style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+        <SegmentedControl
+          ariaLabel="Capture mode"
+          options={[{ value: 'scan', label: 'Scan with AI' }, { value: 'manual', label: 'Manual entry' }]}
+          value={mode}
+          onChange={(value) => setMode(value as CaptureMode)}
+          disabled={pending || scanBusy}
+        />
+      </div>
 
       <div hidden={mode !== 'scan'}>
         <ScanQueue

@@ -1,11 +1,21 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Link } from 'react-router-dom';
+import { EmptyState } from '@farmer/ui';
 import { AuthGate } from './AuthGate.js';
 import { Layout } from './Layout.js';
 import { DashboardPage } from '../features/dashboard/DashboardPage.js';
 import { CapturePage } from '../features/vouchers/CapturePage.js';
 import { SettingsPage } from '../features/settings/SettingsPage.js';
 import { frontendModules } from './moduleRegistry.js';
-function NotFound() { return <main style={{ padding: 24 }}><h1>Page not found</h1></main>; }
+function NotFound() {
+  return (
+    <div className="page">
+      <EmptyState
+        title="Page not found"
+        action={<Link to="/" className="text-link">Back to dashboard</Link>}
+      />
+    </div>
+  );
+}
 export function buildRouter(enabledIds: string[]) {
   const moduleRoutes = enabledIds.flatMap((id) => frontendModules[id]?.routes ?? []);
   return createBrowserRouter([

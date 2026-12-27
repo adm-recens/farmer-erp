@@ -35,6 +35,7 @@ function listBody(count = 1) {
       supplierName: 'TK',
       totalQty: '8.00',
       grossTotal: '14580.00',
+      deductionsTotal: '1956.00',
       grandTotal: '12624.00',
       imageId: null,
       createdAt: '2024-04-26T00:00:00Z',
@@ -44,7 +45,13 @@ function listBody(count = 1) {
   };
 }
 
-function setupFetch(searchEnabled = true, bulkFailures = false, bulkCapError = false, draftCount = 1) {
+function setupFetch(options: {
+  bulkFailures?: boolean;
+  bulkCapError?: boolean;
+  draftCount?: number;
+  empty?: boolean;
+} = {}) {
+  const { bulkFailures = false, bulkCapError = false, draftCount = 1, empty = false } = options;
   const calls: string[] = [];
   const bulkBodies: { action: string; [key: string]: unknown }[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -67,25 +74,22 @@ function setupFetch(searchEnabled = true, bulkFailures = false, bulkCapError = f
         },
       });
     }
-    if (url.includes('/v1/settings')) {
-      return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100, searchEnabled } });
-    }
     if (url.includes('/v1/vouchers/v1/confirm')) {
       return json({ data: { id: 'v1', status: 'confirmed' } });
     }
     if (url.match(/\/v1\/vouchers\/v1$/) && init?.method === 'DELETE') {
       return json({ data: { id: 'v1', deleted: true } });
     }
-    if (url.includes('/v1/vouchers/agents')) {
-      return json({ data: [{ id: 'a1', name: 'A', address: '', phone: '' }] });
-    }
     if (url.includes('/v1/vouchers/suppliers')) {
-      return json({ data: [{ id: 's1', name: 'TK', phone: '' }] });
+      return json({
+        data: [
+          { id: 's1', name: 'TK', phone: '' },
+          { id: 's2', name: 'Kisan Seeds', phone: '' },
+        ],
+      });
     }
     if (url.includes('/v1/vouchers?')) {
-      if (url.includes('q=NOPE')) {
-        return json({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 1 } });
-      }
+      if (empty) return json({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 1 } });
       return json(listBody(draftCount));
     }
     throw new Error(`Unexpected request: ${url}`);
@@ -101,14 +105,14 @@ function renderList(initialPath = '/vouchers') {
   render(
     <QueryClientProvider client={qc}>
       <ToastProvider>
-      <MemoryRouter initialEntries={[initialPath]}>
-        <Routes>
-          <Route path="/vouchers" element={<VoucherListPage />} />
-          <Route path="/vouchers/:id" element={<div>Detail</div>} />
-          <Route path="/capture" element={<div>Capture</div>} />
-        </Routes>
-        <LocationSpy />
-      </MemoryRouter>
+        <MemoryRouter initialEntries={[initialPath]}>
+          <Routes>
+            <Route path="/vouchers" element={<VoucherListPage />} />
+            <Route path="/vouchers/:id" element={<div>Detail</div>} />
+            <Route path="/capture" element={<div>Capture</div>} />
+          </Routes>
+          <LocationSpy />
+        </MemoryRouter>
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -120,7 +124,7 @@ afterEach(() => {
 });
 
 describe('VoucherListPage', () => {
-  it('renders voucher cards, filters by status, and applies the agent lookup', async () => {
+  it('renders voucher rows, filters by status, and applies supplier and date filters', async () => {
     const { calls } = setupFetch();
     renderList();
 
@@ -141,39 +145,38 @@ describe('VoucherListPage', () => {
     });
 
     await user.click(screen.getByRole('button', { name: 'Filters' }));
-    await user.selectOptions(await screen.findByLabelText('Agent'), 'a1');
+    const supplierInput = await screen.findByLabelText('Supplier search');
+    await user.type(supplierInput, 'K');
+    const option = await screen.findByRole('option', { name: 'Kisan Seeds' });
+    await user.click(option);
 
     await waitFor(() => {
-      expect(calls.some((url) => url.includes('agentId=a1'))).toBe(true);
+      expect(screen.getByTestId('location')).toHaveTextContent('supplierId=s2');
+    });
+    await waitFor(() => {
+      expect(calls.some((url) => url.includes('supplierId=s2'))).toBe(true);
+    });
+
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2024-04-01' } });
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent('from=2024-04-01');
+    });
+    await waitFor(() => {
+      expect(calls.some((url) => url.includes('from=2024-04-01'))).toBe(true);
     });
   });
 
-  it('requires two characters, searches the server, and guides when nothing matches', async () => {
-    const { calls } = setupFetch();
-    renderList();
-    await screen.findByText('214');
-    const search = screen.getByLabelText('Search vouchers');
+  it('shows filter guidance when nothing matches and clears the filters', async () => {
+    setupFetch({ empty: true });
+    renderList('/vouchers?supplierId=s1');
 
-    fireEvent.change(search, { target: { value: 'T' } });
-    expect(await screen.findByText('Type at least 2 characters to search.')).toBeInTheDocument();
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(calls.some((call) => call.includes('q='))).toBe(false);
-    expect(screen.getByTestId('location')).not.toHaveTextContent('q=');
-
-    fireEvent.change(search, { target: { value: 'TK' } });
-    await waitFor(() => expect(calls.some((call) => call.includes('q=TK'))).toBe(true));
-    expect(screen.getByTestId('location')).toHaveTextContent('q=TK');
-
-    fireEvent.change(search, { target: { value: 'NOPE' } });
-    expect(await screen.findByText('No vouchers match your search')).toBeInTheDocument();
-    expect(
-      screen.getByText(/Try a supplier name, voucher number, or date \(DD\/MM\/YYYY\)/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('No vouchers match these filters')).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Clear search' }));
-    await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('q='));
-    expect(await screen.findByText('214')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).not.toHaveTextContent('supplierId=');
+    });
   });
 
   it('approves a draft from the list with one tap', async () => {
@@ -211,18 +214,8 @@ describe('VoucherListPage', () => {
     expect(await screen.findByText(/Draft 214 rejected/i)).toBeInTheDocument();
   });
 
-  it('hides search and strips q from the URL when search is disabled', async () => {
-    const { calls } = setupFetch(false);
-    renderList('/vouchers?q=214');
-
-    expect(await screen.findByText('214')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Search vouchers')).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('q='));
-    expect(calls.some((call) => call.includes('q=214'))).toBe(false);
-  });
-
   it('approves all filtered drafts from the Drafts toolbar', async () => {
-    const { bulkBodies } = setupFetch(true, false, false, 2);
+    const { bulkBodies } = setupFetch({ draftCount: 2 });
     renderList('/vouchers?status=draft&supplierId=s1');
     expect(await screen.findByText('214')).toBeInTheDocument();
 
@@ -237,7 +230,7 @@ describe('VoucherListPage', () => {
   });
 
   it('rejects all drafts only after the destructive confirmation', async () => {
-    const { bulkBodies } = setupFetch(true, false, false, 2);
+    const { bulkBodies } = setupFetch({ draftCount: 2 });
     renderList('/vouchers?status=draft');
     expect(await screen.findByText('214')).toBeInTheDocument();
 
@@ -253,7 +246,7 @@ describe('VoucherListPage', () => {
   });
 
   it('reports bulk failures with voucher numbers', async () => {
-    setupFetch(true, true, false, 2);
+    setupFetch({ bulkFailures: true, draftCount: 2 });
     renderList('/vouchers?status=draft');
     expect(await screen.findByText('214')).toBeInTheDocument();
 
@@ -265,7 +258,7 @@ describe('VoucherListPage', () => {
   });
 
   it('shows the server message when the bulk filter is too broad', async () => {
-    setupFetch(true, false, true, 2);
+    setupFetch({ bulkCapError: true, draftCount: 2 });
     renderList('/vouchers?status=draft');
     expect(await screen.findByText('214')).toBeInTheDocument();
 

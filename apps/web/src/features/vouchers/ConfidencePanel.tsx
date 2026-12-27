@@ -88,9 +88,8 @@ export function ConfidencePanel({
         flexDirection: 'column',
         gap: 'var(--space-2)',
         padding: 'var(--space-3)',
-        border: '1px solid var(--color-border)',
         borderRadius: 'var(--radius)',
-        background: 'var(--color-surface)',
+        background: 'var(--color-surface-subtle)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>

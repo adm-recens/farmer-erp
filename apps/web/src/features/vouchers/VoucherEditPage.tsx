@@ -59,7 +59,10 @@ export function VoucherEditPage(): JSX.Element {
   const data = detail.data;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+    <div
+      className="page reveal"
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+    >
       <ConfidencePanel confidence={data.confidence ?? null} source={data.source} />
       <VoucherForm
         initial={data}

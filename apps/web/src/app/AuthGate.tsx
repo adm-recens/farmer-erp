@@ -21,20 +21,18 @@ export function AuthGate({ children }: { children: ReactNode }) {
       }}
     >
       <div
+        className="card"
         style={{
           width: '100%',
-          maxWidth: 380,
+          maxWidth: 'min(100%, 24rem)',
           display: 'flex',
           flexDirection: 'column',
           gap: 'var(--space-4)',
           padding: 'var(--space-5)',
-          border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius)',
-          background: 'var(--color-surface)',
         }}
       >
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.5rem' }}>Enter PIN</h1>
+          <h1 className="display" style={{ margin: 0 }}>Enter PIN</h1>
           <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--color-muted)', fontSize: '0.875rem' }}>
             Sign in to continue.
           </p>
@@ -54,19 +52,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
               autoComplete="current-password"
               value={pin}
               onChange={(e) => setPin(e.target.value)}
-              style={{
-                width: '100%',
-                minHeight: '44px',
-                padding: 'var(--space-2) var(--space-3)',
-                border: '1px solid var(--color-border)',
-                borderRadius: 'var(--radius)',
-                background: 'var(--color-surface)',
-                color: 'var(--color-text)',
-                fontSize: '1rem',
-                fontFamily: 'inherit',
-                fontVariantNumeric: 'tabular-nums',
-                boxSizing: 'border-box',
-              }}
+              className="input"
+              style={{ fontVariantNumeric: 'tabular-nums' }}
             />
           </Field>
           <Button type="submit" loading={login.isPending} disabled={!pin} style={{ width: '100%' }}>

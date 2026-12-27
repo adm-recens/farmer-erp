@@ -1,0 +1,19 @@
+# App-wide UI rewrap: editorial tokens, fluid layout, dark mode (D-070..D-073)
+- Completed: 2026-12-27
+- Branch: build/v1
+- Verification:
+  - `npm run test -w @farmer/web` → exit 0; 62 tests pass (dashboard, vouchers list/detail/form, capture, settings, auth, router, theme).
+  - `npm run build -w @farmer/web` → exit 0.
+  - `npx eslint apps/web/src packages/ui/src` → exit 0.
+  - `npm run typecheck -w @farmer/web` → only pre-existing fixture errors (`SettingsPage.test.tsx`, `VoucherDetailPage.test.tsx`), unchanged.
+  - Testbox preview `farmerapp:ui-rewrap-4297b06-2` deployed; `/healthz` ok.
+  - Screenshots light/dark: dashboard, capture, settings, vouchers list, detail, edit, NotFound at 390/1440.
+- Summary:
+  - Warm editorial tokens promoted to the global theme (`tokens.css`) with fluid clamp spacing and a global utility layer; `vouchers.css` and per-page palette overrides deleted.
+  - Fluid shell + container queries; shared `.card`/`.input`; `NumericInput` uses `.input`; duplicated inline styles removed.
+  - Dark mode: `:root[data-theme='dark']`, `useTheme` + first-paint script, `theme-color`, Settings → General System/Light/Dark control; overlays/shadows/switch/toast tokenized.
+  - Dashboard editorial summary hero (count + serif grand total) while keeping behavior/test labels; Capture shared card + sticky `ActionBar`; Settings one responsive nav + fluid grid + theme + copy fix; Auth/NotFound shared card/empty state.
+- Interfaces produced/changed: `useTheme`/`resolveTheme`; global CSS utilities; `--color-primary-bg`/`--color-danger-button`/`--color-inverted-*`/`--color-overlay`/`--color-scrim` tokens; `ImagePreview.fluid`.
+- Decisions: D-070..D-073; addenda `2026-12-27-vouchers-ledger-ui-addendum.md`, `2026-12-27-app-wide-ui-rewrap-addendum.md`.
+- Changelog/About: retroactive entries under existing `1.0.3.0`; VERSION/tags unchanged.
+- Next: commit + push per user request.

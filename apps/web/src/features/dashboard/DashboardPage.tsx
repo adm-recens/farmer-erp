@@ -34,28 +34,6 @@ const COLUMNS: { key: SortKey; label: string; numeric?: boolean }[] = [
   { key: 'grandTotal', label: 'Grand total', numeric: true },
 ];
 
-const cardStyle = {
-  display: 'flex',
-  flexDirection: 'column' as const,
-  gap: 'var(--space-1)',
-  padding: 'var(--space-3)',
-  border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius)',
-  background: 'var(--color-surface)',
-};
-
-const sectionTitleStyle = { margin: '0 0 var(--space-2)', fontSize: '1rem' } as const;
-const cellStyle = { padding: 'var(--space-2)', whiteSpace: 'nowrap' as const };
-const searchStyle = {
-  minHeight: '40px',
-  padding: 'var(--space-1) var(--space-2)',
-  border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius)',
-  background: 'var(--color-surface)',
-  color: 'var(--color-text)',
-  fontSize: '0.875rem',
-};
-
 function SummaryCell({ label, value }: { label: string; value: string }) {
   return (
     <div
@@ -131,7 +109,9 @@ function RangeControls({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-      <SegmentedControl ariaLabel="Summary range" options={options} value={range} onChange={onChange} />
+      <div style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+        <SegmentedControl ariaLabel="Summary range" options={options} value={range} onChange={onChange} />
+      </div>
       {range === 'custom' ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 'var(--space-2)', alignItems: 'center' }}>
           <input
@@ -302,7 +282,7 @@ export function DashboardPage() {
     body = <Skeleton lines={4} />;
   } else if (summaryError) {
     body = (
-      <div style={cardStyle}>
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', padding: 'var(--space-4)' }}>
         <Banner tone="error">{userMessage(summaryError)}</Banner>
         <div>
           <Button variant="secondary" onClick={() => { void summary.refetch(); void filteredSummary.refetch(); }}>
@@ -317,57 +297,36 @@ export function DashboardPage() {
     const data = summary.data;
     const shown = shownSummary;
     body = (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-        <section aria-label="Summary">
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'baseline',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 'var(--space-2)',
-              margin: '0 0 var(--space-2)',
-            }}
-          >
-            <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Summary</h2>
-            {summaryIsFiltered ? (
-              <p
-                role="status"
-                style={{ margin: 0, fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}
-              >
-                Filtered to {shown.voucherCount} of {data.voucherCount} voucher
-                {data.voucherCount === 1 ? '' : 's'}.{' '}
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  className="text-link"
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    padding: 0,
-                    font: 'inherit',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Show all
-                </button>
-              </p>
-            ) : null}
+      <div className="page">
+        <section aria-label="Summary" className="card" style={{ padding: 'var(--space-4)' }}>
+          <div className="intro" style={{ alignItems: 'flex-end', marginBottom: 'var(--space-3)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+              <span className="eyebrow">Vouchers</span>
+              <span className="display tnum">{shown.voucherCount}</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', textAlign: 'right' }}>
+              <span className="eyebrow">Grand total</span>
+              <span className="total tnum">{formatInr(shown.grandTotal)}</span>
+            </div>
           </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: isMobile
-                ? 'repeat(2, minmax(0, 1fr))'
-                : 'repeat(auto-fit, minmax(120px, 1fr))',
-              gap: 'var(--space-2)',
-            }}
-          >
-            <SummaryCell label="Vouchers" value={String(shown.voucherCount)} />
+          {summaryIsFiltered ? (
+            <p role="status" style={{ margin: '0 0 var(--space-3)', fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}>
+              Filtered to {shown.voucherCount} of {data.voucherCount} voucher
+              {data.voucherCount === 1 ? '' : 's'}.{' '}
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="text-link"
+                style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+              >
+                Show all
+              </button>
+            </p>
+          ) : null}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 8rem), 1fr))', gap: 'var(--space-3)', borderTop: '1px solid var(--color-border)', paddingTop: 'var(--space-3)' }}>
             <SummaryCell label="Total qty" value={shown.totalQty} />
             <SummaryCell label="Gross" value={formatInr(shown.grossTotal)} />
             <SummaryCell label="Deductions" value={formatInr(shown.deductionsTotal)} />
-            <SummaryCell label="Grand total" value={formatInr(shown.grandTotal)} />
           </div>
         </section>
 
@@ -396,7 +355,7 @@ export function DashboardPage() {
                 marginBottom: 'var(--space-2)',
               }}
             >
-              <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Vouchers</h2>
+              <h2 className="eyebrow" style={{ margin: 0 }}>Vouchers</h2>
               <div
                 style={{
                   display: 'flex',
@@ -414,7 +373,7 @@ export function DashboardPage() {
                     placeholder="Search supplier, voucher no, date"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    style={{ ...searchStyle, flex: 1, minWidth: 0 }}
+                    className="input" style={{ flex: 1, minWidth: 0 }}
                   />
                 ) : null}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
@@ -454,7 +413,7 @@ export function DashboardPage() {
             {vouchers.isLoading ? (
               <Skeleton lines={6} />
             ) : vouchers.isError ? (
-              <div style={cardStyle}>
+              <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', padding: 'var(--space-4)' }}>
                 <Banner tone="error">{userMessage(vouchers.error)}</Banner>
                 <div>
                   <Button variant="secondary" onClick={() => vouchers.refetch()}>
@@ -507,15 +466,7 @@ export function DashboardPage() {
                   ))}
               </div>
             ) : (
-              <div
-                style={{
-                  overflowX: 'auto',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: 'var(--radius-lg)',
-                  background: 'var(--color-surface)',
-                  boxShadow: 'var(--shadow-sm)',
-                }}
-              >
+              <div className="card" style={{ overflowX: 'auto' }}>
                 <table
                   aria-label="Confirmed vouchers"
                   style={{
@@ -572,9 +523,9 @@ export function DashboardPage() {
                   </thead>
                   <tbody>
                     {sorted.map((row) => (
-                      <tr key={row.id} className="data-row" style={{ borderBottom: '1px solid var(--color-border)' }}>
-                        <td style={{ ...cellStyle, padding: '10px 8px', color: 'var(--color-muted)' }}>{formatDisplayDate(row.voucherDate)}</td>
-                        <td style={{ ...cellStyle, padding: '10px 8px' }}>
+                      <tr key={row.id} className="ledger-row" style={{ borderBottom: '1px solid var(--color-border)' }}>
+                        <td style={{ padding: '10px 8px', color: 'var(--color-muted)' }}>{formatDisplayDate(row.voucherDate)}</td>
+                        <td style={{ padding: '10px 8px' }}>
                           <Link
                             to={'/vouchers/' + row.id}
                             className="text-link"
@@ -583,11 +534,11 @@ export function DashboardPage() {
                             {row.voucherNo}
                           </Link>
                         </td>
-                        <td style={{ ...cellStyle, padding: '10px 8px', fontWeight: 'var(--font-weight-medium)' }}>{row.supplierName}</td>
-                        <td className="tnum" style={{ ...cellStyle, padding: '10px 8px', textAlign: 'right' }}>{row.totalQty}</td>
-                        <td className="tnum" style={{ ...cellStyle, padding: '10px 8px', textAlign: 'right' }}>{formatInr(row.grossTotal)}</td>
-                        <td className="tnum" style={{ ...cellStyle, padding: '10px 8px', textAlign: 'right', color: 'var(--color-muted)' }}>{formatInr(row.deductionsTotal)}</td>
-                        <td className="tnum" style={{ ...cellStyle, padding: '10px 8px', textAlign: 'right', fontWeight: 700 }}>{formatInr(row.grandTotal)}</td>
+                        <td style={{ padding: '10px 8px', fontWeight: 'var(--font-weight-medium)' }}>{row.supplierName}</td>
+                        <td className="tnum" style={{ padding: '10px 8px', textAlign: 'right' }}>{row.totalQty}</td>
+                        <td className="tnum" style={{ padding: '10px 8px', textAlign: 'right' }}>{formatInr(row.grossTotal)}</td>
+                        <td className="tnum" style={{ padding: '10px 8px', textAlign: 'right', color: 'var(--color-muted)' }}>{formatInr(row.deductionsTotal)}</td>
+                        <td className="tnum" style={{ padding: '10px 8px', textAlign: 'right', fontWeight: 700 }}>{formatInr(row.grandTotal)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -614,16 +565,8 @@ export function DashboardPage() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 'var(--space-2)',
-          flexWrap: 'wrap',
-        }}
-      >
+    <div className="page">
+      <div className="intro">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
           <span style={{ fontSize: '0.75rem', color: 'var(--color-muted)' }}>Showing</span>
           <strong style={{ fontSize: '0.9375rem' }}>{rangeLabel(range, from, to)}</strong>
@@ -644,13 +587,13 @@ export function DashboardPage() {
       />
       {draftCount > 0 ? (
         <div
+          className="card"
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 'var(--space-2)',
-            paddingTop: 'var(--space-2)',
-            borderTop: '1px solid var(--color-border)',
+            padding: 'var(--space-3)',
           }}
         >
           <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)' }}>

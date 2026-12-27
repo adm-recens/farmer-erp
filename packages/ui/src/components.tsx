@@ -25,7 +25,7 @@ const overlayStyle: CSSProperties = {
   alignItems: 'flex-end',
   justifyContent: 'center',
   padding: 'var(--space-4)',
-  background: 'rgba(0, 0, 0, 0.45)',
+  background: 'var(--color-overlay)',
 };
 
 const dialogSurfaceStyle: CSSProperties = {
@@ -36,7 +36,7 @@ const dialogSurfaceStyle: CSSProperties = {
   borderRadius: 'var(--radius)',
   background: 'var(--color-surface)',
   color: 'var(--color-text)',
-  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.2)',
+  boxShadow: 'var(--shadow-lg)',
 };
 
 const buttonBaseStyle: CSSProperties = {
@@ -57,7 +57,7 @@ const buttonBaseStyle: CSSProperties = {
 
 const buttonVariantStyles: Record<'primary' | 'secondary' | 'danger', CSSProperties> = {
   primary: {
-    background: 'var(--color-primary)',
+    background: 'var(--color-primary-bg)',
     color: 'var(--color-primary-contrast)',
   },
   secondary: {
@@ -66,7 +66,7 @@ const buttonVariantStyles: Record<'primary' | 'secondary' | 'danger', CSSPropert
     border: '1px solid var(--color-border)',
   },
   danger: {
-    background: 'var(--color-danger)',
+    background: 'var(--color-danger-button)',
     color: 'var(--color-primary-contrast)',
   },
 };
@@ -91,13 +91,13 @@ export function AppBar({ title, action }: { title: string; action?: ReactNode })
       <div
         style={{
           width: '100%',
-          maxWidth: 760,
+          maxWidth: 'var(--app-content-max)',
           margin: '0 auto',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 'var(--space-3)',
-          padding: 'calc(var(--space-3) + env(safe-area-inset-top)) var(--space-4) var(--space-3)',
+          padding: 'calc(var(--space-3) + env(safe-area-inset-top)) var(--app-gutter) var(--space-3)',
           boxSizing: 'border-box',
         }}
       >
@@ -168,7 +168,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
         transform: 'translateX(-50%)',
         bottom: 0,
         width: '100%',
-        maxWidth: '720px',
+        maxWidth: 'var(--app-nav-max)',
         zIndex: 30,
         display: 'flex',
         alignItems: 'stretch',
@@ -176,7 +176,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
         gap: 'var(--space-1)',
         borderTop: '1px solid var(--color-border)',
         background: 'var(--color-surface)',
-        boxShadow: '0 -1px 0 rgba(0, 0, 0, 0.03)',
+        boxShadow: 'var(--shadow-nav)',
       }}
     >
       {sorted.map((item) => (
@@ -280,7 +280,7 @@ export const NumericInput = forwardRef<
     InputHTMLAttributes<HTMLInputElement>,
     'value' | 'onChange' | 'type'
   >
->(function NumericInput({ value, onChange, style, ...rest }, ref) {
+>(function NumericInput({ value, onChange, style, className, ...rest }, ref) {
   return (
     <input
       ref={ref}
@@ -290,20 +290,8 @@ export const NumericInput = forwardRef<
       pattern="[0-9]*[.,]?[0-9]*"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      style={{
-        width: '100%',
-        boxSizing: 'border-box',
-        minHeight: '44px',
-        padding: 'var(--space-2) var(--space-3)',
-        border: '1px solid var(--color-border)',
-        borderRadius: 'var(--radius)',
-        background: 'var(--color-surface)',
-        color: 'var(--color-text)',
-        fontSize: '1rem',
-        fontFamily: 'inherit',
-        fontVariantNumeric: 'tabular-nums',
-        ...style,
-      }}
+      className={['input', className].filter(Boolean).join(' ')}
+      style={{ fontVariantNumeric: 'tabular-nums', ...style }}
     />
   );
 });
@@ -519,9 +507,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               pointerEvents: 'auto',
               padding: 'var(--space-3)',
               borderRadius: 'var(--radius)',
-              background: 'var(--color-text)',
-              color: 'var(--color-surface)',
-              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.2)',
+              background: 'var(--color-inverted-bg)',
+              color: 'var(--color-inverted-text)',
+              boxShadow: 'var(--shadow-md)',
             }}
           >
             {toast.message}
@@ -587,11 +575,13 @@ export function ImagePreview({
   alt,
   width = 88,
   height = 112,
+  fluid = false,
 }: {
   src: string;
   alt: string;
   width?: number;
   height?: number;
+  fluid?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -613,8 +603,9 @@ export function ImagePreview({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          width: width,
-          height: height,
+          width: fluid ? '100%' : width,
+          height: fluid ? 'auto' : height,
+          aspectRatio: fluid ? '3 / 4' : undefined,
           padding: 'var(--space-1)',
           boxSizing: 'border-box',
           border: '1px dashed var(--color-border)',
@@ -670,13 +661,21 @@ export function ImagePreview({
           background: 'var(--color-surface)',
           cursor: 'pointer',
           overflow: 'hidden',
+          width: fluid ? '100%' : undefined,
+          display: 'block',
         }}
       >
         <img
           src={src}
           alt={alt}
           onError={() => setFailed(true)}
-          style={{ display: 'block', width: width, height: height, objectFit: 'cover' }}
+          style={{
+            display: 'block',
+            width: fluid ? '100%' : width,
+            height: fluid ? 'auto' : height,
+            aspectRatio: fluid ? '3 / 4' : undefined,
+            objectFit: 'cover',
+          }}
         />
       </button>
 
@@ -694,7 +693,7 @@ export function ImagePreview({
             borderRadius: 'var(--radius)',
             border: '1px solid var(--color-border)',
             background: 'var(--color-surface)',
-            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.2)',
+            boxShadow: 'var(--shadow-lg)',
             pointerEvents: 'none',
           }}
         >
@@ -728,7 +727,7 @@ export function ImagePreview({
           style={{
             ...overlayStyle,
             alignItems: 'center',
-            background: 'rgba(0, 0, 0, 0.8)',
+            background: 'var(--color-scrim)',
           }}
         >
           <div
@@ -925,7 +924,7 @@ export function SegmentedControl({
               padding: '0 var(--space-3)',
               borderRadius: 'var(--radius-pill)',
               border: '1px solid transparent',
-              background: active ? 'var(--color-primary)' : 'transparent',
+              background: active ? 'var(--color-primary-bg)' : 'transparent',
               color: active ? 'var(--color-primary-contrast)' : 'var(--color-muted)',
               fontSize: 'var(--font-size-sm)',
               fontWeight: 'var(--font-weight-semibold)',
@@ -1078,7 +1077,7 @@ export function ActionBar({
         padding: 'var(--space-2)',
         borderTop: sticky ? '1px solid var(--color-border)' : undefined,
         background: sticky ? 'var(--color-surface)' : undefined,
-        boxShadow: sticky ? '0 -6px 16px rgba(16, 24, 20, 0.08)' : undefined,
+        boxShadow: sticky ? 'var(--shadow-md)' : undefined,
       }}
     >
       {children}
@@ -1165,9 +1164,9 @@ export function Switch({
             boxSizing: 'border-box',
             borderRadius: 'var(--radius-pill)',
             border: checked
-              ? '1px solid var(--color-primary)'
+              ? '1px solid var(--color-primary-bg)'
               : '1px solid var(--color-border)',
-            background: checked ? 'var(--color-primary)' : 'var(--color-surface-subtle)',
+            background: checked ? 'var(--color-primary-bg)' : 'var(--color-surface-subtle)',
             transition: 'background 120ms ease',
           }}
         />
@@ -1180,8 +1179,8 @@ export function Switch({
             width: '22px',
             height: '22px',
             borderRadius: '50%',
-            background: 'var(--color-surface)',
-            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.25)',
+            background: 'var(--color-primary-contrast)',
+            boxShadow: 'var(--shadow-sm)',
             transition: 'left 120ms ease',
           }}
         />

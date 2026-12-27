@@ -16,6 +16,9 @@ export const FEATURE_NOTES: FeatureNote[] = [
       'Server-side perceptual hash (dHash64) on every image with indexed near-match lookup.',
       'Blocks duplicate photos before AI extraction; near matches require an explicit override.',
       'Idempotent pHash backfill command and maintenance runbook.',
+      'Vouchers ledger: date-grouped rows, count-only header, and one filter panel with a searchable supplier picker and from/to date range.',
+      'Voucher detail and review use a fluid, container-aware editorial layout; the uploaded receipt anchors the workspace with upload date and size.',
+      'App-wide warm ink-and-paper theme with fluid layout, shared cards/inputs, editorial Dashboard summary and a System/Light/Dark theme switch.',
     ],
   },
   {

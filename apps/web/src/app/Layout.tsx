@@ -27,7 +27,7 @@ export function Layout() {
       : location.pathname.endsWith('/edit')
         ? 'Edit voucher'
         : 'Voucher'
-    : 'Farmer App';
+    : 'Not found';
   const title = STATIC_TITLES[location.pathname] ?? matched?.title ?? fallback;
   return (
     <ToastProvider>
@@ -39,10 +39,10 @@ export function Layout() {
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
-            maxWidth: 720,
+            maxWidth: 'var(--app-content-max)',
             width: '100%',
             margin: '0 auto',
-            padding: 'var(--space-4)',
+            padding: 'var(--space-4) var(--app-gutter)',
             paddingBottom: 'calc(104px + env(safe-area-inset-bottom))',
             boxSizing: 'border-box',
           }}

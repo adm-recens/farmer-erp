@@ -20,6 +20,20 @@ All notable changes to this project are recorded here. Product versions use
 - Duplicate error details now include voucher number/date/supplier and `match`/`distance`.
 - Exact SHA-256 and post-AI `DUPLICATE_VOUCHER` behavior is unchanged; two different photos of the
   same receipt still resolve to the existing voucher after extraction.
+- Vouchers list simplified (retroactive, UI only): count-only header, date-grouped ledger rows, and a
+  single filter panel with a searchable supplier picker plus a from/to date range. Free-text search,
+  the agent filter, and the money totals strip were removed; per-voucher row amounts remain. No API
+  change (the list already accepts `supplierId`/`from`/`to`).
+- Voucher detail and review/edit use a fluid, container-aware editorial layout: clamp/percentage and
+  container-query sizing, a fluid receipt, and a warm editorial visual system scoped to vouchers
+  (bone canvas, hairlines, serif display accents). Other pages keep their existing tokens.
+- App-wide UI rewrap (retroactive, UI only): the warm editorial tokens moved to the global theme,
+  spacing and shell are fluid (`clamp`/container queries), duplicated inline input/card styles were
+  removed, Dashboard gained an editorial summary hero, Capture uses a sticky action bar, Settings
+  has one responsive nav, and Auth/NotFound share the card and empty-state language.
+- Dark mode: a System/Light/Dark switch in Settings → General, applied before first paint, with all
+  overlays, shadows, inputs, and status colors tokenized for both themes.
+- `VERSION` and tags are unchanged.
 
 ## [1.0.2.10] — 2026-12-27 (retroactive)
 
