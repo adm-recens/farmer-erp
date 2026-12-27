@@ -158,6 +158,7 @@ describe('SettingsPage', () => {
     await user.click(screen.getByRole('button', { name: 'About' }));
     expect(await screen.findByText('Feature history')).toBeInTheDocument();
     expect(await screen.findByText(/v1\.0\.3\.0 · Visual duplicate detection/)).toBeInTheDocument();
+    expect(await screen.findByText(/v1\.0\.2\.10 · Dashboard pagination/)).toBeInTheDocument();
     expect(await screen.findByText(/v1\.0\.1\.2 · ERP settings/)).toBeInTheDocument();
     expect(await screen.findByText(/Retroactive entries are recorded/)).toBeInTheDocument();
   });

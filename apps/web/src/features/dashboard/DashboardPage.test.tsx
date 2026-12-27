@@ -198,7 +198,7 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('181')).toBeInTheDocument();
     await waitFor(() => expect(urls.some((u) => u.includes('page=2') && u.includes('limit=25'))).toBe(true));
 
-    const pageSizeInput = screen.getByLabelText(/page size/i);
+    const pageSizeInput = screen.getByLabelText('Rows per page');
     await user.clear(pageSizeInput);
     await user.type(pageSizeInput, '100');
     await user.tab();
