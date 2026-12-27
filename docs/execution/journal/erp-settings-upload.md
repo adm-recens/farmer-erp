@@ -18,7 +18,7 @@
 - `npm test` → 23 files / 89 passed | 1 skipped; ui 19; web 52.
 - `npm run typecheck`, `npm run lint`, api/web builds → 0.
 - Testbox `4bdd321` deployed with uploads volume; settings endpoint returns `voucherMaxUploadItems:25`.
-- Visual screenshots at 390/1280: deferred to the P15 E2E/screenshot pass (no browser available in the devbox at P14 time); unit/interaction coverage passed.
+- Visual screenshots at 390/1280 captured in the P15 E2E pass under `docs/execution/journal/screenshots/erp-settings-mobile.png` and `erp-settings-desktop.png`.
 
 ## Concerns
 

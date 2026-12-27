@@ -1,0 +1,36 @@
+# P15 — Extraction confidence + bulk draft review (retroactive v1.0.2.9)
+
+- Completed: 2026-12-27
+- Commits: `76dff0b..ae932d9` (T01–T06) + docs follow-up
+- Decisions: D-065 (confidence), D-066 (bulk actions)
+- Addendum: `docs/superpowers/specs/2026-12-27-confidence-bulk-review-addendum.md`
+- Verification: root **99 passed | 1 skipped**; ui **19**; web **57**; typecheck/lint **0**; api/web builds **0**; Playwright **11/11**; testbox `ae932d9` health/ready 200, version `1.0.3.0`, bundle `index-DXfBosMI.js`.
+- Summary: calibrated per-field AI confidence stored on voucher meta and shown in review/detail/list; Drafts tab Approve all/Reject all for current filters with partial-failure reporting and soft-delete reject.
+
+## Interfaces produced/changed
+
+- `ExtractionRawConfidence {field, score}`; `ExtractionConfidence {overall, fields}`; `buildConfidence(...)`; `PROMPT_VERSION='vouchers-extract-v2'`.
+- Migration `m_vouchers_0004_extraction_confidence.sql`: `extraction_confidence numeric(4,3)`, `field_confidence jsonb`.
+- `VoucherDetailDto.confidence`, `VoucherListItemDto.extractionConfidence`.
+- `POST /api/v1/vouchers/bulk-actions` → `{action, matched, succeeded, failed[]}`; cap 200; idempotency-key aware.
+- Web `bulkAction(...)`; `ConfidencePanel`/`ConfidenceBadge`.
+
+## Verification
+
+- Full gates: root 24 files / 99 passed | 1 skipped; ui 19; web 57; typecheck/lint; api/web builds.
+- E2E (fresh Postgres + fake AI + Vite + Chromium, 390×844): **11/11** — bulk scan, flow/confidence/detail, visual duplicate, bulk approve→reject, ERP settings + upload cap. Screenshots at 390/1280 committed.
+- Testbox `localhost:5000/farmerapp:ae932d9` deployed with uploads volume; migration 0004 applied; settings max 100 saved then restored 25; confidence columns present.
+- Real Gemini smoke: scan `IMG-20241207-WA0019` → voucher 202, overall confidence **0.988** with per-field scores; draft deleted.
+- Bulk smoke on testbox: 2 drafts approved, 2 rejected (soft-deleted), 0 remaining matching drafts.
+- Cleanup: host images 7.613 GB → 3.293 GB; registry 462.1 MB → 319.4 MB; retained `ae932d9`, `4bdd321`, `b828821`; volumes untouched.
+
+## Calibration
+
+- Fake fixture overall ≈0.92 (panel), real Gemini smoke 0.988; deterministic caps only apply to uncertain/derived/missing fields. Confidence remains advisory and never blocks confirm.
+
+## Concerns
+
+- Real model scores are self-reported and can be confident; deterministic caps and validation warnings remain the safety net. Expand monitoring/backlog P13-F1/P13-F4.
+- Bulk actions cap at 200 matching drafts with a narrowing error; no undo for reject-all beyond soft-delete/DB restore.
+- Exact Compose E2E/backup wrappers remain D-011; podman-remote topology used.
+- `VERSION`/`APP_VERSION` stay `1.0.3.0`; no new tag.
