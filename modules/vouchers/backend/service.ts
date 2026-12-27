@@ -194,7 +194,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
       if (q.supplierId) { params.push(q.supplierId); conditions.push(`supplier_id = $${params.length}`); }
       if (q.q) {
         params.push(q.q); const p = params.length;
-        conditions.push(`(voucher_no ILIKE '%' || $${p} || '%' OR notes ILIKE '%' || $${p} || '%' OR EXISTS (SELECT 1 FROM mod_vouchers.agents a WHERE a.id = vouchers.agent_id AND a.name ILIKE '%' || $${p} || '%') OR EXISTS (SELECT 1 FROM mod_vouchers.suppliers s WHERE s.id = vouchers.supplier_id AND s.name ILIKE '%' || $${p} || '%'))`);
+        conditions.push(`(voucher_no ILIKE '%' || $${p} || '%' OR EXISTS (SELECT 1 FROM mod_vouchers.suppliers s WHERE s.id = vouchers.supplier_id AND s.name ILIKE '%' || $${p} || '%') OR to_char(voucher_date, 'DD/MM/YYYY') LIKE '%' || $${p} || '%' OR voucher_date::text LIKE '%' || $${p} || '%')`);
       }
       const finalWhere = conditions.join(' AND ');
       const count = await db.query<{ count: string }>(`SELECT count(*)::text AS count FROM mod_vouchers.vouchers WHERE ${finalWhere}`, params);

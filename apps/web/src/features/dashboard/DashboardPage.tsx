@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { Banner, Button, EmptyState, ListRow, Money, SegmentedControl, Skeleton } from '@farmer/ui';
+import { sumMoney } from '@farmer/shared';
 import { apiRequest, apiRequestWithMeta } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import type { VoucherListItem, VoucherSummary } from '../../api/types.js';
 import { formatDisplayDate, formatInr, monthRangeIso, todayIso } from '../../lib/format.js';
+import { isSearchActive, MIN_SEARCH_LENGTH } from '../../lib/search.js';
 import { useMediaQuery } from '../../hooks/useMediaQuery.js';
 
 type RangeMode = 'all' | 'today' | 'month' | 'custom';
@@ -232,14 +234,24 @@ export function DashboardPage() {
     );
 
   const rows = vouchers.data?.data ?? [];
-  const needle = search.trim().toLowerCase();
-  const filtered = rows.filter((row) =>
-    needle
-      ? [row.voucherNo, row.voucherDate, row.supplierName].some((value) =>
-          value.toLowerCase().includes(needle),
-        )
-      : true,
-  );
+  const trimmedSearch = search.trim();
+  const needle = trimmedSearch.toLowerCase();
+  const searchActive = isSearchActive(search);
+  const filtered = searchActive
+    ? rows.filter((row) =>
+        [row.supplierName, row.voucherNo, row.voucherDate, formatDisplayDate(row.voucherDate)].some(
+          (value) => value.toLowerCase().includes(needle),
+        ),
+      )
+    : rows;
+  const filteredSummary = {
+    voucherCount: filtered.length,
+    totalQty: sumMoney(filtered.map((row) => row.totalQty)),
+    grossTotal: sumMoney(filtered.map((row) => row.grossTotal)),
+    deductionsTotal: sumMoney(filtered.map((row) => row.deductionsTotal)),
+    grandTotal: sumMoney(filtered.map((row) => row.grandTotal)),
+  };
+  const summaryIsFiltered = searchActive && Boolean(vouchers.data);
   const sorted = [...filtered].sort((a, b) => {
     const key = sort.key;
     const cmp = NUMERIC_KEYS.includes(key)
@@ -266,10 +278,45 @@ export function DashboardPage() {
     body = null;
   } else {
     const data = summary.data;
+    const shown = summaryIsFiltered ? filteredSummary : data;
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-        <section>
-          <h2 style={sectionTitleStyle}>Summary</h2>
+        <section aria-label="Summary">
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'baseline',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 'var(--space-2)',
+              margin: '0 0 var(--space-2)',
+            }}
+          >
+            <h2 style={{ ...sectionTitleStyle, margin: 0 }}>Summary</h2>
+            {summaryIsFiltered ? (
+              <p
+                role="status"
+                style={{ margin: 0, fontSize: 'var(--font-size-xs)', color: 'var(--color-muted)' }}
+              >
+                Filtered to {filtered.length} of {data.voucherCount} voucher
+                {data.voucherCount === 1 ? '' : 's'}.{' '}
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="text-link"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    font: 'inherit',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Show all
+                </button>
+              </p>
+            ) : null}
+          </div>
           <div
             style={{
               display: 'grid',
@@ -279,11 +326,11 @@ export function DashboardPage() {
               gap: 'var(--space-2)',
             }}
           >
-            <SummaryCell label="Vouchers" value={String(data.voucherCount)} />
-            <SummaryCell label="Total qty" value={data.totalQty} />
-            <SummaryCell label="Gross" value={formatInr(data.grossTotal)} />
-            <SummaryCell label="Deductions" value={formatInr(data.deductionsTotal)} />
-            <SummaryCell label="Grand total" value={formatInr(data.grandTotal)} />
+            <SummaryCell label="Vouchers" value={String(shown.voucherCount)} />
+            <SummaryCell label="Total qty" value={shown.totalQty} />
+            <SummaryCell label="Gross" value={formatInr(shown.grossTotal)} />
+            <SummaryCell label="Deductions" value={formatInr(shown.deductionsTotal)} />
+            <SummaryCell label="Grand total" value={formatInr(shown.grandTotal)} />
           </div>
         </section>
 
@@ -316,12 +363,24 @@ export function DashboardPage() {
               <input
                 type="search"
                 aria-label="Search vouchers"
-                placeholder="Search voucher no, supplier"
+                placeholder="Search supplier, voucher no, date"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 style={{ ...searchStyle, width: isMobile ? '100%' : undefined }}
               />
             </div>
+            {trimmedSearch.length > 0 && !searchActive ? (
+              <p
+                role="status"
+                style={{
+                  margin: '0 0 var(--space-2)',
+                  fontSize: 'var(--font-size-xs)',
+                  color: 'var(--color-muted)',
+                }}
+              >
+                Type at least {MIN_SEARCH_LENGTH} characters to search.
+              </p>
+            ) : null}
             {vouchers.isLoading ? (
               <Skeleton lines={6} />
             ) : vouchers.isError ? (
@@ -334,7 +393,30 @@ export function DashboardPage() {
                 </div>
               </div>
             ) : sorted.length === 0 ? (
-              <p style={{ margin: 0, color: 'var(--color-muted)' }}>No vouchers match your search.</p>
+              searchActive ? (
+                <EmptyState
+                  title="No vouchers match your search"
+                  action={
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 'var(--space-2)',
+                      }}
+                    >
+                      <p style={{ margin: 0, fontSize: 'var(--font-size-sm)' }}>
+                        Try a supplier name, voucher number, or date (DD/MM/YYYY).
+                      </p>
+                      <Button variant="secondary" onClick={() => setSearch('')}>
+                        Clear search
+                      </Button>
+                    </div>
+                  }
+                />
+              ) : (
+                <p style={{ margin: 0, color: 'var(--color-muted)' }}>No vouchers found.</p>
+              )
             ) : isMobile ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                   {sorted.map((row) => (

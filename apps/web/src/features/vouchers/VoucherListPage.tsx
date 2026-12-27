@@ -19,6 +19,7 @@ import {
 import { userMessage } from '../../api/errors.js';
 import type { VoucherListItem } from '../../api/types.js';
 import { formatDisplayDate, formatInr } from '../../lib/format.js';
+import { isSearchActive, MIN_SEARCH_LENGTH } from '../../lib/search.js';
 import { confirmVoucher, deleteVoucher, getAgents, getSuppliers, listVouchers } from './api.js';
 
 const STATUS_TABS = [
@@ -174,6 +175,9 @@ export function VoucherListPage(): JSX.Element {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<VoucherListItem | null>(null);
   const syncedRef = useRef(q);
+  const trimmedSearch = search.trim();
+  const searchActive = isSearchActive(search);
+  const activeQ = isSearchActive(q) ? q.trim() : '';
 
   const action = useMutation({
     mutationFn: async (vars: { id: string; action: 'approve' | 'reject'; voucherNo: string }) => {
@@ -213,12 +217,13 @@ export function VoucherListPage(): JSX.Element {
 
   useEffect(() => {
     const handle = setTimeout(() => {
-      if (search === syncedRef.current) return;
-      syncedRef.current = search;
       const trimmed = search.trim();
+      const nextQ = trimmed.length >= MIN_SEARCH_LENGTH ? trimmed : '';
+      if (nextQ === syncedRef.current) return;
+      syncedRef.current = nextQ;
       setParams((current) => {
         const next = new URLSearchParams(current);
-        if (trimmed) next.set('q', trimmed);
+        if (nextQ) next.set('q', nextQ);
         else next.delete('q');
         return next;
       }, { replace: true });
@@ -231,7 +236,7 @@ export function VoucherListPage(): JSX.Element {
 
   const baseQuery = new URLSearchParams();
   if (status !== 'all') baseQuery.set('status', status);
-  if (q) baseQuery.set('q', q);
+  if (activeQ) baseQuery.set('q', activeQ);
   if (from) baseQuery.set('from', from);
   if (to) baseQuery.set('to', to);
   if (agentId) baseQuery.set('agentId', agentId);
@@ -267,6 +272,16 @@ export function VoucherListPage(): JSX.Element {
     setSheetOpen(false);
   }
 
+  function clearSearch() {
+    setSearch('');
+    syncedRef.current = '';
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('q');
+      return next;
+    }, { replace: true });
+  }
+
   let body;
   if (vouchers.isLoading) {
     body = <Skeleton lines={6} />;
@@ -282,7 +297,28 @@ export function VoucherListPage(): JSX.Element {
       </Section>
     );
   } else if (items.length === 0) {
-    body = (
+    body = activeQ ? (
+      <EmptyState
+        title="No vouchers match your search"
+        action={
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 'var(--space-2)',
+            }}
+          >
+            <p style={{ margin: 0, fontSize: 'var(--font-size-sm)' }}>
+              Try a supplier name, voucher number, or date (DD/MM/YYYY).
+            </p>
+            <Button variant="secondary" onClick={clearSearch}>
+              Clear search
+            </Button>
+          </div>
+        }
+      />
+    ) : (
       <EmptyState
         title="No vouchers"
         action={<Link to="/capture" className="text-link">Scan receipts</Link>}
@@ -315,7 +351,7 @@ export function VoucherListPage(): JSX.Element {
     );
   }
 
-  const hasFilters = Boolean(from || to || agentId || supplierId);
+  const hasFilters = Boolean(activeQ || from || to || agentId || supplierId);
   const statusLabel = status === 'draft' ? 'drafts' : status === 'confirmed' ? 'confirmed' : 'vouchers';
   const countLabel = vouchers.isLoading ? 'Loading vouchers' : `${total} ${statusLabel}`;
 
@@ -341,11 +377,20 @@ export function VoucherListPage(): JSX.Element {
       <input
         type="search"
         aria-label="Search vouchers"
-        placeholder="Search voucher no, agent, supplier"
+        placeholder="Search supplier, voucher no, date"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         style={inputStyle}
       />
+
+      {trimmedSearch.length > 0 && !searchActive ? (
+        <p
+          role="status"
+          style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-xs)' }}
+        >
+          Type at least {MIN_SEARCH_LENGTH} characters to search.
+        </p>
+      ) : null}
 
       {hasFilters ? (
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
