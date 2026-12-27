@@ -19,6 +19,7 @@
    - Exact SHA-256 remains the first fast path and keeps current reuse/`DUPLICATE_IMAGE` behavior.
    - For new bytes, `storeImage` computes the hash before persisting and compares against images
      linked to active (`deleted_at IS NULL`) vouchers, using band-indexed candidates.
+   - Calibration: re-encoded/resized copies measure 1; the minimum measured distinct-fixture distance is 9.
    - Distance policy: `≤ IMAGE_PHASH_BLOCK_DISTANCE` (default 6) → `409 DUPLICATE_IMAGE`;
      `(block, IMAGE_PHASH_WARN_DISTANCE]` (default 10) → `409 POSSIBLE_DUPLICATE_IMAGE`;
      above → proceed. Blocked/possible matches are not stored.

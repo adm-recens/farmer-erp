@@ -371,5 +371,6 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - Duplicate details include the existing voucher summary and match kind/distance; UI links the voucher and offers `Scan anyway` only for the possible band.
   - Hash failures are fail-open with a warning; a one-off idempotent `reindex-phash` job backfills legacy images.
   - No per-user identity or duplicate-attempt analytics in this iteration; see `docs/execution/backlog.md`.
+- Calibration: recompressed/resized copies measure distance 1; the minimum distinct-fixture distance is 9, so the default possible band can flag the closest distinct pair and the UI requires an explicit override.
 - Impact: New native dependency (`sharp`, ~30 MB image growth), forward-only migration, new error code/details, upload/scan latency increases by hash computation (before AI), testbox backfill required.
 - Addendum: `docs/superpowers/specs/2026-12-27-upload-visual-dedupe-addendum.md`.
