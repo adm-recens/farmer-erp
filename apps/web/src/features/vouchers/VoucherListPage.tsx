@@ -565,7 +565,7 @@ export function VoucherListPage(): JSX.Element {
       {action.isError ? <Banner tone="error">{userMessage(action.error)}</Banner> : null}
       {bulk.isError ? (
         <Banner tone="error">
-          {bulk.error instanceof ApiError ? bulk.error.message : userMessage(bulk.error)}
+          {bulk.error instanceof ApiError && bulk.error.code === 'VALIDATION_ERROR' ? bulk.error.message : userMessage(bulk.error)}
         </Banner>
       ) : null}
 
