@@ -125,6 +125,20 @@ All notable changes to this project are recorded here. Product versions use
 ### Changed
 - Draft confirmation no longer requires opening the edit page; the existing edit flow remains available.
 
+## [1.0.1.2] — 2026-12-27 (retroactive)
+
+### Added
+- Voucher upload limit setting (1–100 receipts per capture batch, default 25), stored in core
+  settings and applied by the capture queue.
+- ERP-style Application Settings page: General / Vouchers / Modules / System with a compact
+  section rail on wide screens and segmented navigation on phones.
+- `@farmer/ui` `SettingRow` for dense label/description/control rows.
+
+### Changed
+- Settings saves are per section (General, Vouchers); Modules and System are read-only, with app
+  version, auth mode, enabled-module count and PIN-only logout.
+- Recorded retroactively in the 1.0.1 line; `VERSION` stays `1.0.3.0` and no release tag is created.
+
 ## [1.0.1.1] — 2026-12-27 (retroactive)
 
 ### Added

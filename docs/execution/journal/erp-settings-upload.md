@@ -1,0 +1,27 @@
+# P14 — ERP settings + voucher upload count (retroactive v1.0.1.2)
+
+- Completed: 2026-12-27
+- Commits: `279035b..<docs>` (T01–T04)
+- Decision: D-064; addendum `docs/superpowers/specs/2026-12-27-erp-settings-upload-addendum.md`
+- Verification: root **89 passed | 1 skipped**; ui **19**; web **52**; typecheck/lint **0**; api/web builds **0**; testbox `4bdd321` health/ready 200 with `voucherMaxUploadItems:25`.
+- Summary: configurable 1–100 upload cap (default 25) applied client-side; Settings rebuilt as a compact ERP page with General/Vouchers/Modules/System and per-section saves.
+
+## Interfaces produced/changed
+
+- `CoreSettings.voucherMaxUploadItems: number` (1–100, `voucher_max_upload_items`).
+- `@farmer/ui` `SettingRow({label, description?, htmlFor?, control, stacked?})`.
+- Settings sections `general|vouchers|modules|system`, reflected in `?section=`.
+- Capture passes `maxItems` to `ScanQueue` (default 25 on settings failure).
+
+## Verification
+
+- `npm test` → 23 files / 89 passed | 1 skipped; ui 19; web 52.
+- `npm run typecheck`, `npm run lint`, api/web builds → 0.
+- Testbox `4bdd321` deployed with uploads volume; settings endpoint returns `voucherMaxUploadItems:25`.
+- Visual screenshots at 390/1280: deferred to the P15 E2E/screenshot pass (no browser available in the devbox at P14 time); unit/interaction coverage passed.
+
+## Concerns
+
+- Exact Compose gates remain D-011; host npm adapter used.
+- `SettingRow` is a shared UI primitive but settings-specific composition remains local to the page.
+- Bulk P15 will re-deploy from a later SHA; P14 testbox tag is intermediate.
