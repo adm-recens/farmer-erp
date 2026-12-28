@@ -1288,7 +1288,7 @@
       "review": "docs/execution/reviews/P16-T01.md",
       "verification": {
         "exitCode": 0,
-        "summary": "P16 approved: web 74/74; backend 32/32; build/lint/typecheck 0; testbox suppliers-82134a3-5 health ok."
+        "summary": "P16 approved: web 74/74; backend 32/32; build/lint/typecheck 0; testbox suppliers-8ef3174-6 health ok; images/registry cleaned."
       },
       "notes": "Retroactive packet/report/review. Module v0.1.0 (dependsOn vouchers); product VERSION unchanged; app log 1.0.1.3."
     }
