@@ -28,7 +28,7 @@ Copy `.env.example` → `.env` and edit (never commit `.env`):
 
 - `POSTGRES_USER`, `POSTGRES_PASSWORD` (strong unique), `POSTGRES_DB`.
 - `APP_PORT`, `APP_TIMEZONE` (default `Asia/Kolkata`), `ROUNDING_TOLERANCE_PAISE` (default `100`).
-- `ENABLED_MODULES=vouchers` (empty disables the module; data is preserved and it reappears when re-enabled).
+- `ENABLED_MODULES=vouchers,suppliers` (empty disables all modules; data is preserved and it reappears when re-enabled).
 - Auth: if `APP_PIN` is set, `SESSION_SECRET` must be a random value ≥32 chars; if no PIN, leave both empty (LAN trust mode).
 - AI: `AI_PROVIDER=gemini` + `GEMINI_API_KEY` + verified `GEMINI_MODEL`; or `AI_PROVIDER=disabled` for manual-only. Verify the current model name in Google's docs before setting `GEMINI_MODEL`.
 - Uploads: `UPLOAD_MAX_BYTES` (default 10 MiB); nginx allows 12 MiB request bodies.

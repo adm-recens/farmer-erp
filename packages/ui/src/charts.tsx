@@ -39,10 +39,12 @@ function DataTable({ label, rows }: { label: string; rows: { label: string; valu
 export function Sparkline({
   points,
   label,
+  labels,
   formatValue = (value) => String(value),
 }: {
   points: number[];
   label: string;
+  labels?: string[];
   formatValue?: (value: number) => string;
 }) {
   const safe = points.length > 0 ? points : [0];
@@ -55,11 +57,11 @@ export function Sparkline({
     return `${x},${y}`;
   });
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-      <svg role="img" aria-label={label} viewBox="0 0 100 32" preserveAspectRatio="none" style={{ width: '100%', height: '48px', overflow: 'visible' }}>
+    <div role="group" aria-label={label} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+      <svg aria-hidden="true" viewBox="0 0 100 32" preserveAspectRatio="none" style={{ width: '100%', height: '48px', overflow: 'visible' }}>
         <polyline points={coords.join(' ')} fill="none" stroke="var(--color-primary)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
       </svg>
-      <DataTable label={label} rows={safe.map((value, index) => ({ label: `Point ${index + 1}`, value: formatValue(value) }))} />
+      <DataTable label={label} rows={safe.map((value, index) => ({ label: labels?.[index] ?? `Point ${index + 1}`, value: formatValue(value) }))} />
     </div>
   );
 }
@@ -86,58 +88,64 @@ export function BarChart({
     return <p className="meta" style={{ margin: 0 }}>No data for this range.</p>;
   }
   const step = labelEvery ?? Math.max(1, Math.ceil(data.length / 12));
+  const dense = data.length > 6;
+  const barFlex = dense ? '0 0 44px' : 1;
   return (
     <div role="group" aria-label={label} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 'var(--space-1)', height: '120px' }}>
-        {data.map((item, index) => (
-          <button
-            key={`${item.label}-${index}`}
-            type="button"
-            aria-label={`${item.label}: ${formatValue(item.value)}`}
-            aria-pressed={selectedIndex === index}
-            onClick={() => onBarSelect?.(index)}
-            onMouseEnter={() => onBarSelect?.(index)}
-            onFocus={() => onBarSelect?.(index)}
-            onMouseLeave={() => onBarSelect?.(null)}
-            onBlur={() => onBarSelect?.(null)}
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'flex-end',
-              height: '100%',
-              minWidth: 0,
-              padding: 0,
-              border: 0,
-              background: 'transparent',
-              cursor: onBarSelect ? 'pointer' : 'default',
-              font: 'inherit',
-              borderRadius: '4px',
-              outline: selectedIndex === index ? '2px solid var(--color-primary)' : undefined,
-              outlineOffset: '2px',
-            }}
-          >
-            <div
-              style={{
-                height: `${max > 0 ? Math.max(2, (item.value / max) * 100) : 2}%`,
-                background: color ?? chartColors[index % chartColors.length],
-                borderRadius: '4px 4px 2px 2px',
-                minHeight: '2px',
-              }}
-            />
-          </button>
-        ))}
-      </div>
-      <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
-        {data.map((item, index) => (
-          <span
-            key={`${item.label}-${index}`}
-            className="meta"
-            style={{ flex: 1, minWidth: 0, textAlign: 'center', overflowWrap: 'anywhere', whiteSpace: 'normal', lineHeight: 1.15, minHeight: '2.2em', fontSize: '0.65rem' }}
-          >
-            {index % step === 0 || index === data.length - 1 ? item.label : ''}
-          </span>
-        ))}
+      <div style={{ overflowX: dense ? 'auto' : undefined }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: dense ? `${data.length * 48}px` : undefined }}>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 'var(--space-1)', height: '120px' }}>
+            {data.map((item, index) => (
+              <button
+                key={`${item.label}-${index}`}
+                type="button"
+                aria-label={`${item.label}: ${formatValue(item.value)}`}
+                aria-pressed={selectedIndex === index}
+                onClick={() => onBarSelect?.(index)}
+                onMouseEnter={() => onBarSelect?.(index)}
+                onFocus={() => onBarSelect?.(index)}
+                onMouseLeave={() => onBarSelect?.(null)}
+                onBlur={() => onBarSelect?.(null)}
+                style={{
+                  flex: barFlex,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'flex-end',
+                  height: '100%',
+                  minWidth: dense ? '44px' : 0,
+                  padding: 0,
+                  border: 0,
+                  background: 'transparent',
+                  cursor: onBarSelect ? 'pointer' : 'default',
+                  font: 'inherit',
+                  borderRadius: '4px',
+                  outline: selectedIndex === index ? '2px solid var(--color-primary)' : undefined,
+                  outlineOffset: '2px',
+                }}
+              >
+                <div
+                  style={{
+                    height: `${max > 0 ? Math.max(2, (item.value / max) * 100) : 2}%`,
+                    background: color ?? chartColors[index % chartColors.length],
+                    borderRadius: '4px 4px 2px 2px',
+                    minHeight: '2px',
+                  }}
+                />
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+            {data.map((item, index) => (
+              <span
+                key={`${item.label}-${index}`}
+                className="meta"
+                style={{ flex: barFlex, minWidth: dense ? '44px' : 0, textAlign: 'center', overflowWrap: 'anywhere', whiteSpace: 'normal', lineHeight: 1.15, minHeight: '2.2em', fontSize: '0.65rem' }}
+              >
+                {index % step === 0 || index === data.length - 1 ? item.label : ''}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
       <DataTable label={label} rows={data.map((item) => ({ label: item.label, value: formatValue(item.value) }))} />
     </div>
@@ -158,8 +166,8 @@ export function Donut({
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
   return (
-    <div role="img" aria-label={label} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-      <svg viewBox="0 0 40 40" style={{ width: '112px', height: '112px', flex: '0 0 auto' }}>
+    <div role="group" aria-label={label} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+      <svg aria-hidden="true" viewBox="0 0 40 40" style={{ width: '112px', height: '112px', flex: '0 0 auto' }}>
         <circle cx="20" cy="20" r={radius} fill="none" stroke="var(--color-border)" strokeWidth="6" />
         {total > 0
           ? data.map((item, index) => {

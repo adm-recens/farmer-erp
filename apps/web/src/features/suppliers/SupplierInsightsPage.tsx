@@ -35,6 +35,7 @@ export function SupplierInsightsPage(): JSX.Element {
     const base = rangeFor(mode);
     return { from: customFrom || base.from, to: customTo || base.to };
   }, [mode, customFrom, customTo]);
+  const invalidRange = Boolean(range.from && range.to && range.from > range.to);
 
   const query = useQuery({
     queryKey: ['supplier-insights', id, range.from, range.to, includeDrafts],
@@ -46,7 +47,7 @@ export function SupplierInsightsPage(): JSX.Element {
       const qs = params.toString();
       return getSupplierInsights(id as string, qs ? `?${qs}` : '');
     },
-    enabled: Boolean(id),
+    enabled: Boolean(id) && !invalidRange,
   });
 
   const vouchersQuery = useQuery({
@@ -60,40 +61,122 @@ export function SupplierInsightsPage(): JSX.Element {
       params.set('limit', '100');
       return listVouchers(`?${params.toString()}`);
     },
-    enabled: Boolean(id),
+    enabled: Boolean(id) && !invalidRange,
   });
 
-  if (query.isLoading) return <Skeleton lines={8} />;
-  if (query.isError) return <Banner tone="error">{userMessage(query.error)}</Banner>;
-  if (!query.data) return <></>;
-
   const data = query.data;
-  const kpis = data.kpis;
-  const monthlyPoints = data.monthly.map((month) => ({
-    date: `${month.month}-01`,
-    label: monthLabel(month.month),
-    value: Number(month.grandTotal),
-  }));
-  const dailyPoints = data.daily.map((day) => ({
-    date: day.date,
-    label: dayLabel(day.date),
-    value: Number(day.grandTotal),
-  }));
-  const voucherPoints = [...(vouchersQuery.data?.data ?? [])].reverse().map((voucher) => ({
-    date: voucher.voucherDate,
-    label: voucherLabel(voucher.voucherDate),
-    value: Number(voucher.grandTotal),
-  }));
-  const counts = data.monthly.map((month) => ({ label: monthLabel(month.month), value: month.count }));
-  const deductions = data.deductionsByLabel.slice(0, 6).map((item) => ({ label: item.label || 'Unlabeled', value: Number(item.total) }));
-  const agents = data.agents.slice(0, 6).map((agent) => ({ label: agent.name, value: agent.count }));
+  let body;
+  if (invalidRange) {
+    body = <Banner tone="error">From date must be on or before To date.</Banner>;
+  } else if (query.isLoading) {
+    body = <Skeleton lines={8} />;
+  } else if (query.isError) {
+    body = <Banner tone="error">{userMessage(query.error)}</Banner>;
+  } else if (!data) {
+    body = null;
+  } else if (data.kpis.voucherCount === 0) {
+    body = <EmptyState title="No receipts in this range" action={<Link to="/capture" className="text-link">Scan receipts</Link>} />;
+  } else {
+    const kpis = data.kpis;
+    const monthlyPoints = data.monthly.map((month) => ({
+      date: `${month.month}-01`,
+      label: monthLabel(month.month),
+      value: Number(month.grandTotal),
+    }));
+    const dailyPoints = data.daily.map((day) => ({
+      date: day.date,
+      label: dayLabel(day.date),
+      value: Number(day.grandTotal),
+    }));
+    const voucherPoints = [...(vouchersQuery.data?.data ?? [])].reverse().map((voucher) => ({
+      date: voucher.voucherDate,
+      label: voucherLabel(voucher.voucherDate),
+      value: Number(voucher.grandTotal),
+    }));
+    const counts = data.monthly.map((month) => ({ label: monthLabel(month.month), value: month.count }));
+    const deductions = data.deductionsByLabel.slice(0, 6).map((item) => ({ label: item.label || 'Unlabeled', value: Number(item.total) }));
+    const agents = data.agents.slice(0, 6).map((agent) => ({ label: agent.name, value: agent.count }));
+
+    body = (
+      <>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))', gap: 'var(--space-2)' }}>
+          {[
+            { label: 'Net income', value: formatInr(kpis.grandTotal) },
+            { label: 'Receipts', value: String(kpis.voucherCount) },
+            { label: 'Avg per voucher', value: formatInr(kpis.avgGrandTotal) },
+            { label: 'Deductions', value: formatInr(kpis.deductionsTotal) },
+            { label: 'Total qty', value: kpis.totalQty },
+          ].map((kpi) => (
+            <div key={kpi.label} className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+              <span className="eyebrow">{kpi.label}</span>
+              <span className="tnum" style={{ fontSize: 'var(--font-size-xl)', fontWeight: 'var(--font-weight-bold)', overflowWrap: 'anywhere' }}>{kpi.value}</span>
+            </div>
+          ))}
+        </div>
+        <span className="meta">Confirmed {kpis.confirmedCount} · Drafts {kpis.draftCount}</span>
+
+        <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          <span className="eyebrow">Monthly income</span>
+          <TimeSeriesChart
+            mode="monthly"
+            monthly={monthlyPoints}
+            daily={dailyPoints}
+            label="Monthly income"
+            color="var(--color-primary)"
+            formatValue={(value) => formatInr(String(value))}
+          />
+        </section>
+
+        <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          <span className="eyebrow">Income per voucher</span>
+          {vouchersQuery.isError
+            ? <Banner tone="error">{userMessage(vouchersQuery.error)}</Banner>
+            : vouchersQuery.isLoading
+              ? <Skeleton lines={3} />
+              : voucherPoints.length > 0
+                ? <TimeSeriesChart
+                    mode="voucher"
+                    vouchers={voucherPoints}
+                    label="Income per voucher"
+                    color="var(--color-primary)"
+                    formatValue={(value) => formatInr(String(value))}
+                  />
+                : <p className="meta" style={{ margin: 0 }}>No vouchers in this range.</p>}
+        </section>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))', gap: 'var(--space-3)' }}>
+          <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            <span className="eyebrow">Receipt frequency</span>
+            <BarChart data={counts} label="Receipts per month" color="var(--color-primary)" />
+          </section>
+          <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            <span className="eyebrow">Deductions</span>
+            {deductions.length > 0 ? <BarChart data={deductions} label="Deductions by label" formatValue={(value) => formatInr(String(value))} /> : <p className="meta" style={{ margin: 0 }}>No deductions in this range.</p>}
+          </section>
+          <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            <span className="eyebrow">Agent mix</span>
+            {agents.length > 0 ? <Donut data={agents} label="Receipts by agent" /> : <p className="meta" style={{ margin: 0 }}>No agents in this range.</p>}
+          </section>
+        </div>
+
+        <div className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+          <span className="eyebrow">Receipt quality</span>
+          <span className="meta">
+            {data.confidence.total > 0
+              ? `AI confidence ${Math.round((data.confidence.average ?? 0) * 100)}% · ${data.confidence.lowCount} low-confidence of ${data.confidence.total}`
+              : 'No AI confidence data in this range.'}
+          </span>
+        </div>
+      </>
+    );
+  }
 
   return (
     <section className="page">
       <div className="intro">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', minWidth: 0 }}>
           <Link to={`/suppliers/${id}`} className="text-link">← Dashboard</Link>
-          <h1 className="display" style={{ margin: 0 }}>{data.supplier.name}</h1>
+          <h1 className="display" style={{ margin: 0 }}>{data?.supplier.name ?? 'Supplier insights'}</h1>
           <span className="meta">Receipt insights</span>
         </div>
         <Link to={`/suppliers/${id}/details`} className="text-link">Details</Link>
@@ -126,77 +209,7 @@ export function SupplierInsightsPage(): JSX.Element {
         <Switch label="Include drafts" description="Show draft receipts in totals and charts." checked={includeDrafts} onChange={setIncludeDrafts} />
       </div>
 
-      {kpis.voucherCount === 0 ? (
-        <EmptyState title="No receipts in this range" action={<Link to="/capture" className="text-link">Scan receipts</Link>} />
-      ) : (
-        <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))', gap: 'var(--space-2)' }}>
-            {[
-              { label: 'Net income', value: formatInr(kpis.grandTotal) },
-              { label: 'Receipts', value: String(kpis.voucherCount) },
-              { label: 'Avg per voucher', value: formatInr(kpis.avgGrandTotal) },
-              { label: 'Deductions', value: formatInr(kpis.deductionsTotal) },
-              { label: 'Total qty', value: kpis.totalQty },
-            ].map((kpi) => (
-              <div key={kpi.label} className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
-                <span className="eyebrow">{kpi.label}</span>
-                <span className="tnum" style={{ fontSize: 'var(--font-size-xl)', fontWeight: 'var(--font-weight-bold)', overflowWrap: 'anywhere' }}>{kpi.value}</span>
-              </div>
-            ))}
-          </div>
-
-          <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-            <span className="eyebrow">Monthly income</span>
-            <TimeSeriesChart
-              mode="monthly"
-              monthly={monthlyPoints}
-              daily={dailyPoints}
-              label="Monthly income"
-              color="var(--color-primary)"
-              formatValue={(value) => formatInr(String(value))}
-            />
-          </section>
-
-          <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-            <span className="eyebrow">Income per voucher</span>
-            {vouchersQuery.isLoading
-              ? <Skeleton lines={3} />
-              : voucherPoints.length > 0
-                ? <TimeSeriesChart
-                    mode="voucher"
-                    vouchers={voucherPoints}
-                    label="Income per voucher"
-                    color="var(--color-primary)"
-                    formatValue={(value) => formatInr(String(value))}
-                  />
-                : <p className="meta" style={{ margin: 0 }}>No vouchers in this range.</p>}
-          </section>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))', gap: 'var(--space-3)' }}>
-            <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              <span className="eyebrow">Receipt frequency</span>
-              <BarChart data={counts} label="Receipts per month" color="var(--color-primary)" />
-            </section>
-            <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              <span className="eyebrow">Deductions</span>
-              {deductions.length > 0 ? <BarChart data={deductions} label="Deductions by label" formatValue={(value) => formatInr(String(value))} /> : <p className="meta" style={{ margin: 0 }}>No deductions in this range.</p>}
-            </section>
-            <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              <span className="eyebrow">Agent mix</span>
-              {agents.length > 0 ? <Donut data={agents} label="Receipts by agent" /> : <p className="meta" style={{ margin: 0 }}>No agents in this range.</p>}
-            </section>
-          </div>
-
-          <div className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            <span className="eyebrow">Receipt quality</span>
-            <span className="meta">
-              {data.confidence.total > 0
-                ? `AI confidence ${Math.round((data.confidence.average ?? 0) * 100)}% · ${data.confidence.lowCount} low-confidence of ${data.confidence.total}`
-                : 'No AI confidence data in this range.'}
-            </span>
-          </div>
-        </>
-      )}
+      {body}
     </section>
   );
 }

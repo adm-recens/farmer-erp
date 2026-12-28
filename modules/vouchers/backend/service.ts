@@ -427,7 +427,7 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
       const counts = await db.query<{ confirmed_count: string; draft_count: string; avg_grand_total: string; first_voucher_date: string | null; last_voucher_date: string | null }>(
         `SELECT count(*) FILTER (WHERE status = 'confirmed')::text AS confirmed_count,
           count(*) FILTER (WHERE status = 'draft')::text AS draft_count,
-          coalesce(round(avg(grand_total) FILTER (WHERE status = 'confirmed'), 2), 0)::text AS avg_grand_total,
+          coalesce(round(avg(grand_total) FILTER (WHERE ${q.includeDrafts ? '1=1' : "status = 'confirmed'"}), 2), 0)::text AS avg_grand_total,
           min(voucher_date) FILTER (WHERE ${q.includeDrafts ? '1=1' : "status = 'confirmed'"})::text AS first_voucher_date,
           max(voucher_date) FILTER (WHERE ${q.includeDrafts ? '1=1' : "status = 'confirmed'"})::text AS last_voucher_date
          FROM mod_vouchers.vouchers WHERE ${where}`, params);

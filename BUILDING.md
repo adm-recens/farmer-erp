@@ -239,7 +239,7 @@ Edit `.env` (never commit it):
 - `POSTGRES_PASSWORD` strong unique; `POSTGRES_USER`, `POSTGRES_DB`
 - Optional `APP_PIN` (strong PIN) — if set, `SESSION_SECRET` must be random ≥32 chars; if no PIN leave both empty (LAN trust mode)
 - `APP_PORT` (default 8080), `APP_TIMEZONE`, `ROUNDING_TOLERANCE_PAISE`
-- `ENABLED_MODULES=vouchers`
+- `ENABLED_MODULES=vouchers,suppliers`
 - `AI_PROVIDER=gemini` + `GEMINI_API_KEY` + verified `GEMINI_MODEL`; or `AI_PROVIDER=disabled` for manual-only
 - Logs redact secrets; never paste `.env` into prompts/reports.
 

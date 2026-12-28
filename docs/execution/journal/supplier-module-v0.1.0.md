@@ -26,3 +26,13 @@
 - Dashboard: income-first hero, income-per-voucher chart, top-deductions chart removed.
 - Insights: monthly income + income-per-voucher `TimeSeriesChart` with year/month labels, hover/tap values, date brush, zoom in/out/reset, auto daily/monthly.
 - Verification: web tests 73/73; build, eslint, typecheck clean.
+
+## Session wrap-up (2026-12-28)
+- P16-T01 backfilled: packet/report + fresh independent review; review APPROVED at `8ef3174` after two fix rounds.
+- Final verification: web **74/74**, backend **32/32**, build/eslint/typecheck exit 0.
+- Final testbox image: `localhost:5000/farmerapp:suppliers-8ef3174-6`; `ENABLED_MODULES=vouchers,suppliers`; `/healthz` ok; modules include suppliers.
+- Testbox cleanup (images/tags only; no volumes touched):
+  - Host images 155 → 47; size 10.87 GB → 3.787 GB; retained `suppliers-8ef3174-6`, `a2eefa9`, `48a3a8c`, `2917afa`.
+  - Registry tags reduced to the same four; GC dry-run/real reported 0 blobs eligible (shared blobs retained); registry restarted; tags verified.
+  - `testbox-app` healthy after cleanup.
+- Git: `build/v1` = `8ef3174` (+ docs wrap-up commit); `origin/main` = `2278483` (includes `4cc99ea`, not the review fixes `d678946`/`8ef3174`). Local `main` remains stale at `85ea100` per user choice. Review fixes still need a main merge/push.

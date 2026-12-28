@@ -95,7 +95,7 @@ Run the app locally (127.0.0.1 only, never LAN):
 
 ```sh
 export DATABASE_URL="postgres://admin:devpass@app-postgres:5432/app_dev"
-export MIGRATIONS_ROOT=$PWD UPLOAD_DIR=$PWD/.tmp-uploads ENABLED_MODULES=vouchers AI_PROVIDER=disabled
+export MIGRATIONS_ROOT=$PWD UPLOAD_DIR=$PWD/.tmp-uploads ENABLED_MODULES=vouchers,suppliers AI_PROVIDER=disabled
 npm run dev -w @farmer/api            # :3000
 # in another shell:
 VITE_API_PROXY_TARGET=http://127.0.0.1:3000 npm run dev -w @farmer/web   # :5173

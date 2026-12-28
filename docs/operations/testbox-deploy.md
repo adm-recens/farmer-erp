@@ -60,7 +60,7 @@ TEST_DB_NAME=app_test
 
 ```dotenv
 NODE_ENV=production
-ENABLED_MODULES=vouchers
+ENABLED_MODULES=vouchers,suppliers
 # AI: real Gemini (test-only key; never commit)
 AI_PROVIDER=gemini
 GEMINI_API_KEY=<test-only key>

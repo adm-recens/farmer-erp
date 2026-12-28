@@ -94,7 +94,7 @@ export function SupplierDetailsPage(): JSX.Element {
 
       <div className="card" style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
         <h2 className="eyebrow" style={{ margin: 0 }}>Receipt summary</h2>
-        <div className="meta">Confirmed {kpis.confirmedCount} · Drafts {kpis.draftCount} · Total {kpis.voucherCount}</div>
+        <div className="meta">Confirmed {kpis.confirmedCount} · Drafts {kpis.draftCount} · Total {kpis.confirmedCount + kpis.draftCount}</div>
         <div className="meta">First receipt {kpis.firstVoucherDate ? formatDisplayDate(kpis.firstVoucherDate) : '—'} · Last receipt {kpis.lastVoucherDate ? formatDisplayDate(kpis.lastVoucherDate) : '—'}</div>
         <div className="meta">Agents: {data.agents.length > 0 ? data.agents.map((agent) => agent.name).join(', ') : 'None recorded'}</div>
       </div>
