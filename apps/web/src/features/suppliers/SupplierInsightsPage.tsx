@@ -4,18 +4,15 @@ import { Link, useParams } from 'react-router-dom';
 import { BarChart, Banner, Donut, EmptyState, SegmentedControl, Skeleton, Switch } from '@farmer/ui';
 import { userMessage } from '../../api/errors.js';
 import { formatInr } from '../../lib/format.js';
+import { listVouchers } from '../vouchers/api.js';
 import { getSupplierInsights } from './api.js';
+import { dayLabel, monthLabel, voucherLabel } from './labels.js';
+import { TimeSeriesChart } from './TimeSeriesChart.js';
 
 type RangeMode = '3m' | '6m' | '12m' | 'all';
 
 function iso(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
-function monthLabel(month: string): string {
-  const [year, value] = month.split('-');
-  const date = new Date(Number(year), Number(value) - 1, 1);
-  return date.toLocaleString('en-IN', { month: 'short', year: '2-digit' });
 }
 
 function rangeFor(mode: RangeMode): { from: string; to: string } {
@@ -52,13 +49,41 @@ export function SupplierInsightsPage(): JSX.Element {
     enabled: Boolean(id),
   });
 
+  const vouchersQuery = useQuery({
+    queryKey: ['supplier-vouchers', id, range.from, range.to, includeDrafts],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      params.set('supplierId', id as string);
+      params.set('status', includeDrafts ? 'all' : 'confirmed');
+      if (range.from) params.set('from', range.from);
+      if (range.to) params.set('to', range.to);
+      params.set('limit', '100');
+      return listVouchers(`?${params.toString()}`);
+    },
+    enabled: Boolean(id),
+  });
+
   if (query.isLoading) return <Skeleton lines={8} />;
   if (query.isError) return <Banner tone="error">{userMessage(query.error)}</Banner>;
   if (!query.data) return <></>;
 
   const data = query.data;
   const kpis = data.kpis;
-  const spend = data.monthly.map((month) => ({ label: monthLabel(month.month), value: Number(month.grandTotal) }));
+  const monthlyPoints = data.monthly.map((month) => ({
+    date: `${month.month}-01`,
+    label: monthLabel(month.month),
+    value: Number(month.grandTotal),
+  }));
+  const dailyPoints = data.daily.map((day) => ({
+    date: day.date,
+    label: dayLabel(day.date),
+    value: Number(day.grandTotal),
+  }));
+  const voucherPoints = [...(vouchersQuery.data?.data ?? [])].reverse().map((voucher) => ({
+    date: voucher.voucherDate,
+    label: voucherLabel(voucher.voucherDate),
+    value: Number(voucher.grandTotal),
+  }));
   const counts = data.monthly.map((month) => ({ label: monthLabel(month.month), value: month.count }));
   const deductions = data.deductionsByLabel.slice(0, 6).map((item) => ({ label: item.label || 'Unlabeled', value: Number(item.total) }));
   const agents = data.agents.slice(0, 6).map((agent) => ({ label: agent.name, value: agent.count }));
@@ -107,9 +132,9 @@ export function SupplierInsightsPage(): JSX.Element {
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))', gap: 'var(--space-2)' }}>
             {[
-              { label: 'Total spend', value: formatInr(kpis.grandTotal) },
+              { label: 'Net income', value: formatInr(kpis.grandTotal) },
               { label: 'Receipts', value: String(kpis.voucherCount) },
-              { label: 'Avg receipt', value: formatInr(kpis.avgGrandTotal) },
+              { label: 'Avg per voucher', value: formatInr(kpis.avgGrandTotal) },
               { label: 'Deductions', value: formatInr(kpis.deductionsTotal) },
               { label: 'Total qty', value: kpis.totalQty },
             ].map((kpi) => (
@@ -120,11 +145,34 @@ export function SupplierInsightsPage(): JSX.Element {
             ))}
           </div>
 
+          <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            <span className="eyebrow">Monthly income</span>
+            <TimeSeriesChart
+              mode="monthly"
+              monthly={monthlyPoints}
+              daily={dailyPoints}
+              label="Monthly income"
+              color="var(--color-primary)"
+              formatValue={(value) => formatInr(String(value))}
+            />
+          </section>
+
+          <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            <span className="eyebrow">Income per voucher</span>
+            {vouchersQuery.isLoading
+              ? <Skeleton lines={3} />
+              : voucherPoints.length > 0
+                ? <TimeSeriesChart
+                    mode="voucher"
+                    vouchers={voucherPoints}
+                    label="Income per voucher"
+                    color="var(--color-primary)"
+                    formatValue={(value) => formatInr(String(value))}
+                  />
+                : <p className="meta" style={{ margin: 0 }}>No vouchers in this range.</p>}
+          </section>
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))', gap: 'var(--space-3)' }}>
-            <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              <span className="eyebrow">Monthly spend</span>
-              <BarChart data={spend} label="Monthly spend" color="var(--color-primary)" formatValue={(value) => formatInr(String(value))} />
-            </section>
             <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               <span className="eyebrow">Receipt frequency</span>
               <BarChart data={counts} label="Receipts per month" color="var(--color-primary)" />

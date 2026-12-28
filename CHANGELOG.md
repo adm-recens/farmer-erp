@@ -196,6 +196,11 @@ All notable changes to this project are recorded here. Product versions use
 
 ### Changed
 - Supplier names on voucher detail link to the supplier dashboard when the module is enabled.
+- Supplier list aligned with the voucher ledger: All/Active/No receipts segment, letter-group headers,
+  monogram avatars, net-income rows and status chips.
+- Supplier dashboard is income-first (net income, avg per voucher, income-per-voucher chart); the
+  top-deductions chart moved off the dashboard. Insights monthly and per-voucher charts now show
+  year/month axes, hover/tap values, a date brush with zoom controls, and auto daily/monthly detail.
 - `VERSION` and tags are unchanged.
 
 ## [1.0.1.2] — 2026-12-27 (retroactive)

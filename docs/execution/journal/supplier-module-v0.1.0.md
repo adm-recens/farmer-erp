@@ -20,3 +20,9 @@
 - Testbox image: `localhost:5000/farmerapp:suppliers-5a5bfbb-4`; `ENABLED_MODULES=vouchers,suppliers`; `/healthz` ok.
 - Verified `/api/v1/modules` includes suppliers (0.1.0); `/vouchers/suppliers/overview` and `/suppliers/:id/insights` return data.
 - Screenshots: suppliers list, dashboard, details, insights (light/dark) at 1440 and 390; profile seeded for ABH.
+
+## UI refinement — ledger-aligned list + interactive income charts
+- Supplier list: All/Active/No receipts segment, letter groups, monogram avatars, net-income rows.
+- Dashboard: income-first hero, income-per-voucher chart, top-deductions chart removed.
+- Insights: monthly income + income-per-voucher `TimeSeriesChart` with year/month labels, hover/tap values, date brush, zoom in/out/reset, auto daily/monthly.
+- Verification: web tests 73/73; build, eslint, typecheck clean.

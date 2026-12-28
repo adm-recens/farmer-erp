@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { BarChart, Banner, Donut, EmptyState, Money, Skeleton, Sparkline } from '@farmer/ui';
+import { Banner, Donut, EmptyState, Money, Skeleton, Sparkline } from '@farmer/ui';
 import { userMessage } from '../../api/errors.js';
 import { formatDisplayDate, formatInr } from '../../lib/format.js';
 import { listVouchers } from '../vouchers/api.js';
 import { getSupplierInsights, getSupplierProfile } from './api.js';
+import { voucherLabel } from './labels.js';
+import { TimeSeriesChart } from './TimeSeriesChart.js';
 
 function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -30,7 +32,7 @@ export function SupplierDashboardPage(): JSX.Element {
   });
   const recent = useQuery({
     queryKey: ['supplier-recent', id],
-    queryFn: () => listVouchers(`?supplierId=${id}&limit=5`),
+    queryFn: () => listVouchers(`?supplierId=${id}&limit=8`),
     enabled: Boolean(id),
   });
 
@@ -41,9 +43,14 @@ export function SupplierDashboardPage(): JSX.Element {
   const data = insights.data;
   const kpis = data.kpis;
   const phone = profile.data?.phone || data.supplier.phone;
-  const spendPoints = data.monthly.map((month) => Number(month.grandTotal));
-  const topDeductions = data.deductionsByLabel.slice(0, 5).map((item) => ({ label: item.label || 'Unlabeled', value: Number(item.total) }));
+  const incomePoints = data.monthly.map((month) => Number(month.grandTotal));
   const agents = data.agents.slice(0, 5).map((agent) => ({ label: agent.name, value: agent.count }));
+  const recentVouchers = recent.data?.data ?? [];
+  const incomePerVoucher = recentVouchers.slice(0, 8).map((voucher) => ({
+    date: voucher.voucherDate,
+    label: voucherLabel(voucher.voucherDate),
+    value: Number(voucher.grandTotal),
+  }));
 
   return (
     <section className="page">
@@ -63,25 +70,54 @@ export function SupplierDashboardPage(): JSX.Element {
         <EmptyState title="No confirmed receipts yet" action={<Link to="/capture" className="text-link">Scan receipts</Link>} />
       ) : (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))', gap: 'var(--space-2)' }}>
-            <Kpi label="Total spend" value={formatInr(kpis.grandTotal)} hint={`${kpis.confirmedCount} confirmed`} />
-            <Kpi label="Receipts" value={String(kpis.voucherCount)} hint={`${kpis.draftCount} draft${kpis.draftCount === 1 ? '' : 's'}`} />
-            <Kpi label="Avg receipt" value={formatInr(kpis.avgGrandTotal)} />
-            <Kpi label="Total qty" value={kpis.totalQty} />
-            <Kpi label="Deductions" value={formatInr(kpis.deductionsTotal)} />
-          </div>
-
-          <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-            <span className="eyebrow">Monthly spend</span>
-            <Sparkline points={spendPoints} label="Monthly spend trend" formatValue={(value) => formatInr(String(value))} />
+          <section className="card" style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            <span className="eyebrow">Net income</span>
+            <span className="total tnum" style={{ fontSize: 'clamp(2rem, 1.4rem + 2.4cqi, 3rem)', fontWeight: 'var(--font-weight-bold)' }}>
+              {formatInr(kpis.grandTotal)}
+            </span>
+            <span className="meta">
+              Avg per voucher {formatInr(kpis.avgGrandTotal)} · Gross {formatInr(kpis.grossTotal)} · Deductions {formatInr(kpis.deductionsTotal)}
+            </span>
+            <span className="meta">
+              {kpis.confirmedCount} confirmed · {kpis.draftCount} draft{kpis.draftCount === 1 ? '' : 's'} · {kpis.totalQty} total qty
+            </span>
           </section>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))', gap: 'var(--space-2)' }}>
+            <Kpi label="Receipts" value={String(kpis.voucherCount)} hint={`${kpis.confirmedCount} confirmed`} />
+            <Kpi label="Avg per voucher" value={formatInr(kpis.avgGrandTotal)} />
+            <Kpi label="Total qty" value={kpis.totalQty} />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))', gap: 'var(--space-3)' }}>
             <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              <span className="eyebrow">Top deductions</span>
-              {topDeductions.length > 0
-                ? <BarChart data={topDeductions} label="Top deductions" formatValue={(value) => formatInr(String(value))} />
-                : <p className="meta" style={{ margin: 0 }}>No deductions recorded.</p>}
+              <span className="eyebrow">Income per voucher</span>
+              {incomePerVoucher.length > 0
+                ? <TimeSeriesChart mode="voucher" vouchers={incomePerVoucher} label="Income per recent voucher" color="var(--color-primary)" formatValue={(value) => formatInr(String(value))} interactive={false} />
+                : <p className="meta" style={{ margin: 0 }}>No recent receipts.</p>}
+            </section>
+
+            <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              <div className="intro">
+                <span className="eyebrow">Recent receipts</span>
+                <Link to={`/vouchers?supplierId=${id}`} className="text-link">View all</Link>
+              </div>
+              {recentVouchers.slice(0, 5).map((voucher) => (
+                <Link key={voucher.id} to={`/vouchers/${voucher.id}`} className="ledger-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)', padding: 'var(--space-2) 0', borderBottom: '1px solid var(--color-border)', color: 'inherit', textDecoration: 'none' }}>
+                  <span style={{ minWidth: 0 }}>
+                    <span className="tnum" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{voucher.voucherNo}</span>
+                    <span className="meta"> · {formatDisplayDate(voucher.voucherDate)}</span>
+                  </span>
+                  <Money value={formatInr(voucher.grandTotal)} strong />
+                </Link>
+              ))}
+            </section>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))', gap: 'var(--space-3)' }}>
+            <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              <span className="eyebrow">Monthly income</span>
+              <Sparkline points={incomePoints} label="Monthly income trend" formatValue={(value) => formatInr(String(value))} />
             </section>
             <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               <span className="eyebrow">Agents</span>
@@ -90,22 +126,6 @@ export function SupplierDashboardPage(): JSX.Element {
                 : <p className="meta" style={{ margin: 0 }}>No agents recorded.</p>}
             </section>
           </div>
-
-          <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-            <div className="intro">
-              <h2 className="eyebrow" style={{ margin: 0 }}>Recent receipts</h2>
-              <Link to={`/vouchers?supplierId=${id}`} className="text-link">View all</Link>
-            </div>
-            {(recent.data?.data ?? []).map((voucher) => (
-              <Link key={voucher.id} to={`/vouchers/${voucher.id}`} className="ledger-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)', padding: 'var(--space-2) 0', borderBottom: '1px solid var(--color-border)', color: 'inherit', textDecoration: 'none' }}>
-                <span style={{ minWidth: 0 }}>
-                  <span className="tnum" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{voucher.voucherNo}</span>
-                  <span className="meta"> · {formatDisplayDate(voucher.voucherDate)} · {voucher.status}</span>
-                </span>
-                <Money value={formatInr(voucher.grandTotal)} strong />
-              </Link>
-            ))}
-          </section>
         </>
       )}
     </section>

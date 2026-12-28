@@ -29,6 +29,7 @@ describe('SupplierInsightsPage', () => {
       const url = String(input);
       calls.push(url);
       if (url.includes('/v1/vouchers/suppliers/s1/insights')) return json({ data: insights });
+      if (url.includes('/v1/vouchers?supplierId=s1')) return json({ data: [{ id: 'v1', voucherNo: '214', voucherDate: '2024-04-26', status: 'confirmed', source: 'manual', agentName: 'A', supplierName: 'TK', totalQty: '8.00', grossTotal: '14580.00', deductionsTotal: '1956.60', grandTotal: '12624.00', imageId: null, createdAt: '2024-04-26T00:00:00Z', extractionConfidence: null }], meta: { page: 1, limit: 100, total: 1, totalPages: 1 } });
       throw new Error(`Unexpected request: ${url}`);
     }));
 
@@ -42,8 +43,9 @@ describe('SupplierInsightsPage', () => {
     );
 
     expect(await screen.findByText('TK')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Monthly spend' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Receipts per month' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Monthly income' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Income per voucher' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Receipts per month' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Receipts by agent' })).toBeInTheDocument();
     expect(calls.some((url) => url.includes('from='))).toBe(true);
 

@@ -14,7 +14,7 @@ describe('supplier charts', () => {
       </div>,
     );
     expect(screen.getByRole('img', { name: 'Spend trend' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Monthly spend' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Monthly spend' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Agent mix' })).toBeInTheDocument();
     expect(screen.getAllByText('Jan').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Agent A').length).toBeGreaterThan(0);
