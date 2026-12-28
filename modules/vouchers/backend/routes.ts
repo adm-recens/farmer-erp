@@ -4,7 +4,8 @@ import multer from 'multer';
 import { createHash } from 'node:crypto';
 import { AppError } from '@farmer/shared';
 import { requestMeta, stableRequestHash, type KernelContext } from '@farmer/core';
-import { voucherBulkActionSchema, voucherCreateInputSchema, voucherListQuerySchema, voucherSummaryQuerySchema, voucherUpdateInputSchema } from '../contracts.js';
+import { z } from 'zod';
+import { supplierInsightsQuerySchema, voucherBulkActionSchema, voucherCreateInputSchema, voucherListQuerySchema, voucherSummaryQuerySchema, voucherUpdateInputSchema } from '../contracts.js';
 import type { VouchersService } from './service.js';
 import type { ReceiptExtractor } from './extraction/types.js';
 import { scanVoucher, Semaphore } from './extraction/scan.js';
@@ -96,6 +97,16 @@ export function createVouchersRouter(ctx: KernelContext, service: VouchersServic
   });
   router.get('/suppliers', (_req, res, next) => {
     service.listSuppliers().then((data) => res.json({ data })).catch(next);
+  });
+  router.get('/suppliers/overview', (_req, res, next) => {
+    service.supplierOverview().then((data) => res.json({ data })).catch(next);
+  });
+  router.get('/suppliers/:id/insights', (req, res, next) => {
+    try {
+      const id = z.string().uuid().parse(req.params.id);
+      const q = supplierInsightsQuerySchema.parse(req.query);
+      service.supplierInsights(id, q).then((data) => res.json({ data })).catch(next);
+    } catch (err) { next(err); }
   });
   router.get('/', async (req, res, next) => {
     try {

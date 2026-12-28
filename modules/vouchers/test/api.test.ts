@@ -193,6 +193,53 @@ describe('vouchers API', () => {
     } finally { await t.close(); }
   });
 
+  it('returns supplier overview and supplier insights scoped to one supplier', async () => {
+    const t = await buildTestApp();
+    try {
+      const create = (voucherNo: string, voucherDate: string, supplierName: string, agentName: string, agentPhone: string) =>
+        request(t.app).post('/api/v1/vouchers')
+          .send({ ...payload214, voucherNo, voucherDate, supplierName, agentName, agentPhone })
+          .expect(201);
+      const a1 = await create('A1', '2024-04-26', 'TK', 'AGENT ONE', '111');
+      const a2 = await create('A2', '2024-04-27', 'TK', 'AGENT TWO', '222');
+      await create('A3', '2024-04-28', 'TK', 'AGENT ONE', '111');
+      const b1 = await create('B1', '2024-04-26', 'OTHER SUPPLIER', 'AGENT ONE', '111');
+      for (const id of [a1.body.data.id, a2.body.data.id, b1.body.data.id]) {
+        await request(t.app).post(`/api/v1/vouchers/${id}/confirm`).expect(200);
+      }
+      await t.db.query("UPDATE mod_vouchers.vouchers SET source = 'ai', extraction_confidence = '0.55', field_confidence = '{}'::jsonb WHERE id = $1", [a1.body.data.id]);
+
+      const overview = await request(t.app).get('/api/v1/vouchers/suppliers/overview').expect(200);
+      const tk = overview.body.data.find((s: { name: string }) => s.name === 'TK');
+      const other = overview.body.data.find((s: { name: string }) => s.name === 'OTHER SUPPLIER');
+      expect(tk).toMatchObject({ confirmedCount: 2, draftCount: 1, grandTotal: '25248.00', lastVoucherDate: '2024-04-27' });
+      expect(other).toMatchObject({ confirmedCount: 1, draftCount: 0, grandTotal: '12624.00', lastVoucherDate: '2024-04-26' });
+
+      const insights = await request(t.app).get(`/api/v1/vouchers/suppliers/${tk.id}/insights`).expect(200);
+      expect(insights.body.data.supplier).toMatchObject({ id: tk.id, name: 'TK' });
+      expect(insights.body.data.kpis).toMatchObject({
+        voucherCount: 2, confirmedCount: 2, draftCount: 1,
+        grandTotal: '25248.00', avgGrandTotal: '12624.00',
+        firstVoucherDate: '2024-04-26', lastVoucherDate: '2024-04-27',
+      });
+      expect(insights.body.data.monthly).toEqual([{ month: '2024-04', count: 2, grossTotal: '29160.00', grandTotal: '25248.00' }]);
+      expect(insights.body.data.deductionsByLabel).toHaveLength(5);
+      expect(insights.body.data.deductionsByLabel.find((d: { label: string }) => d.label === 'Less For Damages').total).toBe('1458.00');
+      expect(insights.body.data.agents).toHaveLength(2);
+      expect(insights.body.data.agents[0]).toMatchObject({ count: 1, grandTotal: '12624.00' });
+      expect(insights.body.data.confidence).toEqual({ average: 0.55, lowCount: 1, total: 1 });
+
+      const withDrafts = await request(t.app).get(`/api/v1/vouchers/suppliers/${tk.id}/insights?includeDrafts=true`).expect(200);
+      expect(withDrafts.body.data.kpis).toMatchObject({ voucherCount: 3, confirmedCount: 2, draftCount: 1, grandTotal: '37872.00' });
+
+      const ranged = await request(t.app).get(`/api/v1/vouchers/suppliers/${tk.id}/insights?from=2024-04-27&to=2024-04-27`).expect(200);
+      expect(ranged.body.data.kpis).toMatchObject({ voucherCount: 1, confirmedCount: 1, draftCount: 0, firstVoucherDate: '2024-04-27', lastVoucherDate: '2024-04-27' });
+
+      await request(t.app).get(`/api/v1/vouchers/suppliers/${tk.id}/insights?from=2024-04-28&to=2024-04-27`).expect(400);
+      await request(t.app).get('/api/v1/vouchers/suppliers/00000000-0000-4000-8000-000000000000/insights').expect(404);
+    } finally { await t.close(); }
+  });
+
   it('lists agents and suppliers sorted, without treating them as ids', async () => {
     const t = await buildTestApp();
     try {

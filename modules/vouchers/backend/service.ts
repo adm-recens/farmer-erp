@@ -26,6 +26,8 @@ export interface VouchersService {
   confirm(id: string, requestId: string): Promise<VoucherDetailDto>;
   remove(id: string, requestId: string): Promise<{ id: string; deleted: true }>;
   summary(query: unknown): Promise<VoucherSummaryResponse>;
+  supplierInsights(id: string, query: unknown): Promise<import('../contracts.js').SupplierInsightsDto>;
+  supplierOverview(): Promise<import('../contracts.js').SupplierOverviewDto[]>;
   bulkAction(action: 'approve' | 'reject', filters: VoucherBulkActionFilters, requestId: string): Promise<VoucherBulkActionResponse>;
 }
 
@@ -228,6 +230,46 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
     return { action, matched, succeeded, failed };
   }
 
+  async function buildSummary(query: unknown): Promise<VoucherSummaryResponse> {
+      const q = query as import('../contracts.js').VoucherSummaryQuery;
+      const conditions = ['deleted_at IS NULL', q.includeDrafts ? '1=1' : "status = 'confirmed'"];
+      const params: unknown[] = [];
+      const includeSearch = (await settings.getAll()).searchEnabled;
+      if (includeSearch && q.q) {
+        params.push(q.q); const p = params.length;
+        conditions.push(`(voucher_no ILIKE '%' || $${p} || '%' OR EXISTS (SELECT 1 FROM mod_vouchers.suppliers s WHERE s.id = vouchers.supplier_id AND s.name ILIKE '%' || $${p} || '%') OR to_char(voucher_date, 'DD/MM/YYYY') LIKE '%' || $${p} || '%' OR voucher_date::text LIKE '%' || $${p} || '%')`);
+      }
+      if (q.from) { params.push(q.from); conditions.push(`voucher_date >= $${params.length}::date`); }
+      if (q.to) { params.push(q.to); conditions.push(`voucher_date <= $${params.length}::date`); }
+      if (q.agentId) { params.push(q.agentId); conditions.push(`agent_id = $${params.length}`); }
+      if (q.supplierId) { params.push(q.supplierId); conditions.push(`supplier_id = $${params.length}`); }
+      const where = conditions.join(' AND ');
+      const tot = await db.query<{ voucher_count: string; total_qty: string; gross_total: string; deductions_total: string; grand_total: string; computed_grand_total: string; rounding_delta_total: string }>(
+        `SELECT count(*)::text AS voucher_count, coalesce(sum(total_qty),0)::text AS total_qty, coalesce(sum(gross_total),0)::text AS gross_total,
+          coalesce(sum(deductions_total),0)::text AS deductions_total, coalesce(sum(grand_total),0)::text AS grand_total,
+          coalesce(sum(computed_grand_total),0)::text AS computed_grand_total, coalesce(sum(rounding_delta),0)::text AS rounding_delta_total
+         FROM mod_vouchers.vouchers WHERE ${where}`, params);
+      const daily = await db.query<{ date: string; count: string; gross_total: string; grand_total: string }>(
+        `SELECT voucher_date::text AS date, count(*)::text AS count, sum(gross_total)::text AS gross_total, sum(grand_total)::text AS grand_total
+         FROM mod_vouchers.vouchers WHERE ${where} GROUP BY voucher_date ORDER BY voucher_date`, params);
+      const monthly = await db.query<{ month: string; count: string; gross_total: string; grand_total: string }>(
+        `SELECT to_char(voucher_date, 'YYYY-MM') AS month, count(*)::text AS count, sum(gross_total)::text AS gross_total, sum(grand_total)::text AS grand_total
+         FROM mod_vouchers.vouchers WHERE ${where} GROUP BY 1 ORDER BY 1`, params);
+      const byLabel = await db.query<{ label: string; total: string }>(
+        `SELECT d.label, sum(d.amount)::text AS total FROM mod_vouchers.voucher_deductions d
+         JOIN mod_vouchers.vouchers v ON v.id = d.voucher_id
+         WHERE v.id IN (SELECT id FROM mod_vouchers.vouchers WHERE ${where})
+         GROUP BY d.label ORDER BY total DESC`, params);
+      const t = tot.rows[0]!;
+      return {
+        voucherCount: Number(t.voucher_count), totalQty: t.total_qty, grossTotal: t.gross_total, deductionsTotal: t.deductions_total,
+        grandTotal: t.grand_total, computedGrandTotal: t.computed_grand_total, roundingDeltaTotal: t.rounding_delta_total,
+        deductionsByLabel: byLabel.rows.map((r) => ({ label: r.label, total: r.total })),
+        daily: daily.rows.map((r) => ({ date: r.date, count: Number(r.count), grossTotal: r.gross_total, grandTotal: r.grand_total })),
+        monthly: monthly.rows.map((r) => ({ month: r.month, count: Number(r.count), grossTotal: r.gross_total, grandTotal: r.grand_total })),
+      };
+  }
+
   return {
     storeImage,
     async getImageContent(imageId) {
@@ -362,43 +404,69 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
     confirm: confirmOne,
     remove: removeOne,
     bulkAction,
-    async summary(query) {
-      const q = query as import('../contracts.js').VoucherSummaryQuery;
-      const conditions = ['deleted_at IS NULL', q.includeDrafts ? '1=1' : "status = 'confirmed'"];
-      const params: unknown[] = [];
-      const includeSearch = (await settings.getAll()).searchEnabled;
-      if (includeSearch && q.q) {
-        params.push(q.q); const p = params.length;
-        conditions.push(`(voucher_no ILIKE '%' || $${p} || '%' OR EXISTS (SELECT 1 FROM mod_vouchers.suppliers s WHERE s.id = vouchers.supplier_id AND s.name ILIKE '%' || $${p} || '%') OR to_char(voucher_date, 'DD/MM/YYYY') LIKE '%' || $${p} || '%' OR voucher_date::text LIKE '%' || $${p} || '%')`);
-      }
+    summary: buildSummary,
+    async supplierOverview() {
+      const rows = await repo.supplierOverview(db);
+      return rows.map((r) => ({
+        id: r.id, name: r.name, phone: r.phone,
+        confirmedCount: Number(r.confirmed_count), draftCount: Number(r.draft_count),
+        grandTotal: r.grand_total, lastVoucherDate: r.last_voucher_date,
+      }));
+    },
+    async supplierInsights(id, query) {
+      const q = query as import('../contracts.js').SupplierInsightsQuery;
+      if (q.from && q.to && q.from > q.to) throw new AppError('VALIDATION_ERROR', 'from must be on or before to');
+      const supplier = await repo.getSupplier(db, id);
+      if (!supplier) throw new AppError('NOT_FOUND', 'Supplier not found');
+      const summary = await buildSummary({ supplierId: id, from: q.from, to: q.to, includeDrafts: q.includeDrafts });
+      const conditions = ['deleted_at IS NULL', 'supplier_id = $1']; const params: unknown[] = [id];
       if (q.from) { params.push(q.from); conditions.push(`voucher_date >= $${params.length}::date`); }
       if (q.to) { params.push(q.to); conditions.push(`voucher_date <= $${params.length}::date`); }
-      if (q.agentId) { params.push(q.agentId); conditions.push(`agent_id = $${params.length}`); }
-      if (q.supplierId) { params.push(q.supplierId); conditions.push(`supplier_id = $${params.length}`); }
       const where = conditions.join(' AND ');
-      const tot = await db.query<{ voucher_count: string; total_qty: string; gross_total: string; deductions_total: string; grand_total: string; computed_grand_total: string; rounding_delta_total: string }>(
-        `SELECT count(*)::text AS voucher_count, coalesce(sum(total_qty),0)::text AS total_qty, coalesce(sum(gross_total),0)::text AS gross_total,
-          coalesce(sum(deductions_total),0)::text AS deductions_total, coalesce(sum(grand_total),0)::text AS grand_total,
-          coalesce(sum(computed_grand_total),0)::text AS computed_grand_total, coalesce(sum(rounding_delta),0)::text AS rounding_delta_total
+      const statusWhere = q.includeDrafts ? where : `${where} AND status = 'confirmed'`;
+      const counts = await db.query<{ confirmed_count: string; draft_count: string; avg_grand_total: string; first_voucher_date: string | null; last_voucher_date: string | null }>(
+        `SELECT count(*) FILTER (WHERE status = 'confirmed')::text AS confirmed_count,
+          count(*) FILTER (WHERE status = 'draft')::text AS draft_count,
+          coalesce(round(avg(grand_total) FILTER (WHERE status = 'confirmed'), 2), 0)::text AS avg_grand_total,
+          min(voucher_date) FILTER (WHERE ${q.includeDrafts ? '1=1' : "status = 'confirmed'"})::text AS first_voucher_date,
+          max(voucher_date) FILTER (WHERE ${q.includeDrafts ? '1=1' : "status = 'confirmed'"})::text AS last_voucher_date
          FROM mod_vouchers.vouchers WHERE ${where}`, params);
-      const daily = await db.query<{ date: string; count: string; gross_total: string; grand_total: string }>(
-        `SELECT voucher_date::text AS date, count(*)::text AS count, sum(gross_total)::text AS gross_total, sum(grand_total)::text AS grand_total
-         FROM mod_vouchers.vouchers WHERE ${where} GROUP BY voucher_date ORDER BY voucher_date`, params);
-      const monthly = await db.query<{ month: string; count: string; gross_total: string; grand_total: string }>(
-        `SELECT to_char(voucher_date, 'YYYY-MM') AS month, count(*)::text AS count, sum(gross_total)::text AS gross_total, sum(grand_total)::text AS grand_total
-         FROM mod_vouchers.vouchers WHERE ${where} GROUP BY 1 ORDER BY 1`, params);
-      const byLabel = await db.query<{ label: string; total: string }>(
-        `SELECT d.label, sum(d.amount)::text AS total FROM mod_vouchers.voucher_deductions d
-         JOIN mod_vouchers.vouchers v ON v.id = d.voucher_id
-         WHERE v.id IN (SELECT id FROM mod_vouchers.vouchers WHERE ${where})
-         GROUP BY d.label ORDER BY total DESC`, params);
-      const t = tot.rows[0]!;
+      const agents = await db.query<{ id: string; name: string; count: string; grand_total: string }>(
+        `SELECT a.id, a.name, count(*)::text AS count, coalesce(sum(v.grand_total),0)::text AS grand_total
+         FROM mod_vouchers.vouchers v JOIN mod_vouchers.agents a ON a.id = v.agent_id
+         WHERE v.id IN (SELECT id FROM mod_vouchers.vouchers WHERE ${statusWhere})
+         GROUP BY a.id, a.name ORDER BY sum(v.grand_total) DESC`, params);
+      const confidence = await db.query<{ average: string | null; low_count: string; total: string }>(
+        `SELECT avg(extraction_confidence)::text AS average,
+          count(*) FILTER (WHERE extraction_confidence < 0.6)::text AS low_count,
+          count(extraction_confidence)::text AS total
+         FROM mod_vouchers.vouchers WHERE ${statusWhere} AND source = 'ai' AND extraction_confidence IS NOT NULL`, params);
+      const c = counts.rows[0]!;
+      const conf = confidence.rows[0]!;
       return {
-        voucherCount: Number(t.voucher_count), totalQty: t.total_qty, grossTotal: t.gross_total, deductionsTotal: t.deductions_total,
-        grandTotal: t.grand_total, computedGrandTotal: t.computed_grand_total, roundingDeltaTotal: t.rounding_delta_total,
-        deductionsByLabel: byLabel.rows.map((r) => ({ label: r.label, total: r.total })),
-        daily: daily.rows.map((r) => ({ date: r.date, count: Number(r.count), grossTotal: r.gross_total, grandTotal: r.grand_total })),
-        monthly: monthly.rows.map((r) => ({ month: r.month, count: Number(r.count), grossTotal: r.gross_total, grandTotal: r.grand_total })),
+        supplier: { id: supplier.id, name: supplier.name, phone: supplier.phone },
+        range: { from: q.from ?? null, to: q.to ?? null, includeDrafts: q.includeDrafts },
+        kpis: {
+          voucherCount: summary.voucherCount,
+          confirmedCount: Number(c.confirmed_count),
+          draftCount: Number(c.draft_count),
+          totalQty: summary.totalQty,
+          grossTotal: summary.grossTotal,
+          deductionsTotal: summary.deductionsTotal,
+          grandTotal: summary.grandTotal,
+          avgGrandTotal: c.avg_grand_total,
+          firstVoucherDate: c.first_voucher_date,
+          lastVoucherDate: c.last_voucher_date,
+        },
+        monthly: summary.monthly,
+        daily: summary.daily,
+        deductionsByLabel: summary.deductionsByLabel,
+        agents: agents.rows.map((r) => ({ id: r.id, name: r.name, count: Number(r.count), grandTotal: r.grand_total })),
+        confidence: {
+          average: conf.average === null ? null : Number(conf.average),
+          lowCount: Number(conf.low_count),
+          total: Number(conf.total),
+        },
       };
     },
   };

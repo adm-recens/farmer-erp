@@ -113,6 +113,16 @@ export const FEATURE_NOTES: FeatureNote[] = [
     notes: ['One-tap draft Approve/Reject plus Review from the Vouchers list.'],
   },
   {
+    version: '1.0.1.3',
+    title: 'Supplier module (internal insights)',
+    status: 'retroactive',
+    notes: [
+      'Supplier module v0.1.0.0: suppliers list, dashboard, editable profile/details and receipt insights.',
+      'Reuses voucher summary/list data with lightweight SVG charts; no portal or new capture flow in this sample.',
+      'Module version 0.1.0; product VERSION/tags unchanged.',
+    ],
+  },
+  {
     version: '1.0.1.2',
     title: 'ERP settings + configurable upload cap',
     status: 'retroactive',

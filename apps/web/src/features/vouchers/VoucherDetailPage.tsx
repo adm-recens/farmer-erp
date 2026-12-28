@@ -16,6 +16,7 @@ import {
 import { ApiError } from '../../api/client.js';
 import { userMessage } from '../../api/errors.js';
 import { formatDisplayDate, formatInr } from '../../lib/format.js';
+import { useModuleEnabled } from '../../hooks/useModuleEnabled.js';
 import { ConfidencePanel } from './ConfidencePanel.js';
 import { SourceReceipt } from './SourceReceipt.js';
 import { VoucherWarnings } from './VoucherWarnings.js';
@@ -100,6 +101,7 @@ export function VoucherDetailPage(): JSX.Element {
   });
 
   const settings = useQuery({ queryKey: ['settings'], queryFn: getSettings });
+  const suppliersEnabled = useModuleEnabled('suppliers');
 
   const remove = useMutation({
     mutationFn: () => deleteVoucher(id as string),
@@ -259,9 +261,21 @@ export function VoucherDetailPage(): JSX.Element {
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', minWidth: 0 }}>
             <span className="eyebrow">Supplier</span>
-            <strong data-testid="detail-supplier" className="display">
-              {voucher.supplier.name}
-            </strong>
+            {suppliersEnabled ? (
+              <Link
+                to={`/suppliers/${voucher.supplier.id}`}
+                title="Open supplier"
+                style={{ color: 'inherit', textDecoration: 'none' }}
+              >
+                <strong data-testid="detail-supplier" className="display">
+                  {voucher.supplier.name}
+                </strong>
+              </Link>
+            ) : (
+              <strong data-testid="detail-supplier" className="display">
+                {voucher.supplier.name}
+              </strong>
+            )}
           </div>
           <div
             style={{

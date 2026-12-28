@@ -137,6 +137,16 @@ function NavIcon({ name }: { name: string }) {
       </svg>
     );
   }
+  if (name === 'users') {
+    return (
+      <svg {...common}>
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+        <path d="M16 5.5a3 3 0 0 1 0 5.8" />
+        <path d="M18 14.5c2.3.6 4 2.7 4 5.5" />
+      </svg>
+    );
+  }
   if (name === 'settings') {
     return (
       <svg {...common}>

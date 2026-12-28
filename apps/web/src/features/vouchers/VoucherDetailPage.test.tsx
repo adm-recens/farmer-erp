@@ -88,6 +88,9 @@ describe('VoucherDetailPage', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       calls.push({ url, method: init?.method });
+      if (url.includes('/v1/modules')) {
+        return json({ data: { modules: [{ id: 'vouchers' }] } });
+      }
       if (url.includes('/v1/settings')) {
         return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100 } });
       }
@@ -127,6 +130,9 @@ describe('VoucherDetailPage', () => {
   it('shows AI extraction confidence and low-scoring fields', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes('/v1/modules')) {
+        return json({ data: { modules: [{ id: 'vouchers' }] } });
+      }
       if (url.includes('/v1/settings')) {
         return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100 } });
       }
@@ -147,9 +153,27 @@ describe('VoucherDetailPage', () => {
     expect(screen.getByText(/Captured at extraction/i)).toBeInTheDocument();
   });
 
+  it('links the supplier when the suppliers module is enabled', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/v1/modules')) return json({ data: { modules: [{ id: 'vouchers' }, { id: 'suppliers' }] } });
+      if (url.includes('/v1/settings')) return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100 } });
+      if (url.includes('/v1/vouchers/v1')) return json(detailBody());
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderDetail();
+    expect(await screen.findByTestId('detail-supplier')).toHaveTextContent('TK');
+    expect(screen.getByRole('link', { name: 'TK' })).toHaveAttribute('href', '/suppliers/s1');
+  });
+
   it('does not render an empty confidence card for manual vouchers', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes('/v1/modules')) {
+        return json({ data: { modules: [{ id: 'vouchers' }] } });
+      }
       if (url.includes('/v1/settings')) {
         return json({ data: { timezone: 'Asia/Kolkata', currency: 'INR', roundingTolerancePaise: 100 } });
       }

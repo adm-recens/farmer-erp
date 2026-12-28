@@ -13,6 +13,11 @@ describe('moduleRegistry', () => {
     expect(frontendModules).toBeTypeOf('object');
   });
 
+  it('includes the suppliers nav item when enabled', () => {
+    const items = enabledNavItems(['vouchers', 'suppliers'], frontendModules);
+    expect(items.map((item) => item.label)).toEqual(['Vouchers', 'Suppliers']);
+  });
+
   it('returns enabled nav items from the injected registry', () => {
     const items = enabledNavItems(['vouchers'], { ...frontendModules, vouchers: testModule });
     expect(items).toEqual([{ label: 'Vouchers', to: '/vouchers', icon: 'receipt', order: 20 }]);
