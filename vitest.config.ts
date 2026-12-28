@@ -10,6 +10,8 @@ export default defineConfig({
       '@farmer/ui': path.join(root, 'packages/ui/src/index.ts'),
       '@farmer/module-vouchers/backend': path.join(root, 'modules/vouchers/backend/index.ts'),
       '@farmer/module-vouchers/frontend': path.join(root, 'modules/vouchers/frontend/index.ts'),
+      '@farmer/module-suppliers/backend': path.join(root, 'modules/suppliers/backend/index.ts'),
+      '@farmer/module-suppliers/frontend': path.join(root, 'modules/suppliers/frontend/index.tsx'),
     },
   },
   test: {

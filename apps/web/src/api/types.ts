@@ -26,3 +26,26 @@ export interface AgentOption { id: string; name: string; address: string; phone:
 export interface SupplierOption { id: string; name: string; phone: string; }
 export interface CoreSettings { timezone: string; currency: string; roundingTolerancePaise: number; searchEnabled: boolean; voucherMaxUploadItems: number; }
 export interface AuthMe { authenticated: boolean; pinRequired: boolean; }
+
+export interface SupplierOverviewDto {
+  id: string; name: string; phone: string;
+  confirmedCount: number; draftCount: number;
+  grandTotal: string; lastVoucherDate: string | null;
+}
+export interface SupplierProfileDto {
+  supplierId: string; phone: string; address: string; notes: string; tags: string[]; updatedAt: string | null;
+}
+export interface SupplierInsightsDto {
+  supplier: { id: string; name: string; phone: string };
+  range: { from: string | null; to: string | null; includeDrafts: boolean };
+  kpis: {
+    voucherCount: number; confirmedCount: number; draftCount: number;
+    totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string;
+    avgGrandTotal: string; firstVoucherDate: string | null; lastVoucherDate: string | null;
+  };
+  monthly: { month: string; count: number; grossTotal: string; grandTotal: string }[];
+  daily: { date: string; count: number; grossTotal: string; grandTotal: string }[];
+  deductionsByLabel: { label: string; total: string }[];
+  agents: { id: string; name: string; count: number; grandTotal: string }[];
+  confidence: { average: number | null; lowCount: number; total: number };
+}

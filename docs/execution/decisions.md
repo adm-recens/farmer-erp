@@ -495,3 +495,13 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - `ImagePreview` gains `previewSrc`/`fullSrc`/`lazy`; no full image is loaded until hover/click.
 - Impact: images route/service, `ImagePreview`, voucher list; no schema change; `VERSION`/tags unchanged.
 - Addendum: `docs/superpowers/specs/2026-12-27-bulk-scan-preview-addendum.md`.
+
+## D-076 — Supplier Module v0.1.0.0 (internal insights) (2026-12-28, accepted)
+- Context: receipts already carry supplier, agent, items, deductions, totals, dates, status and confidence. Operators need supplier-level visibility without a new capture flow or a supplier-facing portal.
+- Decision: Add a thin `modules/suppliers` module (semver `0.1.0`, dependsOn `vouchers`) that owns `mod_suppliers.supplier_profiles` and supplier pages/nav. Vouchers remains the receipt source of truth and exposes `GET /vouchers/suppliers/overview` and `GET /vouchers/suppliers/:id/insights`. Supplier frontend consumes those HTTP contracts; no cross-module table reads, no event read model, no portal in v0.1.0.0.
+  - Pages: suppliers list, supplier dashboard, editable details/profile, insights with lightweight SVG charts.
+  - Profile fields: phone, address, notes, tags keyed by vouchers supplier id (no FK across schemas).
+  - Charts: small SVG primitives in `@farmer/ui`; no new dependency.
+  - Product `VERSION` stays `1.0.3.0`; app log entry under retroactive `1.0.1.3`; tags unchanged.
+- Impact: new module + additive vouchers endpoints + UI charts; no schema change to vouchers, no security/auth change.
+- Addendum: `docs/superpowers/specs/2026-12-28-supplier-module-v0.1.0-addendum.md`.

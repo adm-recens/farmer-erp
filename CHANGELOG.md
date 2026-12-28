@@ -186,6 +186,18 @@ All notable changes to this project are recorded here. Product versions use
 ### Changed
 - Draft confirmation no longer requires opening the edit page; the existing edit flow remains available.
 
+## [1.0.1.3] — 2026-12-28 (retroactive)
+
+### Added
+- Supplier module v0.1.0.0 (internal): suppliers list, supplier dashboard, editable profile/details,
+  and receipt insights with lightweight SVG charts.
+- Vouchers supplier overview and insights endpoints (`/vouchers/suppliers/overview`,
+  `/vouchers/suppliers/:id/insights`) and `mod_suppliers.supplier_profiles` profile API.
+
+### Changed
+- Supplier names on voucher detail link to the supplier dashboard when the module is enabled.
+- `VERSION` and tags are unchanged.
+
 ## [1.0.1.2] — 2026-12-27 (retroactive)
 
 ### Added

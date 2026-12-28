@@ -58,6 +58,11 @@ export const voucherSummaryQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
 }).strict();
 
+export const supplierInsightsQuerySchema = z.object({
+  from: isoDateSchema.optional(), to: isoDateSchema.optional(),
+  includeDrafts: z.coerce.boolean().default(false),
+}).strict();
+
 export type VoucherItemInput = z.infer<typeof voucherItemInputSchema>;
 export type VoucherDeductionInput = z.infer<typeof voucherDeductionInputSchema>;
 export type VoucherCreateInput = z.infer<typeof voucherCreateInputSchema>;
@@ -87,3 +92,23 @@ export interface VoucherSupplierOption { id: string; name: string; phone: string
 export interface VoucherListItemDto { id: string; voucherNo: string; voucherDate: string; status: 'draft' | 'confirmed'; source: 'ai' | 'manual'; agentName: string; supplierName: string; totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string; imageId: string | null; createdAt: string; extractionConfidence: number | null; }
 export interface VoucherSummaryResponse { voucherCount: number; totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string; computedGrandTotal: string; roundingDeltaTotal: string; deductionsByLabel: { label: string; total: string }[]; daily: { date: string; count: number; grossTotal: string; grandTotal: string }[]; monthly: { month: string; count: number; grossTotal: string; grandTotal: string }[]; }
 export interface VoucherSummaryQuery { from?: string; to?: string; agentId?: string; supplierId?: string; includeDrafts: boolean; q?: string; }
+export interface SupplierInsightsQuery { from?: string; to?: string; includeDrafts: boolean; }
+export interface SupplierOverviewDto {
+  id: string; name: string; phone: string;
+  confirmedCount: number; draftCount: number;
+  grandTotal: string; lastVoucherDate: string | null;
+}
+export interface SupplierInsightsDto {
+  supplier: { id: string; name: string; phone: string };
+  range: { from: string | null; to: string | null; includeDrafts: boolean };
+  kpis: {
+    voucherCount: number; confirmedCount: number; draftCount: number;
+    totalQty: string; grossTotal: string; deductionsTotal: string; grandTotal: string;
+    avgGrandTotal: string; firstVoucherDate: string | null; lastVoucherDate: string | null;
+  };
+  monthly: { month: string; count: number; grossTotal: string; grandTotal: string }[];
+  daily: { date: string; count: number; grossTotal: string; grandTotal: string }[];
+  deductionsByLabel: { label: string; total: string }[];
+  agents: { id: string; name: string; count: number; grandTotal: string }[];
+  confidence: { average: number | null; lowCount: number; total: number };
+}

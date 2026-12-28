@@ -16,6 +16,16 @@ describe('buildRouter', () => {
     expect(paths).toContain('*');
   });
 
+  it('includes supplier routes when the suppliers module is enabled', () => {
+    const router = buildRouter(['vouchers', 'suppliers']);
+    const root = router.routes[0];
+    const paths = (root?.children ?? []).map((child) => child.path);
+    expect(paths).toContain('/suppliers');
+    expect(paths).toContain('/suppliers/:id');
+    expect(paths).toContain('/suppliers/:id/details');
+    expect(paths).toContain('/suppliers/:id/insights');
+  });
+
   it('omits module routes for disabled modules', () => {
     const router = buildRouter([]);
     const root = router.routes[0];

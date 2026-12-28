@@ -72,6 +72,11 @@ export async function insertImage(client: DbClient, row: {
   return r.rows[0]!;
 }
 export interface ActiveVoucherSummary { id: string; voucherNo: string; voucherDate: string; supplierName: string; }
+export interface SupplierOverviewRow {
+  id: string; name: string; phone: string;
+  confirmed_count: string; draft_count: string;
+  grand_total: string; last_voucher_date: string | null;
+}
 export async function findActiveVoucherByImage(client: DbClient, imageId: string): Promise<ActiveVoucherSummary | undefined> {
   const r = await client.query<ActiveVoucherSummary>(
     `SELECT v.id, v.voucher_no AS "voucherNo", v.voucher_date AS "voucherDate", s.name AS "supplierName"
@@ -279,4 +284,20 @@ export async function insertExtractionRun(client: DbClient, row: {
 }
 export async function linkExtractionRunToVoucher(client: DbClient, runId: string, voucherId: string): Promise<void> {
   await client.query('UPDATE mod_vouchers.extraction_runs SET voucher_id = $2 WHERE id = $1', [runId, voucherId]);
+}
+
+
+export async function supplierOverview(db: DbClient): Promise<SupplierOverviewRow[]> {
+  const res = await db.query<SupplierOverviewRow>(
+    `SELECT s.id, s.name, s.phone,
+       count(*) FILTER (WHERE v.status = 'confirmed')::text AS confirmed_count,
+       count(*) FILTER (WHERE v.status = 'draft')::text AS draft_count,
+       coalesce(sum(v.grand_total) FILTER (WHERE v.status = 'confirmed'), 0)::text AS grand_total,
+       max(v.voucher_date) FILTER (WHERE v.status = 'confirmed')::text AS last_voucher_date
+     FROM mod_vouchers.suppliers s
+     LEFT JOIN mod_vouchers.vouchers v ON v.supplier_id = s.id AND v.deleted_at IS NULL
+     GROUP BY s.id, s.name, s.phone
+     ORDER BY lower(s.name)`,
+  );
+  return res.rows;
 }
