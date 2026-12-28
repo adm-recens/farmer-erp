@@ -120,6 +120,8 @@ export const FEATURE_NOTES: FeatureNote[] = [
       'Supplier module v0.1.0.0: suppliers list, dashboard, editable profile/details and receipt insights.',
       'Reuses voucher summary/list data with lightweight SVG charts; no portal or new capture flow in this sample.',
       'Module version 0.1.0; product VERSION/tags unchanged.',
+      'Supplier list mirrors the voucher ledger: status segment, letter groups, monograms and net-income rows.',
+      'Supplier dashboard is income-first; insights charts add year/month axes, hover/tap values, date brush and zoom.',
     ],
   },
   {

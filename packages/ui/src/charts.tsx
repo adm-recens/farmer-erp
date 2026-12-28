@@ -69,21 +69,54 @@ export function BarChart({
   label,
   formatValue = (value) => String(value),
   color,
+  onBarSelect,
+  selectedIndex,
+  labelEvery,
 }: {
   data: { label: string; value: number }[];
   label: string;
   formatValue?: (value: number) => string;
   color?: string;
+  onBarSelect?: (index: number | null) => void;
+  selectedIndex?: number | null;
+  labelEvery?: number;
 }) {
   const max = Math.max(0, ...data.map((item) => item.value));
   if (data.length === 0) {
     return <p className="meta" style={{ margin: 0 }}>No data for this range.</p>;
   }
+  const step = labelEvery ?? Math.max(1, Math.ceil(data.length / 12));
   return (
-    <div role="img" aria-label={label} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+    <div role="group" aria-label={label} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 'var(--space-1)', height: '120px' }}>
         {data.map((item, index) => (
-          <div key={item.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: '100%', minWidth: 0 }} title={`${item.label}: ${formatValue(item.value)}`}>
+          <button
+            key={`${item.label}-${index}`}
+            type="button"
+            aria-label={`${item.label}: ${formatValue(item.value)}`}
+            aria-pressed={selectedIndex === index}
+            onClick={() => onBarSelect?.(index)}
+            onMouseEnter={() => onBarSelect?.(index)}
+            onFocus={() => onBarSelect?.(index)}
+            onMouseLeave={() => onBarSelect?.(null)}
+            onBlur={() => onBarSelect?.(null)}
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'flex-end',
+              height: '100%',
+              minWidth: 0,
+              padding: 0,
+              border: 0,
+              background: 'transparent',
+              cursor: onBarSelect ? 'pointer' : 'default',
+              font: 'inherit',
+              borderRadius: '4px',
+              outline: selectedIndex === index ? '2px solid var(--color-primary)' : undefined,
+              outlineOffset: '2px',
+            }}
+          >
             <div
               style={{
                 height: `${max > 0 ? Math.max(2, (item.value / max) * 100) : 2}%`,
@@ -92,13 +125,17 @@ export function BarChart({
                 minHeight: '2px',
               }}
             />
-          </div>
+          </button>
         ))}
       </div>
       <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
-        {data.map((item) => (
-          <span key={item.label} className="meta" style={{ flex: 1, minWidth: 0, textAlign: 'center', overflowWrap: 'anywhere', whiteSpace: 'normal', lineHeight: 1.15, minHeight: '2.2em', fontSize: '0.65rem' }}>
-            {item.label}
+        {data.map((item, index) => (
+          <span
+            key={`${item.label}-${index}`}
+            className="meta"
+            style={{ flex: 1, minWidth: 0, textAlign: 'center', overflowWrap: 'anywhere', whiteSpace: 'normal', lineHeight: 1.15, minHeight: '2.2em', fontSize: '0.65rem' }}
+          >
+            {index % step === 0 || index === data.length - 1 ? item.label : ''}
           </span>
         ))}
       </div>
