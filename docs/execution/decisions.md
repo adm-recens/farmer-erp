@@ -505,3 +505,14 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
   - Product `VERSION` stays `1.0.3.0`; app log entry under retroactive `1.0.1.3`; tags unchanged.
 - Impact: new module + additive vouchers endpoints + UI charts; no schema change to vouchers, no security/auth change.
 - Addendum: `docs/superpowers/specs/2026-12-28-supplier-module-v0.1.0-addendum.md`.
+
+## D-077 — Supplier UI refinement: ledger-aligned list + income-first interactive charts (2026-12-28, accepted)
+- Context: the first supplier module pass exposed a plain list, a dashboard dominated by deductions, and static monthly charts without values or date zoom.
+- Decision: UI-only refinement under the current `1.0.3.0` line:
+  - Supplier list mirrors the voucher ledger: `All / Active / No receipts` segment, search-with-icon, letter-group headers, monogram avatars, net-income rows and `Active` / `No receipts` chips.
+  - Supplier dashboard is income-first: net income hero, avg per voucher, gross/deductions secondary, income-per-voucher chart; the top-deductions chart is removed from the dashboard and remains on Insights.
+  - Insights monthly income and income-per-voucher use a `TimeSeriesChart`: year/month labels, hover/tap values, date brush + zoom in/out/reset, auto daily detail for ≤62-day windows, monthly otherwise.
+  - `@farmer/ui` adds `SearchInput`; `BarChart` gains group semantics, hover/tap selection, 44px dense bars; `Sparkline`/`Donut` expose hidden data tables; feature-local `TimeSeriesChart` + `RangeBrush`.
+  - No API/schema/security change; product `VERSION`/tags unchanged.
+- Impact: supplier list/dashboard/insights, shared chart primitives; review P16-T01 approved at `8ef3174`.
+- Addendum: `docs/superpowers/specs/2026-12-28-supplier-module-v0.1.0-addendum.md`.

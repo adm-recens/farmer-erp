@@ -53,3 +53,10 @@ npm run build -w @farmer/web
 npx eslint apps/web/src packages/ui/src modules/suppliers modules/vouchers/backend modules/vouchers/test
 npm run typecheck -w @farmer/web
 ```
+
+## Post-plan refinements (2026-12-28, D-077)
+- Supplier list aligned with the voucher ledger (segment, letter groups, monograms, net income).
+- Dashboard income-first; top-deductions chart moved off the dashboard.
+- Insights monthly + per-voucher `TimeSeriesChart` with year/month labels, hover/tap values,
+  date brush, zoom in/out/reset, auto daily/monthly.
+- Review P16-T01 approved at `8ef3174`; product VERSION/tags unchanged.

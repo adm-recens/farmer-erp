@@ -18,7 +18,8 @@
     "P12": "docs/superpowers/plans/2026-12-26-12-reviewer-workspace.md",
     "P13": "docs/superpowers/plans/2026-12-27-13-upload-visual-dedupe.md",
     "P14": "docs/superpowers/plans/2026-12-27-14-voucher-upload-settings.md",
-    "P15": "docs/superpowers/plans/2026-12-27-15-confidence-bulk-review.md"
+    "P15": "docs/superpowers/plans/2026-12-27-15-confidence-bulk-review.md",
+    "P16": "docs/superpowers/plans/2026-12-28-supplier-module-v0.1.0.md"
   },
   "currentTask": null,
   "taskOrder": [
@@ -87,7 +88,8 @@
     "P15-T03",
     "P15-T04",
     "P15-T05",
-    "P15-T06"
+    "P15-T06",
+    "P16-T01"
   ],
   "tasks": {
     "P1-T01": {
@@ -125,7 +127,7 @@
       "notes": "DONE_WITH_CONCERNS: docker compose config merge checks unexecuted (D-011); R-04 verified statically only; must run on Compose v2.24+ host before final signoff."
     },
     "P1-T03": {
-      "title": "Shared utilities \u2014 money, dates, errors",
+      "title": "Shared utilities — money, dates, errors",
       "plan": "P1",
       "dependsOn": [
         "P1-T02"
@@ -161,7 +163,7 @@
       "notes": "DONE_WITH_CONCERNS: Compose test command adapted to host npm (D-011). Fix cycle 1 resolved unused test imports + undeclared zod (D-012) and eslint Node globals (D-013)."
     },
     "P1-T05": {
-      "title": "Kernel services \u2014 settings, storage, audit, idempotency",
+      "title": "Kernel services — settings, storage, audit, idempotency",
       "plan": "P1",
       "dependsOn": [
         "P1-T04"
@@ -233,7 +235,7 @@
       "notes": "DONE_WITH_CONCERNS: Compose adapted to host npm (D-011). Minor: packet tests don't cover duplicate-id/dependsOn/prefix-regex/handler-registration guards."
     },
     "P1-T09": {
-      "title": "HTTP app factory \u2014 core routes, auth gate, errors",
+      "title": "HTTP app factory — core routes, auth gate, errors",
       "plan": "P1",
       "dependsOn": [
         "P1-T08"
@@ -1273,6 +1275,22 @@
         "summary": "P14/P15 green: root 99 passed|1 skipped; ui 19; web 61; typecheck/lint/builds 0; E2E 11/11; testbox final health/ready; confidence/bulk/settings/remove-all/About smoke."
       },
       "notes": "DONE_WITH_CONCERNS: review APPROVED (3 cosmetic minors); retroactive changelog entries, VERSION/tag unchanged."
+    },
+    "P16-T01": {
+      "title": "Supplier module v0.1.0.0 (internal insights)",
+      "plan": "P16",
+      "dependsOn": [],
+      "status": "done",
+      "packet": "docs/execution/tasks/P16-T01.md",
+      "attempts": 1,
+      "implementedCommit": "82134a3",
+      "reviewedCommit": "8ef3174",
+      "review": "docs/execution/reviews/P16-T01.md",
+      "verification": {
+        "exitCode": 0,
+        "summary": "P16 approved: web 74/74; backend 32/32; build/lint/typecheck 0; testbox suppliers-82134a3-5 health ok."
+      },
+      "notes": "Retroactive packet/report/review. Module v0.1.0 (dependsOn vouchers); product VERSION unchanged; app log 1.0.1.3."
     }
   }
 }

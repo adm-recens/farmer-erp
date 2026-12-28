@@ -16,12 +16,20 @@ Reference index for controllers and implementers. Source plans/spec are normativ
 - P7 Draft List Approve/Reject (v1.0.2.0): `docs/superpowers/plans/2026-12-26-07-draft-list-actions.md`
 - P8 Review Supplier Emphasis + Receipt Hover (v1.0.2.2): `docs/superpowers/plans/2026-12-26-08-review-supplier-hover.md`
 - P9 App-wide UI/UX Polish (v1.0.2.3): `docs/superpowers/plans/2026-12-26-09-ui-polish.md`
+- P10 Vouchers UX Refresh: `docs/superpowers/plans/2026-12-26-10-vouchers-ux-refresh.md`
+- P11 Supplier Uniqueness & Ledger: `docs/superpowers/plans/2026-12-26-11-supplier-uniqueness-ledger.md`
+- P12 Reviewer Workspace: `docs/superpowers/plans/2026-12-26-12-reviewer-workspace.md`
+- P13 Upload Visual Dedupe: `docs/superpowers/plans/2026-12-27-13-upload-visual-dedupe.md`
+- P14 Voucher Upload Settings: `docs/superpowers/plans/2026-12-27-14-voucher-upload-settings.md`
+- P15 Confidence + Bulk Review: `docs/superpowers/plans/2026-12-27-15-confidence-bulk-review.md`
+- P16 Supplier Module v0.1.0.0: `docs/superpowers/plans/2026-12-28-supplier-module-v0.1.0.md`
 
 ## Ownership (target architecture)
 - `packages/shared` — pure shared types/contracts, money/date utils, error codes (`@farmer/shared`); imports nothing app/module-specific.
 - `packages/core` — kernel services: config, logger, errors middleware, DB pool, raw-SQL migration runner, settings, storage, auth, audit, idempotency, outbox events, module registry, HTTP app factory (`@farmer/core`). Never imports modules.
 - `packages/ui` — mobile-first design system (`@farmer/ui`); imports shared only.
 - `modules/vouchers` — owns Postgres schema `mod_vouchers`, backend routers mounted at `vouchers` and `images`, frontend pages/manifest. Integrates only through kernel ctx and outbox events; no other module imports.
+- `modules/suppliers` — thin module (semver `0.1.0`, `dependsOn: ['vouchers']`) owning `mod_suppliers.supplier_profiles`, backend prefix `suppliers`, supplier pages/nav. Never reads vouchers tables; supplier frontend consumes vouchers HTTP contracts.
 - `apps/api` — Express bootstrap, config wiring, static module manifest registry.
 - `apps/web` — React/Vite PWA shell, API client, module frontend registry, feature pages.
 - `fixtures/receipts` + `fixtures/expected` — 7 real receipt photos + expected normalized JSON/domain totals.
@@ -43,6 +51,12 @@ Contracts at `modules/vouchers/contracts.ts`; domain `calculateVoucher`; service
 
 ### modules/vouchers frontend (P4)
 `vouchersFrontend: FrontendModule` with routes/nav/widgets; API functions for vouchers/images/settings.
+
+### modules/suppliers (P16)
+`createSuppliersModule(): ModuleManifest` (id `suppliers`, version `0.1.0`, `dependsOn: ['vouchers']`, mount prefix `suppliers`); `GET/PATCH /api/v1/suppliers/profiles[/:supplierId]`; `SupplierProfileDto`, `SupplierOverviewDto`, `SupplierInsightsDto`; `suppliersFrontend` routes `/suppliers`, `/suppliers/:id`, `/suppliers/:id/details`, `/suppliers/:id/insights`, nav order 30. Vouchers adds `GET /vouchers/suppliers/overview` and `GET /vouchers/suppliers/:id/insights`.
+
+### @farmer/ui supplier additions (P16)
+`SearchInput`; `Sparkline`, `BarChart` (group role, hover/tap selection, 44px dense bars), `Donut`; feature-local `TimeSeriesChart` + `RangeBrush` (date brush, zoom in/out/reset, auto daily/monthly).
 
 ### Node/Package Names
 Workspaces: `@farmer/shared`, `@farmer/core`, `@farmer/ui`, `@farmer/api`, `@farmer/web`, `@farmer/module-vouchers` (exports `./backend`, `./frontend`).
@@ -66,4 +80,4 @@ Workspaces: `@farmer/shared`, `@farmer/core`, `@farmer/ui`, `@farmer/api`, `@far
 - v1.0.1.2 (retroactive, 2026-12-27, D-064): core `voucherMaxUploadItems` (1–100, default 25) applied by Capture; ERP Application Settings with General/Vouchers/Modules/System, compact sidebar/segmented nav, per-section saves; `@farmer/ui` `SettingRow`. `VERSION` 1.0.3.0; no tag.
 - v1.0.2.9 (retroactive, 2026-12-27, D-065/D-066): `vouchers.extraction_confidence` + `field_confidence` from calibrated `dhash`-independent AI scores (uncertain ≤0.4, derived total ≤0.6); detail `confidence`, list `extractionConfidence`, review/detail panel + list badge; `POST /vouchers/bulk-actions` for filtered drafts (approve/reject, 200 cap, partial failures, soft-delete reject) with Drafts-tab Approve all/Reject all. `VERSION` 1.0.3.0; no tag.
 - v1.0.2.10 (retroactive, 2026-12-27, D-067): Dashboard confirmed list paginates server-side (default 25, page size 1–100, Prev/Next, page count); search is server-side; `GET /vouchers/summary?q=` supports range-wide filtered summary; deduction breakdown uses the same filter. `VERSION` 1.0.3.0; no tag.
-- v0.1.0.0 supplier module (2026-12-28, D-076): `modules/suppliers` (profile schema + pages/nav), vouchers supplier overview/insights endpoints, `@farmer/ui` Sparkline/BarChart/Donut; no schema change to vouchers; product VERSION/tags unchanged.
+- v0.1.0.0 supplier module (2026-12-28, D-076/D-077): `modules/suppliers` (profile schema + pages/nav), vouchers supplier overview/insights endpoints, `@farmer/ui` SearchInput/Sparkline/BarChart/Donut, feature-local TimeSeriesChart/RangeBrush; ledger-aligned list, income-first dashboard, interactive charts (year/month labels, hover/tap values, brush/zoom, auto daily/monthly); no vouchers schema change; product VERSION/tags unchanged. Reviewed P16-T01 (`8ef3174`).

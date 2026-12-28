@@ -211,7 +211,7 @@ NODE_ENV=test AI_PROVIDER=fake MIGRATIONS_ROOT=$PWD UPLOAD_DIR=$PWD/.tmp-test-up
 ```sh
 export DATABASE_URL="postgres://admin:devpass@app-postgres:5432/app_dev"
 export MIGRATIONS_ROOT=$PWD UPLOAD_DIR=$PWD/.tmp-uploads
-export ENABLED_MODULES=vouchers AI_PROVIDER=disabled LOG_LEVEL=info
+export ENABLED_MODULES=vouchers,suppliers AI_PROVIDER=disabled LOG_LEVEL=info
 npm run dev -w @farmer/api                       # :3000
 
 # second shell
@@ -278,7 +278,7 @@ podman-remote push --tls-verify=false "$LOCAL_REGISTRY/farmerapp:$TAG"
 
 # 2) point testbox at the tag (host config, gitignored)
 #    ~/labpc/testbox/.env:  APP_IMAGE=localhost:5000/farmerapp:<TAG>
-#    ~/labpc/testbox/app.env: ENABLED_MODULES=vouchers, AI_PROVIDER=gemini,
+#    ~/labpc/testbox/app.env: ENABLED_MODULES=vouchers,suppliers, AI_PROVIDER=gemini,
 #      GEMINI_API_KEY=…, GEMINI_MODEL=…  (or AI_PROVIDER=fake for deterministic tests)
 
 # 3) deploy on the host
@@ -310,7 +310,7 @@ git clone git@github.com:adm-recens/farmer-erp.git farmerApp
 cd farmerApp
 git checkout main
 cp .env.example .env
-# set POSTGRES_PASSWORD (strong), APP_PORT (default 8080), ENABLED_MODULES=vouchers,
+# set POSTGRES_PASSWORD (strong), APP_PORT (default 8080), ENABLED_MODULES=vouchers,suppliers,
 # optional APP_PIN + SESSION_SECRET (>=32), AI_PROVIDER/GEMINI_* or disabled
 docker compose up -d --build
 docker compose ps

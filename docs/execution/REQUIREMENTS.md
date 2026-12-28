@@ -68,6 +68,8 @@ Format: **ID — requirement; acceptance.** Sources use spec `§`. Tasks are pri
 | FR-15 | Review/edit: header/items/deductions/grand total; add/remove rows; live totals/delta vs tolerance; warnings banner; image viewer; Save draft / Confirm & Save; duplicate inline errors; unsaved guard; offline/pending disable. | P4-T05 |
 | FR-16 | List/detail UI: tabs/search/date + agent/supplier filters (R-01 lookups)/load more; detail items/deductions/totals/warnings/image/edit/delete confirm; timestamps/status. | P4-T06 |
 | FR-17 | Settings UI: load/update settings with validation/toast; module info; logout when PIN active. | P4-T06 |
+| FR-18 | Supplier module v0.1.0.0 (internal): suppliers list (All/Active/No receipts, letter groups, monograms, net income), supplier dashboard (income-first net income, avg per voucher, income-per-voucher chart), editable profile/details, insights (monthly income + income per voucher with year/month labels, hover/tap values, brush/zoom, auto daily/monthly), voucher-detail supplier link when enabled. | P16-T01 |
+| FR-19 | Supplier overview/insights APIs: overview confirmed/draft counts, net income, last receipt; insights KPIs, monthly/daily, deductions, agents, confidence, first/last; 404 unknown supplier, 400 invalid range, includeDrafts-consistent average. | P16-T01 |
 
 ### 3.3 Interfaces & API (IR)
 
@@ -77,6 +79,7 @@ Format: **ID — requirement; acceptance.** Sources use spec `§`. Tasks are pri
 - **IR-04 — Idempotency:** optional `Idempotency-Key` on create/confirm/scan; scope+request hash stored; replay returns stored response; mismatched hash 409 IDEMPOTENCY_CONFLICT. (§4.3, §7) P1-T05, P2-T04, P3-T03.
 - **IR-05 — Events/outbox:** emit voucher confirmed/updated/deleted; transactional outbox, idempotent handler deliveries, retry/backoff/failed state; module registers handlers by `moduleId:handlerId`. (§4.3) P1-T07, P2-T04.
 - **IR-06 — Module contracts:** manifest id/name/version/kernelVersion/dependsOn/ui/events; runtime mounts non-empty unique prefixes; kernel validates semver + deps + module_state; frontend consumes enabled module metadata + static registry. (§4.4–4.6) P1-T08/T09, P2-T04, P4-T02.
+- **IR-07 — Supplier module endpoints:** `GET /vouchers/suppliers/overview`, `GET /vouchers/suppliers/:id/insights`, `GET/PATCH /suppliers/profiles[/:supplierId]`; manifest id `suppliers`, version `0.1.0`, `dependsOn: ['vouchers']`, mount prefix `suppliers`; static routes before `/:id`. P16-T01.
 
 ### 3.4 Data (DR)
 
@@ -85,6 +88,7 @@ Format: **ID — requirement; acceptance.** Sources use spec `§`. Tasks are pri
 - **DR-03 — Migrations:** raw SQL per module (`packages/core/migrations/0001_core.sql`, `modules/<id>/migrations/m_<id>_NNNN_*.sql`), lexicographic, single tx per run advisory lock, checksum guard fails boot on changed applied file. **Accept:** migration checksum test. (§5.6) P1-T04.
 - **DR-04 — Settings/module state/idempotency/outbox/audit:** persisted semantics as §5.1, defaults from config, JSONB values, request ids recorded where applicable. **Accept:** kernel service tests. P1-T05/T07.
 - **DR-05 — File storage:** storage interface local volume `UPLOAD_DIR`; UUID keys; extension allowlist; traversal blocked; image bytes only via authorized API route; temp probe for readyz. **Accept:** storage tests + API tests. (§4.3, §9) P1-T05, P2-T03/T04.
+- **DR-06 — Supplier profile data:** `mod_suppliers.supplier_profiles` (`supplier_id` uuid PK, phone/address/notes, tags text[], timestamps); no cross-schema FK; supplier backend owns only this schema. **Accept:** migration + profile API tests. P16-T01.
 
 ### 3.5 Reliability & Operations (NR)
 
@@ -103,6 +107,7 @@ Format: **ID — requirement; acceptance.** Sources use spec `§`. Tasks are pri
 - **SR-04 — Input/transport surface:** helmet, JSON 1MB limit, upload max default 10MB, magic-byte + dimension validation, parameterized SQL, path-safe storage keys, route-level rate limiting, trust proxy=1 behind nginx. P1-T02/T09, P2-T03/T04, P3-T03.
 - **SR-05 — Container/runtime:** non-root API, no Docker socket mount, pinned major base images, healthchecks; audit trail for create/update/confirm/delete/settings. P1-T02/T05, P5-T04.
 - **SR-06 — Privacy:** Gemini image processing disclosed/accepted (AC-06); manual fallback; fixture images internal; no destructive volume ops without human approval. P3-T02/T03, P5-T03.
+- **SR-07 — Supplier module isolation:** internal-only in v0.1.0.0 (no supplier portal/login); supplier backend never reads vouchers tables; supplier frontend consumes vouchers HTTP contracts; insights queries are supplier-scoped; no cross-supplier leakage. P16-T01.
 
 ### 3.7 Portability & Configuration (PR)
 
@@ -113,6 +118,7 @@ Format: **ID — requirement; acceptance.** Sources use spec `§`. Tasks are pri
 - **PR-05 — Optional editor integration:** `.devcontainer/devcontainer.json`; not required for execution. P1-T02.
 - **PR-06 — Reproducible builds:** committed lockfile, `npm ci`, base major tags, migration checksums. P1-T01/T02/T11.
 - **PR-07 — Deployment matrix:** laptop Docker Desktop (WSL2), Linux VPS/mini-PC behind external TLS proxy, ARM64 caveat, hosted DB via `DATABASE_URL` interface; K8s out of scope v1. P5-T03/T04.
+- **PR-08 — Supplier module enablement:** deployment docs use `ENABLED_MODULES=vouchers,suppliers`; disabling `suppliers` hides its nav/routes and preserves `mod_suppliers` data. P16-T01.
 
 ### 3.8 Quality & Testing (QR)
 
@@ -123,12 +129,14 @@ Format: **ID — requirement; acceptance.** Sources use spec `§`. Tasks are pri
 - **QR-05 — E2E:** Playwright container mobile 390×844, fake AI compose profile: dashboard→scan→review→confirm→list→detail→manual→duplicate; CI runs. P5-T02/T04.
 - **QR-06 — CI/static:** ESLint (incl. module import boundary), Prettier check, TypeScript strict typecheck, builds, tests, E2E, docker builds; thin workflow using container commands only. P1-T10/T11, P4-T07, P5-T04.
 - **QR-07 — Review gate:** every task TDD, packet verification commands exit 0, no skipped tests, fresh implementer + fresh reviewer verdicts (spec + quality), fixes re-reviewed, final whole-branch review. P1-T11, all via PROTOCOL.md.
+- **QR-08 — Supplier module tests:** backend profile/overview/insights (404/400, includeDrafts average, two-supplier isolation); web list/dashboard/details/insights/charts; 44px chart targets; accessible hidden data tables; invalid-range recovery. P16-T01.
 
 ### 3.9 Extensibility (ER)
 
 - **ER-01 — Kernel/module contract:** module registry validation (duplicate ids/prefixes, unknown, kernel semver, dependsOn, DB state disable), versioned kernel API, UI metadata; adding module = folder + registry + rebuild; disabled preserves data. P1-T08/T09, P5-T03.
 - **ER-02 — Event-driven integration:** transactional outbox + declared events allow future modules (ledger/expenses/etc.) without cross-module imports; no cross-module table access; module isolation enforced by package deps + ESLint. P1-T07/T08, P5-T03.
 - **ER-03 — Deferred features documented (not built v1):** voucher_templates, export, payments, ledger, multi-user RBAC, offline queue, other ERP modules; extension points recorded. P5-T03/T04.
+- **ER-04 — Thin supplier module example:** supplier module demonstrates a thin module consuming another module's HTTP contracts without cross-module table access; supplier portal/read-model deferred. P16-T01.
 
 ## 4. Traceability Summary (Task → Requirements)
 
@@ -163,6 +171,7 @@ Format: **ID — requirement; acceptance.** Sources use spec `§`. Tasks are pri
 | P5-T02 | QR-05, PR-02 |
 | P5-T03 | NR-05, PR-02/07, SR-01/06, ER-01/02/03, AC-02 |
 | P5-T04 | NR-06, QR-05/06/07, PR-07, ER-03, release acceptance |
+| P16-T01 | FR-18/19, IR-07, DR-06, QR-08, SR-07, PR-08, ER-04 |
 
 ## 5. Pre-Build Gates
 
