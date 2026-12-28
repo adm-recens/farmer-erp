@@ -88,7 +88,7 @@ export function BarChart({
     return <p className="meta" style={{ margin: 0 }}>No data for this range.</p>;
   }
   const step = labelEvery ?? Math.max(1, Math.ceil(data.length / 12));
-  const dense = data.length > 12;
+  const dense = data.length > 6;
   const barFlex = dense ? '0 0 44px' : 1;
   return (
     <div role="group" aria-label={label} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>

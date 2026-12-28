@@ -22,7 +22,7 @@ describe('supplier charts', () => {
   });
 
   it('gives dense bars a 44px hit target', () => {
-    const data = Array.from({ length: 20 }, (_, index) => ({ label: `V${index + 1}`, value: index + 1 }));
+    const data = Array.from({ length: 8 }, (_, index) => ({ label: `V${index + 1}`, value: index + 1 }));
     render(<BarChart data={data} label="Dense bars" />);
     const firstBar = screen.getAllByRole('button')[0]!;
     expect(firstBar.getAttribute('style')).toContain('44px');
