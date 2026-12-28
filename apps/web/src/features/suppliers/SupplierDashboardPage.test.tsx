@@ -43,7 +43,7 @@ describe('SupplierDashboardPage', () => {
     expect(await screen.findByText('TK')).toBeInTheDocument();
     expect(screen.getByText('Net income')).toBeInTheDocument();
     expect(screen.getAllByText(/25,248\.00/).length).toBeGreaterThan(0);
-    expect(screen.getByRole('img', { name: 'Monthly income trend' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Monthly income trend' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Income per recent voucher' })).toBeInTheDocument();
     expect(screen.getByText('214')).toBeInTheDocument();
   });

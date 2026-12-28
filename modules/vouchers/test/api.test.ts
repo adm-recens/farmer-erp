@@ -202,7 +202,9 @@ describe('vouchers API', () => {
           .expect(201);
       const a1 = await create('A1', '2024-04-26', 'TK', 'AGENT ONE', '111');
       const a2 = await create('A2', '2024-04-27', 'TK', 'AGENT TWO', '222');
-      await create('A3', '2024-04-28', 'TK', 'AGENT ONE', '111');
+      await request(t.app).post('/api/v1/vouchers')
+        .send({ ...payload214, voucherNo: 'A3', voucherDate: '2024-04-28', supplierName: 'TK', agentName: 'AGENT ONE', agentPhone: '111', grandTotal: '5000.00' })
+        .expect(201);
       const b1 = await create('B1', '2024-04-26', 'OTHER SUPPLIER', 'AGENT ONE', '111');
       for (const id of [a1.body.data.id, a2.body.data.id, b1.body.data.id]) {
         await request(t.app).post(`/api/v1/vouchers/${id}/confirm`).expect(200);
@@ -230,7 +232,7 @@ describe('vouchers API', () => {
       expect(insights.body.data.confidence).toEqual({ average: 0.55, lowCount: 1, total: 1 });
 
       const withDrafts = await request(t.app).get(`/api/v1/vouchers/suppliers/${tk.id}/insights?includeDrafts=true`).expect(200);
-      expect(withDrafts.body.data.kpis).toMatchObject({ voucherCount: 3, confirmedCount: 2, draftCount: 1, grandTotal: '37872.00' });
+      expect(withDrafts.body.data.kpis).toMatchObject({ voucherCount: 3, confirmedCount: 2, draftCount: 1, grandTotal: '30248.00', avgGrandTotal: '10082.67' });
 
       const ranged = await request(t.app).get(`/api/v1/vouchers/suppliers/${tk.id}/insights?from=2024-04-27&to=2024-04-27`).expect(200);
       expect(ranged.body.data.kpis).toMatchObject({ voucherCount: 1, confirmedCount: 1, draftCount: 0, firstVoucherDate: '2024-04-27', lastVoucherDate: '2024-04-27' });

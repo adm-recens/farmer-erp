@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -46,7 +46,7 @@ describe('SupplierInsightsPage', () => {
     expect(screen.getByRole('group', { name: 'Monthly income' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Income per voucher' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Receipts per month' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Receipts by agent' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Receipts by agent' })).toBeInTheDocument();
     expect(calls.some((url) => url.includes('from='))).toBe(true);
 
     const user = userEvent.setup();
@@ -55,5 +55,10 @@ describe('SupplierInsightsPage', () => {
 
     await user.click(screen.getByRole('switch', { name: /include drafts/i }));
     await waitFor(() => expect(calls.some((url) => url.includes('includeDrafts=1'))).toBe(true));
+
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2024-04-30' } });
+    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2024-04-01' } });
+    expect(await screen.findByText(/From date must be on or before To date/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('From date')).toBeInTheDocument();
   });
 });

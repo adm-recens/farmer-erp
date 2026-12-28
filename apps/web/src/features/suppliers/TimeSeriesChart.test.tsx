@@ -17,7 +17,7 @@ describe('TimeSeriesChart', () => {
 
     expect(screen.getAllByText('Jan 2026').length).toBeGreaterThan(0);
     expect(screen.getByRole('group', { name: 'Monthly income' })).toBeInTheDocument();
-    expect(screen.getByRole('slider', { name: 'Start date' })).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: 'Start date' })).toHaveStyle({ width: '44px' });
     expect(screen.getByRole('slider', { name: 'End date' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
 

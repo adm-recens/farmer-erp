@@ -1,22 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BarChart, Button } from '@farmer/ui';
 import { RangeBrush } from './RangeBrush.js';
+import { DAY, toIso, toTime } from './labels.js';
 
 export interface TimeSeriesPoint {
   date: string;
   label: string;
   value: number;
-}
-
-const DAY = 86_400_000;
-
-function toTime(iso: string): number {
-  return new Date(`${iso}T00:00:00`).getTime();
-}
-
-function toIso(ms: number): string {
-  const date = new Date(ms);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 function monthEnd(iso: string): string {

@@ -5,7 +5,7 @@ import { userMessage } from '../../api/errors.js';
 import { formatDisplayDate, formatInr } from '../../lib/format.js';
 import { listVouchers } from '../vouchers/api.js';
 import { getSupplierInsights, getSupplierProfile } from './api.js';
-import { voucherLabel } from './labels.js';
+import { monthLabel, voucherLabel } from './labels.js';
 import { TimeSeriesChart } from './TimeSeriesChart.js';
 
 function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -92,9 +92,11 @@ export function SupplierDashboardPage(): JSX.Element {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))', gap: 'var(--space-3)' }}>
             <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               <span className="eyebrow">Income per voucher</span>
-              {incomePerVoucher.length > 0
-                ? <TimeSeriesChart mode="voucher" vouchers={incomePerVoucher} label="Income per recent voucher" color="var(--color-primary)" formatValue={(value) => formatInr(String(value))} interactive={false} />
-                : <p className="meta" style={{ margin: 0 }}>No recent receipts.</p>}
+              {recent.isError
+                ? <Banner tone="error">{userMessage(recent.error)}</Banner>
+                : incomePerVoucher.length > 0
+                  ? <TimeSeriesChart mode="voucher" vouchers={incomePerVoucher} label="Income per recent voucher" color="var(--color-primary)" formatValue={(value) => formatInr(String(value))} interactive={false} />
+                  : <p className="meta" style={{ margin: 0 }}>No recent receipts.</p>}
             </section>
 
             <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
@@ -102,7 +104,9 @@ export function SupplierDashboardPage(): JSX.Element {
                 <span className="eyebrow">Recent receipts</span>
                 <Link to={`/vouchers?supplierId=${id}`} className="text-link">View all</Link>
               </div>
-              {recentVouchers.slice(0, 5).map((voucher) => (
+              {recent.isError
+                ? <Banner tone="error">{userMessage(recent.error)}</Banner>
+                : recentVouchers.slice(0, 5).map((voucher) => (
                 <Link key={voucher.id} to={`/vouchers/${voucher.id}`} className="ledger-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)', padding: 'var(--space-2) 0', borderBottom: '1px solid var(--color-border)', color: 'inherit', textDecoration: 'none' }}>
                   <span style={{ minWidth: 0 }}>
                     <span className="tnum" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{voucher.voucherNo}</span>
@@ -117,7 +121,7 @@ export function SupplierDashboardPage(): JSX.Element {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))', gap: 'var(--space-3)' }}>
             <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               <span className="eyebrow">Monthly income</span>
-              <Sparkline points={incomePoints} label="Monthly income trend" formatValue={(value) => formatInr(String(value))} />
+              <Sparkline points={incomePoints} labels={data.monthly.map((month) => monthLabel(month.month))} label="Monthly income trend" formatValue={(value) => formatInr(String(value))} />
             </section>
             <section className="card" style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               <span className="eyebrow">Agents</span>

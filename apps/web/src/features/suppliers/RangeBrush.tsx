@@ -1,17 +1,7 @@
 import { useRef } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import { formatDisplayDate } from '../../lib/format.js';
-
-const DAY = 86_400_000;
-
-function toTime(iso: string): number {
-  return new Date(`${iso}T00:00:00`).getTime();
-}
-
-function toIso(ms: number): string {
-  const date = new Date(ms);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
+import { DAY, toIso, toTime } from './labels.js';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -89,14 +79,16 @@ export function RangeBrush({
     left: `${pct}%`,
     top: '50%',
     transform: 'translate(-50%, -50%)',
-    width: '24px',
-    height: '24px',
+    width: '44px',
+    height: '44px',
     padding: 0,
-    borderRadius: '999px',
-    border: '2px solid var(--color-primary)',
-    background: 'var(--color-surface)',
+    border: 0,
+    background: 'transparent',
     cursor: 'ew-resize',
     touchAction: 'none',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
   });
 
   return (
@@ -132,7 +124,9 @@ export function RangeBrush({
           onPointerUp={handleUp}
           onKeyDown={(event) => handleKey('from', event)}
           style={handleStyle(fromPct)}
-        />
+        >
+          <span aria-hidden="true" style={{ width: '24px', height: '24px', borderRadius: '999px', border: '2px solid var(--color-primary)', background: 'var(--color-surface)' }} />
+        </button>
         <button
           type="button"
           role="slider"
@@ -147,7 +141,9 @@ export function RangeBrush({
           onPointerUp={handleUp}
           onKeyDown={(event) => handleKey('to', event)}
           style={handleStyle(toPct)}
-        />
+        >
+          <span aria-hidden="true" style={{ width: '24px', height: '24px', borderRadius: '999px', border: '2px solid var(--color-primary)', background: 'var(--color-surface)' }} />
+        </button>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
         <span className="meta">{formatDisplayDate(domainFrom)}</span>
