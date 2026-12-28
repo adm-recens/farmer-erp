@@ -37,7 +37,7 @@ function listBody(count = 1) {
       grossTotal: '14580.00',
       deductionsTotal: '1956.00',
       grandTotal: '12624.00',
-      imageId: null,
+      imageId: 'img1',
       createdAt: '2024-04-26T00:00:00Z',
       extractionConfidence: 0.91,
     })),
@@ -166,6 +166,19 @@ describe('VoucherListPage', () => {
     });
   });
 
+  it('shows a draft receipt thumbnail and opens the full image', async () => {
+    setupFetch();
+    renderList();
+    await screen.findByText('214');
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /open image: voucher 214 receipt/i }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('img')).toHaveAttribute('src', '/api/v1/images/img1/content');
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+  });
+
   it('shows filter guidance when nothing matches and clears the filters', async () => {
     setupFetch({ empty: true });
     renderList('/vouchers?supplierId=s1');
@@ -222,7 +235,9 @@ describe('VoucherListPage', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /approve all 2/i }));
     const dialog = await screen.findByRole('alertdialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Approve all' }));
+    const approveButton = within(dialog).getByRole('button', { name: 'Approve all' });
+    expect(approveButton.getAttribute('style')).toContain('--color-primary-bg');
+    await user.click(approveButton);
 
     await waitFor(() => expect(bulkBodies).toHaveLength(1));
     expect(bulkBodies[0]).toMatchObject({ action: 'approve', supplierId: 's1' });
@@ -238,7 +253,9 @@ describe('VoucherListPage', () => {
     await user.click(screen.getByRole('button', { name: /reject all 2/i }));
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent(/soft-deleted/i);
-    await user.click(within(dialog).getByRole('button', { name: 'Reject all' }));
+    const rejectButton = within(dialog).getByRole('button', { name: 'Reject all' });
+    expect(rejectButton.getAttribute('style')).toContain('--color-danger-button');
+    await user.click(rejectButton);
 
     await waitFor(() => expect(bulkBodies).toHaveLength(1));
     expect(bulkBodies[0]).toMatchObject({ action: 'reject' });

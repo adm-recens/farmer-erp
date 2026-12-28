@@ -50,6 +50,7 @@ function detailBody() {
         url: '/api/v1/images/img1/content',
       },
       warnings: [{ code: 'ROUNDING_DELTA', message: 'Rounding delta exceeds tolerance' }],
+      confidence: null,
       createdAt: '2024-04-26T00:00:00Z',
       updatedAt: '2024-04-26T00:00:00Z',
       confirmedAt: null,

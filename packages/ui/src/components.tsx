@@ -533,6 +533,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel = 'Confirm',
+  confirmVariant = 'danger',
   onConfirm,
   onCancel,
   loading = false,
@@ -541,6 +542,7 @@ export function ConfirmDialog({
   title: string;
   message: string;
   confirmLabel?: string;
+  confirmVariant?: 'primary' | 'danger';
   onConfirm: () => void;
   onCancel: () => void;
   loading?: boolean;
@@ -561,7 +563,7 @@ export function ConfirmDialog({
           <Button variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={onConfirm} loading={loading}>
+          <Button variant={confirmVariant} onClick={onConfirm} loading={loading}>
             {confirmLabel}
           </Button>
         </div>
@@ -576,12 +578,18 @@ export function ImagePreview({
   width = 88,
   height = 112,
   fluid = false,
+  previewSrc,
+  fullSrc,
+  lazy = false,
 }: {
   src: string;
   alt: string;
   width?: number;
   height?: number;
   fluid?: boolean;
+  previewSrc?: string;
+  fullSrc?: string;
+  lazy?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -668,6 +676,8 @@ export function ImagePreview({
         <img
           src={src}
           alt={alt}
+          loading={lazy ? 'lazy' : undefined}
+          decoding="async"
           onError={() => setFailed(true)}
           style={{
             display: 'block',
@@ -698,8 +708,9 @@ export function ImagePreview({
           }}
         >
           <img
-            src={src}
+            src={previewSrc ?? src}
             alt=""
+            decoding="async"
             style={{
               display: 'block',
               width: '100%',
@@ -738,8 +749,9 @@ export function ImagePreview({
             style={{ position: 'relative', maxWidth: '100%', maxHeight: '100%' }}
           >
             <img
-              src={src}
+              src={fullSrc ?? src}
               alt={alt}
+              decoding="async"
               onError={() => {
                 setOpen(false);
                 setFailed(true);

@@ -557,25 +557,27 @@ export function ScanQueue({ online, onManualFallback, onBusyChange, maxItems = B
         </section>
       ) : null}
 
-      {phase === 'running' || phase === 'paused' || phase === 'done' ? (
-        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', padding: 'var(--space-3)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-            <span role="status" aria-live="polite" aria-atomic="true">
-              {phase === 'paused'
-                ? `No connection — paused. ${queued} left.`
-                : `${terminal} of ${total} processed${possible.length > 0 ? ` · ${possible.length} need review` : ''}`}
-            </span>
-            {phase === 'paused' ? (
-              <Button variant="secondary" onClick={resume} disabled={!online}>
-                Resume
-              </Button>
+      {phase === 'running' || phase === 'paused' ? (
+        <ActionBar sticky>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+              <span role="status" aria-live="polite" aria-atomic="true">
+                {phase === 'paused'
+                  ? `No connection — paused. ${queued} left.`
+                  : `${terminal} of ${total} processed${possible.length > 0 ? ` · ${possible.length} need review` : ''}`}
+              </span>
+              {phase === 'paused' ? (
+                <Button variant="secondary" onClick={resume} disabled={!online}>
+                  Resume
+                </Button>
+              ) : null}
+            </div>
+            <Progress value={terminal} max={total} label="Receipts processed" />
+            {phase === 'running' ? (
+              <span style={mutedStyle}>Keep this screen open while receipts are processing.</span>
             ) : null}
           </div>
-          <Progress value={terminal} max={total} label="Receipts processed" />
-          {phase === 'running' ? (
-            <span style={mutedStyle}>Keep this screen open while receipts are processing.</span>
-          ) : null}
-        </section>
+        </ActionBar>
       ) : null}
 
       {phase === 'done' && total > 0 ? (
@@ -587,11 +589,6 @@ export function ScanQueue({ online, onManualFallback, onBusyChange, maxItems = B
             {possible.length > 0 ? ` · ${possible.length} need review` : ''}
           </span>
           <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-            {succeeded.length > 0 ? (
-              <Button onClick={() => navigate('/vouchers?status=draft')}>
-                Review {succeeded.length} draft{succeeded.length === 1 ? '' : 's'}
-              </Button>
-            ) : null}
             {failed.length > 0 ? (
               <Button variant="secondary" onClick={retryAllFailed} disabled={!online}>
                 Retry {failed.length}
@@ -607,6 +604,18 @@ export function ScanQueue({ online, onManualFallback, onBusyChange, maxItems = B
             </Button>
           </div>
         </section>
+      ) : null}
+
+      {phase === 'done' && total > 0 && succeeded.length > 0 ? (
+        <ActionBar sticky>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', flex: 1, minWidth: 0 }}>
+            <strong>{succeeded.length} to review</strong>
+            <span style={mutedStyle}>{total} processed</span>
+          </div>
+          <Button onClick={() => navigate('/vouchers?status=draft')}>
+            Review {succeeded.length} draft{succeeded.length === 1 ? '' : 's'}
+          </Button>
+        </ActionBar>
       ) : null}
 
       {phase === 'idle' && total > 0 ? (

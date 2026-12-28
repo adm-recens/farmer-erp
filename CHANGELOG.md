@@ -33,6 +33,10 @@ All notable changes to this project are recorded here. Product versions use
   has one responsive nav, and Auth/NotFound share the card and empty-state language.
 - Dark mode: a System/Light/Dark switch in Settings → General, applied before first paint, with all
   overlays, shadows, inputs, and status colors tokenized for both themes.
+- Bulk scan/review UX: sticky progress and Review bar, scroll-to-top on route change, and green
+  approve / red reject-delete confirmations.
+- Draft receipt previews: `GET /api/v1/images/:id/thumb` (WebP, cached) with lazy 160px thumbnails,
+  480px hover previews, and the original only on click/tap; drafts only.
 - `VERSION` and tags are unchanged.
 
 ## [1.0.2.10] — 2026-12-27 (retroactive)

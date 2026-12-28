@@ -19,6 +19,8 @@ export const FEATURE_NOTES: FeatureNote[] = [
       'Vouchers ledger: date-grouped rows, count-only header, and one filter panel with a searchable supplier picker and from/to date range.',
       'Voucher detail and review use a fluid, container-aware editorial layout; the uploaded receipt anchors the workspace with upload date and size.',
       'App-wide warm ink-and-paper theme with fluid layout, shared cards/inputs, editorial Dashboard summary and a System/Light/Dark theme switch.',
+      'Bulk scan keeps progress and Review in a sticky bar; Drafts opens at the top; approve confirmations are green, reject/delete red.',
+      'Draft rows show a lazy receipt thumbnail with hover/tap preview; thumbnails are served small and cached.',
     ],
   },
   {
