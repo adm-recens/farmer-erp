@@ -249,6 +249,29 @@ describe('vouchers API', () => {
     } finally { await t.close(); }
   });
 
+  it('serves a small webp thumbnail with long cache headers', async () => {
+    const t = await buildTestApp();
+    try {
+      const upload = await request(t.app).post('/api/v1/images')
+        .attach('image', PNG_1X1, 'receipt.png')
+        .expect(201);
+      const imageId = upload.body.data.image.id as string;
+      const thumb = await request(t.app).get(`/api/v1/images/${imageId}/thumb?w=160`)
+        .buffer(true)
+        .parse((res, cb) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+          res.on('end', () => cb(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      expect(String(thumb.headers['content-type'])).toContain('image/webp');
+      expect(String(thumb.headers['cache-control'])).toContain('max-age=86400');
+      const meta = await sharp(thumb.body as Buffer).metadata();
+      expect(meta.format).toBe('webp');
+      await request(t.app).get('/api/v1/images/00000000-0000-0000-0000-000000000000/thumb').expect(404);
+    } finally { await t.close(); }
+  });
+
   it('rejects a re-encoded copy of an image already attached to a voucher', async () => {
     const t = await buildTestApp();
     try {

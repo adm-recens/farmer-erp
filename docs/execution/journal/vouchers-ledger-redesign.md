@@ -17,3 +17,15 @@
 - Decisions: D-070..D-073; addenda `2026-12-27-vouchers-ledger-ui-addendum.md`, `2026-12-27-app-wide-ui-rewrap-addendum.md`.
 - Changelog/About: retroactive entries under existing `1.0.3.0`; VERSION/tags unchanged.
 - Next: commit + push per user request.
+
+## Follow-up — bulk scan UX + draft receipt previews (D-074, D-075)
+- Verification:
+  - `TEST_DATABASE_URL=…/farmer_test npm test -- modules/vouchers/test/api.test.ts` → 26 passed (incl. thumbnail route).
+  - `npm run test -w @farmer/web` → 63 passed.
+  - `npm run typecheck -w @farmer/web` → exit 0 (fixture types fixed).
+  - `npm run build -w @farmer/web` → exit 0; eslint clean.
+- Summary:
+  - Sticky running/paused progress + done “Review N drafts” bar; scroll reset on route change; approve confirmations green, reject/delete red.
+  - `GET /images/:id/thumb` WebP thumbnails; draft rows show 44×56 lazy thumbs with 480px hover and original on tap.
+- Decisions: D-074, D-075; addendum `docs/superpowers/specs/2026-12-27-bulk-scan-preview-addendum.md`.
+- Changelog/About: retroactive under `1.0.3.0`; VERSION/tags unchanged.

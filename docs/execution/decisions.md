@@ -477,3 +477,21 @@ Append-only. Each entry: ID, date, status, context, decision, impact. Normative 
 - Impact: all web routes, `@farmer/ui` tokens/components, `index.html`, manifest, Settings theme; no API/DB/schema/security change.
 - Verification: web tests 62/62 (incl. `resolveTheme`), build, eslint; typecheck keeps only the two pre-existing fixture errors. Preview image deployed and screenshots captured light/dark at multiple widths.
 - Addendum: `docs/superpowers/specs/2026-12-27-app-wide-ui-rewrap-addendum.md`.
+
+## D-074 — Bulk scan/review/approve UX (2026-12-27, accepted)
+- Context: after a bulk upload the progress and done actions sat below the receipt queue; users scrolled down to watch progress, then landed scrolled-down on the Drafts list and had to scroll up for Approve all/Reject all. The approve confirmation also used the destructive red button.
+- Decision: UI-only, under the current `1.0.3.0` line:
+  - Running/paused progress is a sticky `ActionBar` (status + progress + Resume); done shows a sticky bar with “N to review” + primary **Review N drafts**. The done card keeps Retry / Remove issues / Scan more.
+  - `Layout` resets scroll on pathname change so the Drafts list opens at the top with the bulk toolbar visible.
+  - `ConfirmDialog` gains `confirmVariant`; **Approve = primary green**, **Reject/Delete = danger red** with confirmation. Single list Approve stays one-tap.
+- Impact: Capture/ScanQueue, Layout, ConfirmDialog, list dialogs; no API/DB change; `VERSION`/tags unchanged.
+- Addendum: `docs/superpowers/specs/2026-12-27-bulk-scan-preview-addendum.md`.
+
+## D-075 — Draft receipt thumbnail preview (2026-12-27, accepted)
+- Context: draft rows showed confidence/status but no image, so reviewers could not see whether a low-confidence scan was a legitimate receipt or a bad photo without opening the voucher.
+- Decision: UI + additive API, under the current `1.0.3.0` line:
+  - `GET /api/v1/images/:id/thumb?w=160` (clamp 80–640) uses existing `sharp` (`rotate`, resize without enlargement, WebP q70) with `Cache-Control: private, max-age=86400, immutable`.
+  - Draft rows only (status `draft` + `imageId`) show a 44×56 lazy thumbnail; desktop hover shows a 480px preview, click/tap opens the original full-screen. Confirmed rows and rows without images are unchanged.
+  - `ImagePreview` gains `previewSrc`/`fullSrc`/`lazy`; no full image is loaded until hover/click.
+- Impact: images route/service, `ImagePreview`, voucher list; no schema change; `VERSION`/tags unchanged.
+- Addendum: `docs/superpowers/specs/2026-12-27-bulk-scan-preview-addendum.md`.

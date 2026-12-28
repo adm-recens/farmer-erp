@@ -7,6 +7,7 @@ import {
   ConfirmDialog,
   EmptyState,
   Field,
+  ImagePreview,
   Money,
   SegmentedControl,
   Sheet,
@@ -76,6 +77,9 @@ function LedgerRow({
   onApprove: (voucher: VoucherListItem) => void;
   onReject: (voucher: VoucherListItem) => void;
 }) {
+  const showThumb = voucher.status === 'draft' && Boolean(voucher.imageId);
+  const thumbBase = voucher.imageId ? `/api/v1/images/${voucher.imageId}` : '';
+
   return (
     <div
       role="listitem"
@@ -91,11 +95,22 @@ function LedgerRow({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) auto',
+          gridTemplateColumns: showThumb ? 'auto minmax(0, 1fr) auto' : 'minmax(0, 1fr) auto',
           alignItems: 'start',
           gap: 'var(--space-3)',
         }}
       >
+        {showThumb ? (
+          <ImagePreview
+            src={`${thumbBase}/thumb?w=160`}
+            previewSrc={`${thumbBase}/thumb?w=480`}
+            fullSrc={`${thumbBase}/content`}
+            alt={`Voucher ${voucher.voucherNo} receipt`}
+            width={44}
+            height={56}
+            lazy
+          />
+        ) : null}
         <Link
           to={'/vouchers/' + voucher.id}
           style={{
@@ -573,6 +588,7 @@ export function VoucherListPage(): JSX.Element {
             : `Reject all ${total} drafts${hasFilters ? ' matching the current filters' : ''}? They will be soft-deleted and removed from drafts.`
         }
         confirmLabel={bulkTarget === 'approve' ? 'Approve all' : 'Reject all'}
+        confirmVariant={bulkTarget === 'approve' ? 'primary' : 'danger'}
         loading={bulk.isPending}
         onCancel={() => setBulkTarget(null)}
         onConfirm={() => {

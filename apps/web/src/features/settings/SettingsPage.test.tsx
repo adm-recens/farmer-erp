@@ -16,7 +16,7 @@ function json(body: unknown, status = 200): Response {
 interface Call {
   url: string;
   method: string;
-  body?: unknown;
+  body?: Record<string, unknown>;
 }
 
 function setupFetch(): Call[] {

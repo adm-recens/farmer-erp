@@ -1,4 +1,5 @@
 import { AppError } from '@farmer/shared';
+import sharp from 'sharp';
 import type { KernelContext } from '@farmer/core';
 import {
   calculateVoucher, type CalculatedVoucher,
@@ -14,6 +15,7 @@ export type { ReceiptExtractor };
 export interface VouchersService {
   storeImage(bytes: Buffer, filename?: string, opts?: { allowPossibleDuplicate?: boolean }): Promise<{ image: VoucherImageDto; created: boolean }>;
   getImageContent(imageId: string): Promise<{ bytes: Buffer; mime: string }>;
+  getImageThumbnail(imageId: string, width: number): Promise<{ bytes: Buffer; mime: string }>;
   createManual(input: VoucherCreateInput, requestId: string): Promise<VoucherDetailDto>;
   createDraftFromScan(input: { extraction: { voucherNo: string; voucherDate: string; agentName: string; agentAddress: string; agentPhone: string; supplierName: string; items: { qty: string; price: string }[]; deductions: { label: string; ratePercent: string | null; amount: string }[]; grandTotal: string; printed?: { totalQty?: string; grossTotal?: string }; uncertainFields?: string[]; confidence?: import('./extraction/confidence.js').ExtractionConfidence }; imageId: string }, requestId: string): Promise<VoucherDetailDto>;
   getDetail(id: string): Promise<VoucherDetailDto>;
@@ -239,6 +241,26 @@ export function createVouchersService(ctx: KernelContext, _opts: { extractor?: R
         }
         throw err;
       }
+    },
+    async getImageThumbnail(imageId, width) {
+      const img = await repo.getImageById(db, imageId);
+      if (!img) throw new AppError('NOT_FOUND', 'Image not found');
+      let bytes: Buffer;
+      try {
+        bytes = await storage.get(img.storage_key);
+      } catch (err) {
+        if ((err as { code?: string }).code === 'ENOENT') {
+          throw new AppError('NOT_FOUND', 'Image content not found');
+        }
+        throw err;
+      }
+      const safeWidth = Math.min(Math.max(Math.trunc(width) || 160, 80), 640);
+      const out = await sharp(bytes, { limitInputPixels: 40_000_000 })
+        .rotate()
+        .resize({ width: safeWidth, withoutEnlargement: true })
+        .webp({ quality: 70 })
+        .toBuffer();
+      return { bytes: out, mime: 'image/webp' };
     },
     async createManual(input, requestId) {
       try {

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { matchPath, Outlet, useLocation } from 'react-router-dom';
 import { AppBar, Banner, BottomNav, ToastProvider, type NavItem } from '@farmer/ui';
@@ -10,6 +11,11 @@ const STATIC_TITLES: Record<string, string> = { '/': 'Dashboard', '/capture': 'S
 export function Layout() {
   const online = useOnline();
   const location = useLocation();
+
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [location.pathname]);
   const modules = useQuery({ queryKey: ['modules'], queryFn: () => apiRequest<{ modules: { id: string }[] }>('/v1/modules') });
   const enabledIds = (modules.data?.modules ?? []).map((m) => m.id);
   const items: NavItem[] = [

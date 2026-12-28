@@ -33,6 +33,15 @@ export function createImagesRouter(ctx: KernelContext, service: VouchersService)
       res.setHeader('Content-Type', mime); res.setHeader('Cache-Control', 'private, max-age=3600'); res.send(bytes);
     }).catch(next);
   });
+  router.get('/:id/thumb', (req, res, next) => {
+    const width = Number(req.query.w);
+    const safeWidth = Number.isFinite(width) ? Math.min(Math.max(Math.trunc(width), 80), 640) : 160;
+    service.getImageThumbnail(String(req.params.id), safeWidth).then(({ bytes, mime }) => {
+      res.setHeader('Content-Type', mime);
+      res.setHeader('Cache-Control', 'private, max-age=86400, immutable');
+      res.send(bytes);
+    }).catch(next);
+  });
   return router;
 }
 export function createVouchersRouter(ctx: KernelContext, service: VouchersService, scan: { extractor: ReceiptExtractor | null; sem: Semaphore | null }): express.Router {
